@@ -51,6 +51,7 @@ async function showTopics(){
 async function openResource(r,link){
  try{
   var url=r.external_url||'';
+  if(url){var parsed=new URL(url);if(!['http:','https:'].includes(parsed.protocol))throw new Error('Only secure web links are supported.');url=parsed.href;}
   if(!url&&r.storage_path){var signed=await db.storage.from('academic-resources').createSignedUrl(r.storage_path,900);if(signed.error)throw signed.error;url=signed.data.signedUrl;}
   if(!url)throw new Error('No resource link is available.');
   link.href=url;link.target='_blank';link.rel='noopener noreferrer';link.textContent='Open resource ↗';link.removeAttribute('aria-disabled');
