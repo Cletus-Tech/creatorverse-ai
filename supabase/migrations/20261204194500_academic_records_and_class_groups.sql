@@ -81,7 +81,7 @@ create policy academic_semester_record_courses_owner_all on public.academic_seme
 
 drop policy if exists academic_class_groups_read on public.academic_class_groups;
 create policy academic_class_groups_read on public.academic_class_groups for select to authenticated using (
- status='active' and (visibility='public' or creator_id=(select auth.uid()) or exists(select 1 from public.academic_class_group_members m where m.group_id=id and m.user_id=(select auth.uid()) and m.membership_status='active'))
+ status='active' and (visibility='public' or creator_id=(select auth.uid()) or exists(select 1 from public.academic_class_group_members m where m.group_id=academic_class_groups.id and m.user_id=(select auth.uid()) and m.membership_status='active'))
 );
 drop policy if exists academic_class_groups_insert on public.academic_class_groups;
 create policy academic_class_groups_insert on public.academic_class_groups for insert to authenticated with check (creator_id=(select auth.uid()));
@@ -98,7 +98,7 @@ create policy academic_class_groups_delete on public.academic_class_groups for d
 
 drop policy if exists academic_class_group_members_read on public.academic_class_group_members;
 create policy academic_class_group_members_read on public.academic_class_group_members for select to authenticated using (
- user_id=(select auth.uid()) or exists(select 1 from public.academic_class_group_members mine where mine.group_id=group_id and mine.user_id=(select auth.uid()) and mine.membership_status='active')
+ user_id=(select auth.uid()) or exists(select 1 from public.academic_class_groups g where g.id=academic_class_group_members.group_id and g.creator_id=(select auth.uid()))
 );
 drop policy if exists academic_class_group_members_insert on public.academic_class_group_members;
 create policy academic_class_group_members_insert on public.academic_class_group_members for insert to authenticated with check (
@@ -120,7 +120,7 @@ create policy academic_class_group_members_delete on public.academic_class_group
 
 drop policy if exists academic_class_group_posts_read on public.academic_class_group_posts;
 create policy academic_class_group_posts_read on public.academic_class_group_posts for select to authenticated using (
- exists(select 1 from public.academic_class_group_members m where m.group_id=group_id and m.user_id=(select auth.uid()) and m.membership_status='active')
+ exists(select 1 from public.academic_class_group_members m where m.group_id=academic_class_group_posts.group_id and m.user_id=(select auth.uid()) and m.membership_status='active')
 );
 drop policy if exists academic_class_group_posts_insert on public.academic_class_group_posts;
 create policy academic_class_group_posts_insert on public.academic_class_group_posts for insert to authenticated with check (
@@ -136,3 +136,11 @@ create policy academic_class_group_posts_delete on public.academic_class_group_p
 );
 
 grant select,insert,update,delete on public.academic_semester_records,public.academic_semester_record_courses,public.academic_class_groups,public.academic_class_group_members,public.academic_class_group_posts to authenticated;
+
+-- Enable live class discussion updates where the hosted Realtime publication exists.
+do $$ begin
+ if exists(select 1 from pg_publication where pubname='supabase_realtime') then
+  if not exists(select 1 from pg_publication_tables where pubname='supabase_realtime' and schemaname='public' and tablename='academic_class_group_posts') then execute 'alter publication supabase_realtime add table public.academic_class_group_posts'; end if;
+  if not exists(select 1 from pg_publication_tables where pubname='supabase_realtime' and schemaname='public' and tablename='academic_class_group_members') then execute 'alter publication supabase_realtime add table public.academic_class_group_members'; end if;
+ end if;
+end $$;
