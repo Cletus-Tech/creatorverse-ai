@@ -26,18 +26,18 @@ async function query(table,columns,filters){
 }
 async function showLevels(){
  state={level:null,subject:null,topic:null};heading.textContent='Choose your level';setCrumbs();content.textContent='';setStatus('Loading published curricula…');
- try{var rows=await query('academic_primary_levels','id,label,country_code,curriculum_code,description,age_min,age_max',{});
+ try{var rows=await query('academic_primary_levels','id,label,country_code,curriculum_code,curriculum_authority,description,age_min,age_max,min_subject_count,max_subject_count',{});
   if(!rows.length){setStatus('');empty('No primary curriculum has been published yet. The pathway is ready; reviewed curriculum levels and subjects will appear here when an Academic administrator publishes them.');return;}
   setStatus(rows.length+' published learning level'+(rows.length===1?'':'s'));
-  rows.forEach(function(r){var ages=r.age_min!=null?'Ages '+r.age_min+'–'+(r.age_max==null?'':r.age_max):'';card(r.label,r.description||r.curriculum_code,r.country_code+' · '+r.curriculum_code+(ages?' · '+ages:''),function(){state.level=r;showSubjects();});});
+  rows.forEach(function(r){var ages=r.age_min!=null?'Ages '+r.age_min+'–'+(r.age_max==null?'':r.age_max):'';var subjectCount=r.min_subject_count!=null?' · '+r.min_subject_count+'–'+r.max_subject_count+' subjects':'';card(r.label,r.description||r.curriculum_authority||r.curriculum_code,r.country_code+' · '+r.curriculum_code+(r.curriculum_authority?' · '+r.curriculum_authority:'')+(ages?' · '+ages:'')+subjectCount,function(){state.level=r;showSubjects();});});
  }catch(e){setStatus('');empty('The primary catalogue could not be loaded. Check your connection and try again.');console.error(e);}
 }
 async function showSubjects(){
  state.subject=null;state.topic=null;heading.textContent=state.level.label+' · Subjects';setCrumbs();content.textContent='';setStatus('Loading subjects…');
- try{var rows=await query('academic_primary_subjects','id,name,description',{level_id:state.level.id});
+ try{var rows=await query('academic_primary_subjects','id,name,description,offering_type,offering_note',{level_id:state.level.id});
   if(!rows.length){setStatus('');empty('No subjects have been published for this level yet.');return;}
   setStatus(rows.length+' published subject'+(rows.length===1?'':'s'));
-  rows.forEach(function(r){card(r.name,r.description,'Open subject →',function(){state.subject=r;showTopics();});});
+  rows.forEach(function(r){card(r.name,[r.description,r.offering_note].filter(Boolean).join(' · '),String(r.offering_type||'core').toUpperCase()+' · Open subject →',function(){state.subject=r;showTopics();});});
  }catch(e){setStatus('');empty('Subjects could not be loaded. Please try again.');console.error(e);}
 }
 async function showTopics(){
