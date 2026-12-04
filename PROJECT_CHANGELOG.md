@@ -1,3 +1,11 @@
+## 2026-12-04 — Verified catalogue seed and student tools
+
+- Seeded Federal University of Technology, Akure (FUTA) as a verified institution using its official website. Added 11 school/college-level divisions from FUTA's published homepage; deeper department and programme records are intentionally not guessed.
+- Seeded WAEC, NECO and JAMB as published examination boards using their official websites. Subject lists and syllabus topics remain unpublished until the current syllabus is reviewed.
+- Added the local GPA calculator to the website and native Flutter app (selectable 4-point / 5-point scale).
+- Added the authenticated, cross-device Study Planner on web and Flutter, backed by user-owned RLS-protected tasks.
+- Final build and deployment checks are being rerun against the complete commit.
+
 ## 2026-12-04 — CreatorVerse Academic foundation and cross-client catalogue
 
 Status: **Additive database foundation, web catalogue, admin manager and native Flutter catalogue committed; CI and deployment verification in progress.**
