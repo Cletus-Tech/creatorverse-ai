@@ -27,8 +27,7 @@ class AcademicHubScreen extends StatelessWidget {
 class AcademicPathwaysScreen extends StatelessWidget {
  const AcademicPathwaysScreen({super.key});
  @override Widget build(BuildContext context)=>Scaffold(appBar:AppBar(title:const Text('Learning pathways')),body:ListView(padding:const EdgeInsets.all(18),children:[
-  Card(color:_academicPanel,child:ListTile(leading:const Icon(Icons.auto_stories_outlined,color:_academicGreen),title:const Text('Primary Education',style:TextStyle(fontWeight:FontWeight.w800)),subtitle:const Text('Foundational subjects and guided learning',style:TextStyle(color:_academicMuted)),trailing:const Icon(Icons.chevron_right),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const PrimaryEducationHubScreen())))),
-  Card(color:_academicPanel,child:ListTile(leading:const Icon(Icons.school_outlined,color:_academicGreen),title:const Text('Secondary & Pre-University',style:TextStyle(fontWeight:FontWeight.w800)),subtitle:const Text('WAEC, NECO, GCE, JAMB/UTME and admission preparation',style:TextStyle(color:_academicMuted)),trailing:const Icon(Icons.chevron_right),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const SecondaryExamHubScreen())))),
+  Card(color:_academicPanel,child:ListTile(leading:const Icon(Icons.fact_check_outlined,color:_academicGreen),title:const Text('University Entrance & Examinations',style:TextStyle(fontWeight:FontWeight.w800)),subtitle:const Text('JAMB/UTME, WAEC, NECO, GCE and Post-UTME preparation',style:TextStyle(color:_academicMuted)),trailing:const Icon(Icons.chevron_right),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const UniversityEntranceExamHubScreen())))),
   Card(color:_academicPanel,child:ListTile(leading:const Icon(Icons.account_balance_outlined,color:_academicGreen),title:const Text('Tertiary & University',style:TextStyle(fontWeight:FontWeight.w800)),subtitle:const Text('Institution, faculty, department, programme and courses',style:TextStyle(color:_academicMuted)),trailing:const Icon(Icons.chevron_right),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const TertiaryInstitutionHubScreen())))),
  ]));
 }
@@ -73,10 +72,6 @@ class AcademicAdminHubScreen extends StatelessWidget {
     const SizedBox(height:16),
     const Text('Catalogue & publishing',style:TextStyle(fontSize:16,fontWeight:FontWeight.w800)),
     _entry(context,'Institutions','Verify and publish institution listings',Icons.account_balance_outlined,'academic_institutions','name','publish'),
-    _entry(context,'Primary education levels','Manage curriculum stages and age bands',Icons.auto_stories_outlined,'academic_primary_levels','label','publish'),
-    _entry(context,'Primary subjects','Manage subjects within each published level',Icons.subject_outlined,'academic_primary_subjects','name','publish'),
-    _entry(context,'Primary learning topics','Publish reviewed topic outlines and objectives',Icons.topic_outlined,'academic_primary_topics','title','publish'),
-    _entry(context,'Primary learning resources','Publish lessons, worksheets and learning media',Icons.folder_open_outlined,'academic_primary_resources','title','publish'),
 
     _entry(context,'Tertiary courses','Control course availability',Icons.menu_book_outlined,'academic_courses','course_code','publish'),
     _entry(context,'Examination boards','Publish WAEC, NECO, JAMB and GCE pathways',Icons.school_outlined,'academic_exam_boards','name','publish'),
@@ -164,10 +159,10 @@ class _AcademicAdminTableScreenState extends State<AcademicAdminTableScreen>{
  );
 }
 
-class SecondaryExamHubScreen extends StatelessWidget {
- const SecondaryExamHubScreen({super.key});
+class UniversityEntranceExamHubScreen extends StatelessWidget {
+ const UniversityEntranceExamHubScreen({super.key});
  static const exams=[{'code':'waec','name':'WAEC','detail':'West African Senior School Certificate Examination'},{'code':'neco','name':'NECO','detail':'National Examinations Council'},{'code':'jamb','name':'JAMB','detail':'Unified Tertiary Matriculation Examination'},{'code':'post-utme','name':'Post-UTME','detail':'Institution-specific post-matriculation screening and entrance tests'},{'code':'gce','name':'GCE','detail':'General Certificate of Education'},{'code':'other','name':'Other examinations','detail':'Additional approved examination pathways'}];
- @override Widget build(BuildContext context)=>Scaffold(appBar:AppBar(title:const Text('Secondary School')),body:ListView(padding:const EdgeInsets.all(18),children:[const Text('Choose an examination body',style:TextStyle(fontSize:23,fontWeight:FontWeight.w900)),const SizedBox(height:8),const Text('Prepare for your examination, access verified syllabus materials and visit the official examination body.',style:TextStyle(color:_academicMuted,height:1.5)),const SizedBox(height:14),for(final e in exams)Card(color:_academicPanel,child:ListTile(leading:CircleAvatar(backgroundColor:_academicGreen.withValues(alpha:.14),child:Text(e['name']![0],style:const TextStyle(color:_academicGreen,fontWeight:FontWeight.w900))),title:Text(e['name']!,style:const TextStyle(fontWeight:FontWeight.w800)),subtitle:Text(e['detail']!,style:const TextStyle(color:_academicMuted)),trailing:const Icon(Icons.chevron_right),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>SecondaryExamPathwayScreen(code:e['code']!,name:e['name']!)))))]));
+ @override Widget build(BuildContext context)=>Scaffold(appBar:AppBar(title:const Text('University Entrance Examinations')),body:ListView(padding:const EdgeInsets.all(18),children:[const Text('Choose an examination body',style:TextStyle(fontSize:23,fontWeight:FontWeight.w900)),const SizedBox(height:8),const Text('Prepare for your examination, access verified syllabus materials and visit the official examination body.',style:TextStyle(color:_academicMuted,height:1.5)),const SizedBox(height:14),for(final e in exams)Card(color:_academicPanel,child:ListTile(leading:CircleAvatar(backgroundColor:_academicGreen.withValues(alpha:.14),child:Text(e['name']![0],style:const TextStyle(color:_academicGreen,fontWeight:FontWeight.w900))),title:Text(e['name']!,style:const TextStyle(fontWeight:FontWeight.w800)),subtitle:Text(e['detail']!,style:const TextStyle(color:_academicMuted)),trailing:const Icon(Icons.chevron_right),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>SecondaryExamPathwayScreen(code:e['code']!,name:e['name']!)))))]));
 }
 class SecondaryExamPathwayScreen extends StatelessWidget {
  final String code,name;const SecondaryExamPathwayScreen({super.key,required this.code,required this.name});
