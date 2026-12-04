@@ -348,8 +348,10 @@ class _AcademicLibraryScreenState extends State<AcademicLibraryScreen> {
       if (snapshot.connectionState != ConnectionState.done) return const Center(child: CircularProgressIndicator(color: _studentGreen));
       if (snapshot.hasError) return const _StudentEmpty(title: 'Library unavailable', detail: 'Please try again later.');
       final rows = snapshot.data ?? [];
-      if (rows.isEmpty) return const _StudentEmpty(title: 'No materials published yet',
-        detail: 'Verified notes, videos and past questions will appear here after approval.');
+      if (rows.isEmpty) {
+        return const _StudentEmpty(title: 'No materials published yet',
+          detail: 'Verified notes, videos and past questions will appear here after approval.');
+      }
       return RefreshIndicator(onRefresh: () async { setState(() { resources = _load(); }); await resources; },
         child: ListView(padding: const EdgeInsets.all(14), children: [
           for (final resource in rows)
@@ -399,7 +401,8 @@ class _AcademicGroupsScreenState extends State<AcademicGroupsScreen> {
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Sign in to create a group.')));
       return;
     }
-    if (courses.isEmpty) await _loadCourses();
+    if (courses.isEmpty) { await _loadCourses(); }
+    if (!mounted) return;
     final name = TextEditingController(), description = TextEditingController();
     String? courseId;
     final confirmed = await showDialog<bool>(context: context, builder: (dialogContext) => AlertDialog(
@@ -445,8 +448,10 @@ class _AcademicGroupsScreenState extends State<AcademicGroupsScreen> {
         }
         await _refresh();
       } catch (error) {
-        if (mounted) ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Could not create group: ' + error.toString())));
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('Could not create group: ' + error.toString())));
+        }
       }
     }
     name.dispose(); description.dispose();
@@ -460,8 +465,10 @@ class _AcademicGroupsScreenState extends State<AcademicGroupsScreen> {
       if (snapshot.connectionState != ConnectionState.done) return const Center(child: CircularProgressIndicator(color: _studentGreen));
       if (snapshot.hasError) return _StudentEmpty(title: 'Groups unavailable', detail: snapshot.error.toString());
       final rows = snapshot.data ?? [];
-      if (rows.isEmpty) return const _StudentEmpty(title: 'No public study groups yet',
-        detail: 'Create a study group and invite classmates to request membership.');
+      if (rows.isEmpty) {
+        return const _StudentEmpty(title: 'No public study groups yet',
+          detail: 'Create a study group and invite classmates to request membership.');
+      }
       return RefreshIndicator(onRefresh: _refresh, child: ListView(padding: const EdgeInsets.all(14), children: [
         for (final group in rows)
           Card(color: _studentPanel, child: ListTile(
@@ -524,7 +531,9 @@ class _AcademicGroupScreenState extends State<AcademicGroupScreen> {
         }
       }
     } catch (error) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error.toString())));
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error.toString())));
+      }
     }
     if (mounted) setState(() { loading = false; });
   }
@@ -538,8 +547,10 @@ class _AcademicGroupScreenState extends State<AcademicGroupScreen> {
       });
       await _load();
     } catch (error) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Could not request access: ' + error.toString())));
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Could not request access: ' + error.toString())));
+      }
     }
   }
   Future<void> _post() async {
@@ -554,8 +565,10 @@ class _AcademicGroupScreenState extends State<AcademicGroupScreen> {
       input.clear();
       await _load();
     } catch (error) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Could not post: ' + error.toString())));
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Could not post: ' + error.toString())));
+      }
     }
     if (mounted) setState(() { sending = false; });
   }
@@ -567,16 +580,22 @@ class _AcademicGroupScreenState extends State<AcademicGroupScreen> {
       }).eq('id', id);
       await _load();
     } catch (error) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Could not update membership: ' + error.toString())));
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Could not update membership: ' + error.toString())));
+      }
     }
   }
   @override
   Widget build(BuildContext context) {
-    if (loading) return Scaffold(appBar: AppBar(title: const Text('Class group')),
-      body: const Center(child: CircularProgressIndicator(color: _studentGreen)));
-    if (group == null) return Scaffold(appBar: AppBar(title: const Text('Class group')),
-      body: const _StudentEmpty(title: 'Group unavailable', detail: 'This group could not be opened.'));
+    if (loading) {
+      return Scaffold(appBar: AppBar(title: const Text('Class group')),
+        body: const Center(child: CircularProgressIndicator(color: _studentGreen)));
+    }
+    if (group == null) {
+      return Scaffold(appBar: AppBar(title: const Text('Class group')),
+        body: const _StudentEmpty(title: 'Group unavailable', detail: 'This group could not be opened.'));
+    }
     final user = _studentDb.auth.currentUser;
     final owner = user != null && group!['creator_id'] == user.id;
     final active = membership?['membership_status'] == 'active';
