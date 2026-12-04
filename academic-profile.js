@@ -4,7 +4,7 @@ var db=window.CV_SB,form=document.getElementById('academicProfileForm'),message=
 var fields={institution:document.getElementById('institution'),faculty:document.getElementById('faculty'),department:document.getElementById('department'),programme:document.getElementById('programme'),level:document.getElementById('level')};
 function say(text,error){message.textContent=text;message.className='profile-message'+(error?' error':'');}
 function fill(select,rows,placeholder,selected){select.textContent='';var first=document.createElement('option');first.value='';first.textContent=placeholder;select.appendChild(first);rows.forEach(function(r){var o=document.createElement('option');o.value=r.id;o.textContent=r.name||r.label||r.title;select.appendChild(o);});select.disabled=!rows.length;if(selected&&rows.some(function(r){return r.id===selected;}))select.value=selected;}
-async function getRows(table,field,id){var q=db.from(table).select('*').eq('published',true).order('sort_order');if(field&&id)q=q.eq(field,id);var r=await q;if(r.error)throw r.error;return r.data||[];}
+async function getRows(table,field,id){var q=db.from(table).select('*').eq('published',true);if(field&&id)q=q.eq(field,id);q=q.order(table==='academic_institutions'?'name':'sort_order');var r=await q;if(r.error)throw r.error;return r.data||[];}
 async function loadChildren(key,table,field,id,placeholder){var rows=id?await getRows(table,field,id):[];fill(fields[key],rows,placeholder);return rows;}
 async function loadProfile(){
  if(!db){say('The academic database connection is unavailable. Refresh and try again.',true);return;}
