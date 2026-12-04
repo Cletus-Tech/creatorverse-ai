@@ -2,6 +2,8 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'academic_student_screens.dart' as student;
+export 'academic_student_screens.dart';
 
 const _academicPanel = Color(0xFF102329), _academicGreen = Color(0xFF18A878), _academicGold = Color(0xFFE6BC55), _academicMuted = Color(0xFF9BAEAA);
 final _academicDb = Supabase.instance.client;
@@ -9,19 +11,17 @@ final _academicDb = Supabase.instance.client;
 class AcademicHubScreen extends StatelessWidget {
  const AcademicHubScreen({super.key});
  @override Widget build(BuildContext context)=>ListView(padding:const EdgeInsets.all(18),children:[
-  Container(padding:const EdgeInsets.all(22),decoration:BoxDecoration(borderRadius:BorderRadius.circular(20),gradient:const LinearGradient(colors:[Color(0xFF123D35),_academicPanel]),border:Border.all(color:_academicGreen.withValues(alpha:.35))),child:const Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text('CREATORVERSE ACADEMIC',style:TextStyle(color:_academicGold,fontSize:10,letterSpacing:1.2,fontWeight:FontWeight.w800)),SizedBox(height:12),Text('Your learning, organised.',style:TextStyle(fontSize:25,fontWeight:FontWeight.w900)),SizedBox(height:8),Text('Explore verified examination pathways and institution-based learning.',style:TextStyle(color:Colors.white70,height:1.5))])),
-  const SizedBox(height:20),
-  _AcademicEntry(icon:Icons.school_outlined,title:'Secondary School',detail:'WAEC, NECO, JAMB, GCE and approved examination pathways.',onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const SecondaryExamHubScreen()))),
-  const SizedBox(height:12),
-  _AcademicEntry(icon:Icons.account_balance_outlined,title:'Tertiary Institutions',detail:'Institution → faculty → department → programme → level → course.',onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const TertiaryInstitutionHubScreen()))),
-  const SizedBox(height:12),
-  _AcademicEntry(icon:Icons.calculate_outlined,title:'GPA Calculator',detail:'Calculate semester GPA using course units and a selectable 4-point or 5-point scale.',onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const GpaCalculatorScreen()))),
-  const SizedBox(height:12),
-  _AcademicEntry(icon:Icons.event_note_outlined,title:'Study Planner',detail:'Create private revision tasks, deadlines and priorities that sync with your account.',onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const StudyPlannerScreen()))),
-  const SizedBox(height:12),
-  _AcademicEntry(icon:Icons.quiz_outlined,title:'Practice & CBT',detail:'Attempt published practice sets and timed mock examinations with server-side scoring.',onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const AcademicAssessmentsScreen()))),
+  Container(padding:const EdgeInsets.all(22),decoration:BoxDecoration(borderRadius:BorderRadius.circular(20),gradient:const LinearGradient(colors:[Color(0xFF123D35),_academicPanel]),border:Border.all(color:_academicGreen.withValues(alpha:.35))),child:const Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text('CREATORVERSE ACADEMIC',style:TextStyle(color:_academicGold,fontSize:10,letterSpacing:1.2,fontWeight:FontWeight.w800)),SizedBox(height:12),Text('Your learning, organised.',style:TextStyle(fontSize:25,fontWeight:FontWeight.w900)),SizedBox(height:8),Text('Choose a workspace. Each feature opens its own screen.',style:TextStyle(color:Colors.white70,height:1.5))])),
   const SizedBox(height:16),
-  const Text('Learning materials and academic structures appear after they are verified and published. CreatorVerse does not invent school records or examination syllabuses.',style:TextStyle(color:_academicMuted,fontSize:12,height:1.55))
+  _AcademicEntry(icon:Icons.dashboard_outlined,title:'My academic overview',detail:'Deadlines, learning activity and recent results.',onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const student.AcademicOverviewScreen()))),
+  _AcademicEntry(icon:Icons.school_outlined,title:'Secondary examinations',detail:'WAEC, NECO, JAMB and GCE subject pathways.',onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const SecondaryExamHubScreen()))),
+  _AcademicEntry(icon:Icons.account_balance_outlined,title:'Tertiary institutions',detail:'Find your institution, programme, level and courses.',onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const TertiaryInstitutionHubScreen()))),
+  _AcademicEntry(icon:Icons.receipt_long_outlined,title:'Academic records',detail:'Save semester results, GPA and CGPA history.',onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const student.AcademicRecordsScreen()))),
+  _AcademicEntry(icon:Icons.calculate_outlined,title:'GPA calculator',detail:'Estimate semester GPA using 4-point or 5-point grading.',onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const GpaCalculatorScreen()))),
+  _AcademicEntry(icon:Icons.event_note_outlined,title:'Study planner',detail:'Manage revision tasks and course deadlines.',onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const StudyPlannerScreen()))),
+  _AcademicEntry(icon:Icons.quiz_outlined,title:'Practice & CBT',detail:'Attempt published practice sets and timed mock exams.',onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const AcademicAssessmentsScreen()))),
+  _AcademicEntry(icon:Icons.local_library_outlined,title:'Academic library',detail:'Browse published notes, PDFs, videos and past questions.',onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const student.AcademicLibraryScreen()))),
+  _AcademicEntry(icon:Icons.groups_outlined,title:'Class groups',detail:'Join course communities and study discussions.',onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const student.AcademicGroupsScreen()))),
  ]);
 }
 class _AcademicEntry extends StatelessWidget {
