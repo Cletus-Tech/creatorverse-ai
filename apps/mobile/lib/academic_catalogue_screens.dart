@@ -17,6 +17,7 @@ class AcademicHubScreen extends StatelessWidget {
   const SizedBox(height:18),
   _AcademicEntry(icon:Icons.school_outlined,title:'University Entrance & Examinations',detail:'JAMB/UTME, WAEC, NECO, GCE, Post-UTME and university admission preparation.',onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const UniversityEntranceExamHubScreen()))),
   _AcademicEntry(icon:Icons.account_balance_outlined,title:'University & Tertiary Education',detail:'Institutions, faculties, departments, programmes and courses.',onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const TertiaryInstitutionHubScreen()))),
+  _AcademicEntry(icon:Icons.badge_outlined,title:'My University Academic Profile',detail:'Set your university, faculty, department, programme, level, matriculation details and current semester.',onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const AcademicStudentProfileScreen()))),
   const SizedBox(height:12),
   Align(alignment:Alignment.centerLeft,child:TextButton.icon(onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const student.AcademicOverviewScreen())),icon:const Icon(Icons.dashboard_outlined),label:const Text('My learning dashboard'))),
   if(_academicDb.auth.currentUser!=null) FutureBuilder<dynamic>(
@@ -238,6 +239,107 @@ class _ExamResourcesScreen extends StatelessWidget {
  @override Widget build(BuildContext context)=>Scaffold(appBar:AppBar(title:Text(title)),body:FutureBuilder<List<Map<String,dynamic>>>(future:_load(),builder:(context,s){if(s.connectionState!=ConnectionState.done)return const Center(child:CircularProgressIndicator(color:_academicGreen));if(s.hasError)return const _AcademicEmpty(title:'Could not load materials',detail:'Please try again.');final rows=s.data??[];if(rows.isEmpty)return const _AcademicEmpty(title:'Learning materials coming soon',detail:'This topic has no published lesson or resource yet.');return ListView(padding:const EdgeInsets.all(18),children:[for(final r in rows)Card(color:_academicPanel,child:ListTile(leading:const Icon(Icons.menu_book,color:_academicGreen),title:Text(r['title']??'Learning resource'),subtitle:Text(r['description']??r['resource_type']??'',style:const TextStyle(color:_academicMuted)),trailing:const Icon(Icons.open_in_new),onTap:()=>_openResource(context,r['external_url']?.toString(),r['storage_path']?.toString())))]);}));
  Future<void> _openResource(BuildContext context,String? url,String? path) async {try{if((url==null||url.isEmpty)&&path!=null&&path.isNotEmpty){final signed=await _academicDb.storage.from('academic-resources').createSignedUrl(path,3600);if(!context.mounted)return;url=signed;}if(url==null||url.isEmpty){ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('This resource is not currently available.')));return;}final uri=Uri.tryParse(url);if(uri==null||!await launchUrl(uri,mode:LaunchMode.externalApplication)){if(context.mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Could not open this resource.')));}}catch(e){if(context.mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('Could not access this resource: $e')));}}
 }
+class AcademicStudentProfileScreen extends StatefulWidget {
+ const AcademicStudentProfileScreen({super.key});
+ @override State<AcademicStudentProfileScreen> createState()=>_AcademicStudentProfileScreenState();
+}
+class _AcademicStudentProfileScreenState extends State<AcademicStudentProfileScreen> {
+ final db=_academicDb;
+ final matric=TextEditingController(), admission=TextEditingController(), year=TextEditingController(), semester=TextEditingController();
+ List<Map<String,dynamic>> institutions=[],faculties=[],departments=[],programmes=[],levels=[];
+ String? institutionId,facultyId,departmentId,programmeId,levelId,status='current',mode='full_time';
+ bool loading=true,saving=false;
+ String? error,notice;
+ @override void initState(){super.initState();_load();}
+ @override void dispose(){matric.dispose();admission.dispose();year.dispose();semester.dispose();super.dispose();}
+ Future<List<Map<String,dynamic>>> _rows(String table,{String? field,String? id}) async {
+  var q=db.from(table).select('*').eq('published',true);
+  if(field!=null&&id!=null) q=q.eq(field,id);
+  final r=await q.order('sort_order');
+  return List<Map<String,dynamic>>.from(r);
+ }
+ Future<void> _load() async {
+  try {
+   final user=db.auth.currentUser;
+   if(user==null) throw StateError('Sign in to create your university academic profile.');
+   final data=await Future.wait([_rows('academic_institutions'),db.from('academic_student_profiles').select().eq('user_id',user.id).maybeSingle()]);
+   institutions=List<Map<String,dynamic>>.from(data[0] as List);
+   final p=data[1] as Map<String,dynamic>?;
+   if(p!=null){
+    institutionId=p['institution_id']?.toString();facultyId=p['faculty_id']?.toString();departmentId=p['department_id']?.toString();programmeId=p['programme_id']?.toString();levelId=p['programme_level_id']?.toString();
+    matric.text=p['matric_number']??'';admission.text=p['admission_number']??'';year.text=p['academic_year']??'';semester.text=p['semester']??'';
+    status=p['student_status']??'current';mode=p['study_mode']??'full_time';
+    if(institutionId!=null){faculties=await _rows('academic_faculties',field:'institution_id',id:institutionId);}
+    if(facultyId!=null){departments=await _rows('academic_departments',field:'faculty_id',id:facultyId);}
+    if(departmentId!=null){programmes=await _rows('academic_programmes',field:'department_id',id:departmentId);}
+    if(programmeId!=null){levels=await _rows('academic_programme_levels',field:'programme_id',id:programmeId);}
+   }
+  } catch(e){error=e.toString();}
+  if(mounted)setState(()=>loading=false);
+ }
+ String _label(Map<String,dynamic> r)=> (r['name']??r['label']??'').toString();
+ Widget _select(String label,List<Map<String,dynamic>> rows,String? value,ValueChanged<String?> changed,{bool required=false}) {
+  return Padding(padding:const EdgeInsets.only(bottom:13),child:DropdownButtonFormField<String>(
+   value:rows.any((r)=>r['id'].toString()==value)?value:null,
+   isExpanded:true,decoration:InputDecoration(labelText:label,border:const OutlineInputBorder()),
+   items:[for(final r in rows)DropdownMenuItem(value:r['id'].toString(),child:Text(_label(r),overflow:TextOverflow.ellipsis))],
+   onChanged:rows.isEmpty?null:changed,
+   validator:required?(v)=>v==null?'Choose $label':null:null,
+  ));
+ }
+ Future<void> _chooseInstitution(String? v) async {setState((){institutionId=v;facultyId=null;departmentId=null;programmeId=null;levelId=null;faculties=[];departments=[];programmes=[];levels=[];});if(v!=null){final r=await _rows('academic_faculties',field:'institution_id',id:v);if(mounted)setState(()=>faculties=r);}}
+ Future<void> _chooseFaculty(String? v) async {setState((){facultyId=v;departmentId=null;programmeId=null;levelId=null;departments=[];programmes=[];levels=[];});if(v!=null){final r=await _rows('academic_departments',field:'faculty_id',id:v);if(mounted)setState(()=>departments=r);}}
+ Future<void> _chooseDepartment(String? v) async {setState((){departmentId=v;programmeId=null;levelId=null;programmes=[];levels=[];});if(v!=null){final r=await _rows('academic_programmes',field:'department_id',id:v);if(mounted)setState(()=>programmes=r);}}
+ Future<void> _chooseProgramme(String? v) async {setState((){programmeId=v;levelId=null;levels=[];});if(v!=null){final r=await _rows('academic_programme_levels',field:'programme_id',id:v);if(mounted)setState(()=>levels=r);}}
+ Future<void> _save() async {
+  final user=db.auth.currentUser;
+  if(user==null){setState(()=>error='Sign in to save your academic profile.');return;}
+  if(institutionId==null){setState(()=>error='Choose your institution before saving.');return;}
+  setState((){saving=true;error=null;notice=null;});
+  try {
+   await db.from('academic_student_profiles').upsert({
+    'user_id':user.id,'institution_id':institutionId,'faculty_id':facultyId,'department_id':departmentId,
+    'programme_id':programmeId,'programme_level_id':levelId,'matric_number':matric.text.trim().isEmpty?null:matric.text.trim(),
+    'admission_number':admission.text.trim().isEmpty?null:admission.text.trim(),
+    'academic_year':year.text.trim().isEmpty?null:year.text.trim(),'semester':semester.text.trim().isEmpty?null:semester.text.trim(),
+    'student_status':status,'study_mode':mode,
+    'profile_completed':institutionId!=null&&facultyId!=null&&departmentId!=null&&programmeId!=null&&levelId!=null
+   },onConflict:'user_id');
+   notice='Your academic profile has been saved.';
+  }catch(e){error='Could not save profile: $e';}
+  if(mounted)setState(()=>saving=false);
+ }
+ @override Widget build(BuildContext context){
+  if(loading)return const Scaffold(appBar:AppBar(title:Text('University academic profile')),body:Center(child:CircularProgressIndicator(color:_academicGreen)));
+  return Scaffold(appBar:AppBar(title:const Text('University academic profile')),body:ListView(padding:const EdgeInsets.all(18),children:[
+   const Text('Set up your academic identity',style:TextStyle(fontSize:24,fontWeight:FontWeight.w900)),
+   const SizedBox(height:6),const Text('Choose the verified institution and academic structure that match your enrolment. Only your account can view or edit these details.',style:TextStyle(color:_academicMuted,height:1.5)),
+   const SizedBox(height:18),
+   if(error!=null)Container(padding:const EdgeInsets.all(12),margin:const EdgeInsets.only(bottom:12),decoration:BoxDecoration(color:Colors.red.withValues(alpha:.12),borderRadius:BorderRadius.circular(10)),child:Text(error!,style:const TextStyle(color:Colors.redAccent))),
+   if(notice!=null)Container(padding:const EdgeInsets.all(12),margin:const EdgeInsets.only(bottom:12),decoration:BoxDecoration(color:_academicGreen.withValues(alpha:.12),borderRadius:BorderRadius.circular(10)),child:Text(notice!,style:const TextStyle(color:_academicGreen))),
+   if(institutions.isEmpty)const _AcademicEmpty(title:'No verified institutions available',detail:'The directory needs published institution records before a profile can be completed.'),
+   _select('University / Institution',institutions,institutionId,_chooseInstitution,required:true),
+   _select('Faculty / School',faculties,facultyId,_chooseFaculty),
+   _select('Department',departments,departmentId,_chooseDepartment),
+   _select('Programme / Course of study',programmes,programmeId,_chooseProgramme),
+   _select('Level / Stage',levels,levelId,(v)=>setState(()=>levelId=v)),
+   TextField(controller:matric,decoration:const InputDecoration(labelText:'Matriculation number (if assigned)',border:OutlineInputBorder())),
+   const SizedBox(height:13),
+   TextField(controller:admission,decoration:const InputDecoration(labelText:'Admission number / application ID',border:OutlineInputBorder())),
+   const SizedBox(height:13),
+   TextField(controller:year,decoration:const InputDecoration(labelText:'Academic session (e.g. 2026/2027)',border:OutlineInputBorder())),
+   const SizedBox(height:13),
+   TextField(controller:semester,decoration:const InputDecoration(labelText:'Current semester (e.g. First Semester)',border:OutlineInputBorder())),
+   const SizedBox(height:13),
+   DropdownButtonFormField<String>(value:status,decoration:const InputDecoration(labelText:'Student status',border:OutlineInputBorder()),items:const [DropdownMenuItem(value:'prospective',child:Text('Prospective student')),DropdownMenuItem(value:'current',child:Text('Currently enrolled')),DropdownMenuItem(value:'deferred',child:Text('Deferred')),DropdownMenuItem(value:'graduated',child:Text('Graduated'))],onChanged:(v)=>setState(()=>status=v)),
+   const SizedBox(height:13),
+   DropdownButtonFormField<String>(value:mode,decoration:const InputDecoration(labelText:'Study mode',border:OutlineInputBorder()),items:const [DropdownMenuItem(value:'full_time',child:Text('Full-time')),DropdownMenuItem(value:'part_time',child:Text('Part-time')),DropdownMenuItem(value:'distance',child:Text('Distance learning')),DropdownMenuItem(value:'online',child:Text('Online'))],onChanged:(v)=>setState(()=>mode=v)),
+   const SizedBox(height:20),
+   FilledButton.icon(onPressed:saving||institutions.isEmpty?null:_save,icon:saving?const SizedBox(width:18,height:18,child:CircularProgressIndicator(strokeWidth:2)):const Icon(Icons.save_outlined),label:Text(saving?'Saving…':'Save academic profile'),style:FilledButton.styleFrom(backgroundColor:_academicGreen,foregroundColor:Colors.white,padding:const EdgeInsets.symmetric(vertical:15))),
+  ]));
+ }
+}
+
 class TertiaryInstitutionHubScreen extends StatefulWidget {const TertiaryInstitutionHubScreen({super.key});@override State<TertiaryInstitutionHubScreen> createState()=>_TertiaryInstitutionHubScreenState();}
 class _TertiaryInstitutionHubScreenState extends State<TertiaryInstitutionHubScreen>{
  final search=TextEditingController();String filter='all';late Future<List<Map<String,dynamic>>> institutions;
