@@ -1,8 +1,8 @@
 (function(){
 var C=window.CV_CONFIG||{},pg=document.body.dataset.page,sb=null,
 CDN='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js',
-PUBLIC_SB=['marketplace','marketplace-item','marketplace-seller','tertiary','exam'],
-AUTH=['register','login','forgot','reset','dashboard','courses','course','lesson','admin','quiz','assignment','community','profile','ai','messages','notifications','connect-admin','marketplace-enquiries','academy-apply','academy-status','academy-interview','academy-interviewer','academy-live-room','force-password','academic-planner'],
+PUBLIC_SB=['marketplace','marketplace-item','marketplace-seller','tertiary','exam','assessments'],
+AUTH=['register','login','forgot','reset','dashboard','courses','course','lesson','admin','quiz','assignment','community','profile','ai','messages','notifications','connect-admin','marketplace-enquiries','academy-apply','academy-status','academy-interview','academy-interviewer','academy-live-room','force-password','academic-planner','academic-assessment'],
 base=location.href.replace(/[?#].*$/,'').replace(/[^\/]*$/,''),
 $=function(i){return document.getElementById(i)};
 function msg(t,k){var m=$('msg');if(m){m.className='msg '+(k||'');m.textContent=t}}
