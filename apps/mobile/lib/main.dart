@@ -9590,13 +9590,9 @@ void openFeature(BuildContext context, String path) {
       destination = const LearnTab(); title = 'Learn'; break;
     case '/academic.html':
       destination = const academic.AcademicHubScreen(); title = 'Academic Learning'; break;
-    case '/academic-primary.html':
-      _pushBillboardRoute(context,'academic',MaterialPageRoute(
-        builder: (_) => const academic.PrimaryEducationHubScreen()));
-      return;
     case '/academic-secondary.html':
       _pushBillboardRoute(context,'academic',MaterialPageRoute(
-        builder: (_) => const academic.SecondaryExamHubScreen()));
+        builder: (_) => const academic.UniversityEntranceExamHubScreen()));
       return;
     case '/academic-tertiary.html':
       _pushBillboardRoute(context,'academic',MaterialPageRoute(
