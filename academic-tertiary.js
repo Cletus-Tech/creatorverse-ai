@@ -27,20 +27,50 @@ async function loadLevel(){
   else if(cur.kind==='faculty'){table='academic_departments';field='faculty_id';columns='id,name,description,sort_order';}
   else if(cur.kind==='department'){table='academic_programmes';field='department_id';columns='id,name,description,qualification,programme_code,duration_years,sort_order';}
   else if(cur.kind==='programme'){table='academic_programme_levels';field='programme_id';columns='id,label,level_code,sort_order';}
-  else if(cur.kind==='level'){table='academic_courses';field='programme_level_id';columns='id,course_code,title,description,credit_units,sort_order';}
+  else if(cur.kind==='level'){
+   var terms=await db.from('academic_terms').select('id,name,academic_year,term_index,starts_on,ends_on').eq('institution_id',trail[0].id).eq('published',true).order('academic_year',{ascending:false}).order('term_index');
+   if(terms.error)throw terms.error;rows=terms.data||[];
+  }
+  else if(cur.kind==='term'){
+   var courseQuery=db.from('academic_courses').select('id,course_code,title,description,credit_units').eq('programme_level_id',trail[trail.length-2].id).eq('term_id',cur.id).eq('published',true).eq('status','published').order('course_code');
+   var courseResult=await courseQuery;if(courseResult.error)throw courseResult.error;rows=courseResult.data||[];
+  }
   else if(cur.kind==='course'){table='academic_course_resources';field='course_id';columns='id,title,description,resource_type,external_url,storage_path,file_name,sort_order';}
   else return;
-  if(cur.kind==='faculty') rows=await query(table,columns,field,cur.id,function(q){return q.eq('institution_id',trail[0].id);});
-  else rows=await query(table,columns,field,cur.id);
+  if(table){
+   var q=db.from(table).select(columns).eq(field,cur.id).eq('published',true);
+   if(cur.kind==='faculty')q=q.eq('institution_id',trail[0].id);
+   if(cur.kind==='course')q=q.order('sort_order',{ascending:true});
+   else q=q.order('sort_order',{ascending:true});
+   var result=await q;if(result.error)throw result.error;rows=result.data||[];
+  }
   if(seq!==request)return;
   status.textContent=cur.label+' · '+rows.length+' items';
-  if(!rows.length){var label=cur.kind==='course'?'learning resources':'published '+(cur.kind==='institution'?'faculties':cur.kind==='faculty'?'departments':cur.kind==='department'?'programmes':cur.kind==='programme'?'levels':'courses');var box=el('div','catalogue-empty');box.appendChild(el('b','','CV'));box.appendChild(el('h3','',cur.kind==='course'?'No resources published yet':'This section is being prepared'));box.appendChild(el('p','', 'There are no '+label+' under '+cur.label+' yet. The academic administrator can add and publish verified content.'));root.appendChild(box);return;}
+  if(!rows.length){
+   var what=cur.kind==='level'?'published academic terms':cur.kind==='term'?'published courses':cur.kind==='course'?'learning resources':'published '+(cur.kind==='institution'?'faculties':cur.kind==='faculty'?'departments':cur.kind==='department'?'programmes':'levels');
+   var box=el('div','catalogue-empty');box.appendChild(el('b','','CV'));box.appendChild(el('h3','',cur.kind==='course'?'No resources published yet':cur.kind==='term'?'No courses published for this semester':'This section is being prepared'));box.appendChild(el('p','', 'There are no '+what+' under '+cur.label+' yet. The academic administrator can add and publish verified content.'));root.appendChild(box);return;
+  }
   if(cur.kind==='course'){await renderResources(rows);return;}
-  var kind=cur.kind==='institution'?'Faculty / School':cur.kind==='faculty'?'Department':cur.kind==='department'?'Programme':cur.kind==='programme'?'Level / Stage':'Course';
-  cards(rows,kind,function(row){var next={id:row.id,kind:cur.kind==='institution'?'faculty':cur.kind==='faculty'?'department':cur.kind==='department'?'programme':cur.kind==='programme'?'level':'course',label:row.name||row.label||row.title||row.course_code,row:row};trail.push(next);loadLevel();});
+  if(cur.kind==='term'){cards(rows,'Course',function(row){trail.push({id:row.id,kind:'course',label:row.course_code+' · '+row.title,row:row});loadLevel();});return;}
+  if(cur.kind==='level'){cards(rows,'Academic term / semester',function(row){trail.push({id:row.id,kind:'term',label:row.name+' · '+row.academic_year,row:row});loadLevel();});return;}
+  var kind=cur.kind==='institution'?'Faculty / School':cur.kind==='faculty'?'Department':cur.kind==='department'?'Programme':'Level / Stage';
+  cards(rows,kind,function(row){var next={id:row.id,kind:cur.kind==='institution'?'faculty':cur.kind==='faculty'?'department':cur.kind==='department'?'programme':'level',label:row.name||row.label||row.title||row.course_code,row:row};trail.push(next);loadLevel();});
  }catch(e){if(seq===request)fail(e);}
 }
-async function renderResources(rows){var grid=el('div','institution-card-grid');for(const r of rows){var card=el('article','institution-card');card.appendChild(el('span','',r.resource_type.replace(/_/g,' ')));card.appendChild(el('strong','',r.title));if(r.description)card.appendChild(el('small','',r.description));var url=r.external_url;if(!url&&r.storage_path){try{var signed=await db.storage.from('academic-resources').createSignedUrl(r.storage_path,3600);if(!signed.error)url=signed.data.signedUrl;}catch(e){console.warn('Could not sign academic resource',e);}}if(url){var link=el('a','academic-resource-link','Open resource ↗');link.href=url;link.target='_blank';link.rel='noopener noreferrer';card.appendChild(link);}else card.appendChild(el('small','','Resource file is not currently available.'));grid.appendChild(card);}root.appendChild(grid);}
+async function renderResources(rows){
+ var grid=el('div','institution-card-grid'),user=null,progress={};
+ try{var auth=await db.auth.getUser();user=auth.data&&auth.data.user;if(user&&rows.length){var ids=rows.map(function(x){return x.id;});var p=await db.from('academic_learning_progress').select('resource_id,completed_at').eq('user_id',user.id).in('resource_id',ids);if(p.error)throw p.error;(p.data||[]).forEach(function(x){progress[x.resource_id]=x;});}}
+ catch(e){console.warn('Academic progress could not be loaded',e);}
+ for(const r of rows){
+  var card=el('article','institution-card');card.appendChild(el('span','',r.resource_type.replace(/_/g,' ')));card.appendChild(el('strong','',r.title));if(r.description)card.appendChild(el('small','',r.description));
+  var url=r.external_url;if(!url&&r.storage_path){try{var signed=await db.storage.from('academic-resources').createSignedUrl(r.storage_path,3600);if(!signed.error)url=signed.data.signedUrl;}catch(e){console.warn('Could not sign academic resource',e);}}
+  if(url){var link=el('a','academic-resource-link','Open resource ↗');link.href=url;link.target='_blank';link.rel='noopener noreferrer';link.addEventListener('click',function(){if(!user)return;db.from('academic_learning_progress').upsert({user_id:user.id,resource_id:r.id,last_opened_at:new Date().toISOString()},{onConflict:'user_id,resource_id'}).then(function(result){if(result.error)console.warn('Progress update failed',result.error);});});card.appendChild(link);}
+  if(user){var wrap=el('label','academic-progress-toggle');var check=el('input');check.type='checkbox';check.checked=!!(progress[r.id]&&progress[r.id].completed_at);check.addEventListener('change',async function(){check.disabled=true;var result=await db.from('academic_learning_progress').upsert({user_id:user.id,resource_id:r.id,completed_at:check.checked?new Date().toISOString():null,last_opened_at:new Date().toISOString()},{onConflict:'user_id,resource_id'});check.disabled=false;if(result.error){check.checked=!check.checked;console.error(result.error);status.textContent='Could not save progress';}});wrap.appendChild(check);wrap.appendChild(document.createTextNode(' Mark completed'));card.appendChild(wrap);}
+  else card.appendChild(el('small','','Sign in to save your course progress across devices.'));
+  grid.appendChild(card);
+ }
+ root.appendChild(grid);
+}
 function ready(){if(window.CV_SB){db=window.CV_SB;renderInstitutions();}}
 search.addEventListener('input',function(){if(!trail.length)renderInstitutions();});
 clear.addEventListener('click',function(){search.value='';search.focus();trail=[];renderInstitutions();});
