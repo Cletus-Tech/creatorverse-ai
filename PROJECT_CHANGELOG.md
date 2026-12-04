@@ -1,3 +1,12 @@
+## 2026-12-04 — Secure Academic assessment engine
+
+- Added assessment, question, admin-only answer-key and user-owned attempt tables with RLS.
+- Added server-side start and submit RPCs. Attempt limits and expiry are enforced by the database; grading happens on the server. Student-facing queries never select answer keys.
+- Added the website assessment centre and timed CBT runner.
+- Added native Flutter assessment listing and timed runner, with the same backend grading.
+- Added assessment/question/answer-key management forms to the unified Super Admin Academic Catalogue.
+- Current supported question formats: single choice, multiple choice and short text. More import tools, explanations and analytics remain in the next phase.
+
 ## 2026-12-04 — Verified catalogue seed and student tools
 
 - Seeded Federal University of Technology, Akure (FUTA) as a verified institution using its official website. Added 11 school/college-level divisions from FUTA's published homepage; deeper department and programme records are intentionally not guessed.
