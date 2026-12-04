@@ -28,6 +28,12 @@ Tables:
 
 All tables have RLS. Public reads are limited to published catalogue rows, and tertiary institutions must be verified and published. Writes are restricted to admin/super_admin policies. Learning progress is user-owned.
 
+## Verified initial catalogue
+
+- Federal University of Technology, Akure (FUTA) is seeded as a verified and published Nigerian university, using its official website as the verification source.
+- Eleven school/college-level divisions are listed from FUTA's official homepage. Department, programme, course and semester data remain unseeded until individually checked against institutional records.
+- WAEC, NECO and JAMB are seeded as published examination boards with their official websites. Subject and syllabus records remain unseeded until the current applicable syllabuses are reviewed.
+
 ## Implemented client work
 
 - Website tertiary directory queries the verified live catalogue and supports institution → faculty → department → programme → level → course → resource navigation.
@@ -38,13 +44,18 @@ All tables have RLS. Public reads are limited to published catalogue rows, and t
 
 ## Known limitations / next milestones
 
-1. Add and verify initial institution/exam-board records through the admin console; do not publish until source review is complete.
+1. Expand the verified institution catalogue and check all faculty/department/programme structures against official records.
 2. Build secure CBT/assessment schema and server-side grading so answer keys are never exposed to student clients.
 3. Add secure private PDF/file upload and signed-download workflows. Current resource records accept a private storage path or external URL; private storage delivery is not yet connected.
-4. Add student academic profile, course registration/enrolment, progress across exam resources, GPA calculator, timetable and study planner.
+4. Add student academic profile, course registration/enrolment, progress across exam resources, timetable and more advanced study planning.
 5. Add course note reader, offline cache and revision/recall experience.
 6. Extend admin analytics, moderation, audit logs and bulk import with validation.
 7. Run full browser, Android and iOS QA, accessibility, performance and security review.
+
+## Additional student tools delivered
+
+- GPA calculator is available on the website and native Flutter app, with selectable 4-point and 5-point scales. Results remain local and are labelled as estimates pending each institution's official grading rules.
+- Study Planner is available on the website and native Flutter app. Tasks sync through the authenticated `academic_study_tasks` table and are restricted by RLS to the owning user.
 
 ## Release rule
 
