@@ -309,6 +309,7 @@ class _AcademicStudentProfileScreenState extends State<AcademicStudentProfileScr
  }
  @override Widget build(BuildContext context){
   if(loading)return Scaffold(appBar:AppBar(title:const Text('University academic profile')),body:const Center(child:CircularProgressIndicator(color:_academicGreen)));
+  final selectedInstitution=institutions.where((r)=>r['id'].toString()==institutionId).firstOrNull;
   return Scaffold(appBar:AppBar(title:const Text('University academic profile')),body:ListView(padding:const EdgeInsets.all(18),children:[
    const Text('Set up your academic identity',style:TextStyle(fontSize:24,fontWeight:FontWeight.w900)),
    const SizedBox(height:6),const Text('Choose the verified institution and academic structure that match your enrolment. Only your account can view or edit these details.',style:TextStyle(color:_academicMuted,height:1.5)),
@@ -316,6 +317,7 @@ class _AcademicStudentProfileScreenState extends State<AcademicStudentProfileScr
    if(error!=null)Container(padding:const EdgeInsets.all(12),margin:const EdgeInsets.only(bottom:12),decoration:BoxDecoration(color:Colors.red.withValues(alpha:.12),borderRadius:BorderRadius.circular(10)),child:Text(error!,style:const TextStyle(color:Colors.redAccent))),
    if(notice!=null)Container(padding:const EdgeInsets.all(12),margin:const EdgeInsets.only(bottom:12),decoration:BoxDecoration(color:_academicGreen.withValues(alpha:.12),borderRadius:BorderRadius.circular(10)),child:Text(notice!,style:const TextStyle(color:_academicGreen))),
    if(institutions.isEmpty)const _AcademicEmpty(title:'No verified institutions available',detail:'The directory needs published institution records before a profile can be completed.'),
+   if(selectedInstitution!=null)Padding(padding:const EdgeInsets.only(bottom:14),child:Row(children:[if((selectedInstitution['logo_url']??'').toString().isNotEmpty)ClipRRect(borderRadius:BorderRadius.circular(10),child:SizedBox(width:54,height:54,child:Image.network(selectedInstitution['logo_url'],fit:BoxFit.contain,errorBuilder:(_,__,___)=>const Icon(Icons.account_balance,color:_academicGreen,size:34))))else const CircleAvatar(backgroundColor:Color(0x2220B889),child:Icon(Icons.account_balance,color:_academicGreen)),const SizedBox(width:12),Expanded(child:Text(selectedInstitution['name']??'Selected institution',style:const TextStyle(fontWeight:FontWeight.w800)))])),
    _select('University / Institution',institutions,institutionId,_chooseInstitution,required:true),
    _select('Faculty / School',faculties,facultyId,_chooseFaculty),
    _select('Department',departments,departmentId,_chooseDepartment),
