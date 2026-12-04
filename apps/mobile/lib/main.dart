@@ -6303,7 +6303,7 @@ class _MessageThreadScreenState extends State<MessageThreadScreen> {
             if(replyQuote!=null)replyQuote,
             if(isMissedCall)Padding(padding:const EdgeInsets.only(bottom:6),child:Row(mainAxisSize:MainAxisSize.min,children:[const Icon(Icons.phone_missed,color:Colors.redAccent,size:17),const SizedBox(width:6),Text(mine?'No answer':body,style:const TextStyle(color:Colors.redAccent,fontWeight:FontWeight.w700,fontSize:12)),TextButton(onPressed:()=>_startCall(video:body.toLowerCase().contains('video')),child:const Text('Call back',style:TextStyle(fontSize:11,color:emerald)))])),
             if(body.trim().isNotEmpty&&!isMissedCall)Container(
-              constraints:const BoxConstraints(maxWidth:MediaQuery.sizeOf(context).width*.78),
+              constraints:BoxConstraints(maxWidth:MediaQuery.sizeOf(context).width*.78),
               margin:const EdgeInsets.symmetric(vertical:3),
               padding:const EdgeInsets.symmetric(horizontal:11,vertical:8),
               decoration:BoxDecoration(color:mine?_myBubble:_theirBubble,borderRadius:BorderRadius.circular(17)),
