@@ -20,7 +20,7 @@ done
 
 cd "${ROOT_DIR}/apps/mobile"
 bash ./vercel-flutter.sh pub get
-APP_BASE_HREF="${APP_BASE_HREF:-/app/}"
+APP_BASE_HREF="${APP_BASE_HREF:-./}"
 bash ./vercel-flutter.sh build web --release --base-href "${APP_BASE_HREF}"
 
 mkdir -p "${DIST_DIR}/app"
