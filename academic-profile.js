@@ -3,6 +3,7 @@
 var db=window.CV_SB,form=document.getElementById('academicProfileForm'),message=document.getElementById('profileMessage'),save=document.getElementById('saveProfile');
 var fields={institution:document.getElementById('institution'),faculty:document.getElementById('faculty'),department:document.getElementById('department'),programme:document.getElementById('programme'),level:document.getElementById('level')};
 function say(text,error){message.textContent=text;message.className='profile-message'+(error?' error':'');}
+function showInstitution(){var box=document.getElementById('institutionIdentity'),row=(window._academicInstitutions||[]).find(function(x){return x.id===fields.institution.value;});box.textContent='';box.hidden=!row;if(!row)return;if(row.logo_url){var img=document.createElement('img');img.src=row.logo_url;img.alt=row.name+' official logo';img.referrerPolicy='no-referrer';box.appendChild(img);}var name=document.createElement('strong');name.textContent=row.name;box.appendChild(name);}
 function fill(select,rows,placeholder,selected){select.textContent='';var first=document.createElement('option');first.value='';first.textContent=placeholder;select.appendChild(first);rows.forEach(function(r){var o=document.createElement('option');o.value=r.id;o.textContent=r.name||r.label||r.title;select.appendChild(o);});select.disabled=!rows.length;if(selected&&rows.some(function(r){return r.id===selected;}))select.value=selected;}
 async function getRows(table,field,id){var q=db.from(table).select('*').eq('published',true);if(field&&id)q=q.eq(field,id);q=q.order(table==='academic_institutions'?'name':'sort_order');var r=await q;if(r.error)throw r.error;return r.data||[];}
 async function loadChildren(key,table,field,id,placeholder){var rows=id?await getRows(table,field,id):[];fill(fields[key],rows,placeholder);return rows;}
@@ -12,7 +13,7 @@ async function loadProfile(){
  try{
   var result=await Promise.all([getRows('academic_institutions'),db.from('academic_student_profiles').select('*').eq('user_id',user.id).maybeSingle()]);
   var p=result[1].data;if(result[1].error)throw result[1].error;
-  fill(fields.institution,result[0],'Choose your verified institution',p&&p.institution_id);
+  window._academicInstitutions=result[0];fill(fields.institution,result[0],'Choose your verified institution',p&&p.institution_id);showInstitution();
   if(p&&p.institution_id){await loadChildren('faculty','academic_faculties','institution_id',p.institution_id,'Choose faculty');fields.faculty.value=p.faculty_id||'';}
   if(p&&p.faculty_id){await loadChildren('department','academic_departments','faculty_id',p.faculty_id,'Choose department');fields.department.value=p.department_id||'';}
   if(p&&p.department_id){await loadChildren('programme','academic_programmes','department_id',p.department_id,'Choose programme');fields.programme.value=p.programme_id||'';}
@@ -21,7 +22,7 @@ async function loadProfile(){
   if(!result[0].length)say('No verified institutions are published yet. The directory needs institution records before you can complete this profile.',true);
  }catch(e){console.error(e);say('Could not load your academic profile: '+(e.message||e),true);}
 }
-fields.institution.addEventListener('change',async function(){try{await loadChildren('faculty','academic_faculties','institution_id',this.value,'Choose faculty');['department','programme','level'].forEach(function(k){fill(fields[k],[],'Choose the previous stage first');});}catch(e){say(e.message,true);}});
+fields.institution.addEventListener('change',async function(){showInstitution();try{await loadChildren('faculty','academic_faculties','institution_id',this.value,'Choose faculty');['department','programme','level'].forEach(function(k){fill(fields[k],[],'Choose the previous stage first');});}catch(e){say(e.message,true);}});
 fields.faculty.addEventListener('change',async function(){try{await loadChildren('department','academic_departments','faculty_id',this.value,'Choose department');['programme','level'].forEach(function(k){fill(fields[k],[],'Choose the previous stage first');});}catch(e){say(e.message,true);}});
 fields.department.addEventListener('change',async function(){try{await loadChildren('programme','academic_programmes','department_id',this.value,'Choose programme');fill(fields.level,[],'Choose programme first');}catch(e){say(e.message,true);}});
 fields.programme.addEventListener('change',async function(){try{await loadChildren('level','academic_programme_levels','programme_id',this.value,'Choose level');}catch(e){say(e.message,true);}});
