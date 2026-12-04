@@ -197,8 +197,8 @@ class GpaCalculatorScreen extends StatefulWidget {
 }
 class _GpaCalculatorScreenState extends State<GpaCalculatorScreen>{
  int scale=5;final rows=<_GpaCourseEntry>[];double? result;double totalUnits=0;
- List<String> get grades=>scale==5?['A','B','C','D','E','F']:['A','B','C','D','F'];
- int points(String grade){final values=scale==5?{'A':5,'B':4,'C':3,'D':2,'E':1,'F':0}:{'A':4,'B':3,'C':2,'D':1,'F':0};return values[grade]??0;}
+ List<String> get grades=>scale==5?['A','B','C','D','F']:['A','B','C','D','F'];
+ int points(String grade){final values=scale==5?{'A':5,'B':4,'C':3,'D':2,'F':0}:{'A':4,'B':3,'C':2,'D':1,'F':0};return values[grade]??0;}
  @override void initState(){super.initState();rows.add(_GpaCourseEntry());rows.add(_GpaCourseEntry());}
  @override void dispose(){for(final r in rows){r.dispose();}super.dispose();}
  void add(){setState(()=>rows.add(_GpaCourseEntry()));}
