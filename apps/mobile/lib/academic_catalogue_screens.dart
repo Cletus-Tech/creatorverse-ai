@@ -129,6 +129,7 @@ class _AcademicAdminTableScreenState extends State<AcademicAdminTableScreen>{
    }else{
     final next=!(row['published']==true);
     if(widget.table=='academic_institutions'&&next&&row['verification_status']!='verified')throw StateError('Verify this institution before publishing it.');
+    if(widget.table=='academic_primary_levels'&&next&&row['verification_status']!='verified')throw StateError('Verify the official curriculum source in the central web admin before publishing this level.');
     if(widget.table=='academic_courses'&&next){
      await db.from(widget.table).update({'published':true,'status':'published'}).eq('id',row['id']);
      await _refresh();return;
