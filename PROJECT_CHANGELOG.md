@@ -1,3 +1,16 @@
+## 2026-12-04 — CreatorVerse Academic foundation and cross-client catalogue
+
+Status: **Additive database foundation, web catalogue, admin manager and native Flutter catalogue committed; CI and deployment verification in progress.**
+
+- Added the additive `creatorverse_academic_catalogue_foundation` Supabase migration. It introduces verified tertiary institution structures, courses/resources, secondary examination boards, subjects, syllabus topics/resources and user-owned learning progress. Existing CreatorVerse Academy records and partner admissions remain untouched.
+- Enabled RLS on all new tables. Public catalogue reads are restricted to published records; tertiary institutions must also be verified. Catalogue writes require the existing admin/super-admin role.
+- Connected the website tertiary directory to the live database, including navigation through institution, faculty, department, programme, level, course and resources.
+- Connected examination pathway pages to published examination boards, subjects, syllabus topics and resources.
+- Added Academic Catalogue management inside the existing unified Super Admin console.
+- Added native Flutter Academic screens for examination and tertiary browsing against the same Supabase data, and routed examination detail pages to the native screens.
+- QA pending: GitHub static audit, Flutter analyzer/tests, Android APK, Flutter web preview, Pages deployment, live Data API smoke tests and advisor review. No institutions or syllabus records were invented or seeded.
+- Remaining work: secure CBT grading, private PDF storage delivery, student study progress, GPA/timetable tools, and full end-to-end tests.
+
 ## 2026-11-13 — Housing navigation and campus preference refinement
 
 - Made the Roommate Matcher and Verified Lodges tabs keyboard-operable with Left/Right, Home and End keys, correct selected-tab state, and a single tab stop.
