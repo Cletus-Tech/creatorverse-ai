@@ -37,7 +37,35 @@ class SecondaryExamHubScreen extends StatelessWidget {
 class SecondaryExamPathwayScreen extends StatelessWidget {
  final String code,name;const SecondaryExamPathwayScreen({super.key,required this.code,required this.name});
  Future<List<Map<String,dynamic>>> _subjects() async {final board=await _academicDb.from('academic_exam_boards').select('id').eq('slug',code).eq('published',true).maybeSingle();if(board==null)return [];final rows=await _academicDb.from('academic_exam_subjects').select('id,name,subject_code,description').eq('exam_board_id',board['id']).eq('published',true).order('sort_order');return List<Map<String,dynamic>>.from(rows);}
- @override Widget build(BuildContext context)=>Scaffold(appBar:AppBar(title:Text(name)),body:FutureBuilder<List<Map<String,dynamic>>>(future:_subjects(),builder:(context,s){if(s.connectionState!=ConnectionState.done)return const Center(child:CircularProgressIndicator(color:_academicGreen));if(s.hasError)return const _AcademicEmpty(title:'Catalogue unavailable',detail:'Please check your connection and try again.');final rows=s.data??[];if(rows.isEmpty)return const _AcademicEmpty(title:'Subjects not published yet',detail:'This examination is registered, but its verified subject catalogue has not been published.');return ListView(padding:const EdgeInsets.all(18),children:[Text('$name subjects',style:const TextStyle(fontSize:22,fontWeight:FontWeight.w900)),const SizedBox(height:12),for(final r in rows)Card(color:_academicPanel,child:ListTile(title:Text(r['name']??'Subject',style:const TextStyle(fontWeight:FontWeight.w800)),subtitle:Text((r['subject_code']??'').toString(),style:const TextStyle(color:_academicMuted)),trailing:const Icon(Icons.chevron_right),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>_ExamTopicsScreen(subjectId:r['id'],title:r['name'])))))]);}));
+ @override Widget build(BuildContext context)=>Scaffold(appBar:AppBar(title:Text(name)),body:FutureBuilder<List<Map<String,dynamic>>>(future:_subjects(),builder:(context,s){if(s.connectionState!=ConnectionState.done)return const Center(child:CircularProgressIndicator(color:_academicGreen));if(s.hasError)return const _AcademicEmpty(title:'Catalogue unavailable',detail:'Please check your connection and try again.');final rows=s.data??[];if(rows.isEmpty)return const _AcademicEmpty(title:'Subjects not published yet',detail:'This examination is registered, but its verified subject catalogue has not been published.');return ListView(padding:const EdgeInsets.all(18),children:[Text('$name subjects',style:const TextStyle(fontSize:22,fontWeight:FontWeight.w900)),const SizedBox(height:12),for(final r in rows)Card(color:_academicPanel,child:ListTile(title:Text(r['name']??'Subject',style:const TextStyle(fontWeight:FontWeight.w800)),subtitle:Text((r['subject_code']??'').toString(),style:const TextStyle(color:_academicMuted)),trailing:const Icon(Icons.chevron_right),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>ExamTopicBrowserScreen(subjectId:r['id'],title:r['name'])))))]);}));
+}
+class ExamTopicBrowserScreen extends StatelessWidget {
+ final String subjectId,title;
+ final String? parentTopicId;
+ const ExamTopicBrowserScreen({super.key,required this.subjectId,required this.title,this.parentTopicId});
+ Future<List<Map<String,dynamic>>> _load() async {
+  final raw=await _academicDb.from('academic_exam_topics').select('id,title,learning_objectives,syllabus_reference,parent_topic_id').eq('subject_id',subjectId).eq('published',true).order('sort_order');
+  return List<Map<String,dynamic>>.from(raw).where((r)=>r['parent_topic_id']?.toString()==parentTopicId).toList();
+ }
+ Future<void> _open(BuildContext context,Map<String,dynamic> row) async {
+  try {
+   final raw=await _academicDb.from('academic_exam_topics').select('id,parent_topic_id').eq('subject_id',subjectId).eq('published',true);
+   final hasChildren=List<Map<String,dynamic>>.from(raw).any((r)=>r['parent_topic_id']?.toString()==row['id'].toString());
+   if(!context.mounted)return;
+   Navigator.push(context,MaterialPageRoute(builder:(_)=>hasChildren
+    ?ExamTopicBrowserScreen(subjectId:subjectId,parentTopicId:row['id'].toString(),title:row['title'].toString())
+    :_ExamResourcesScreen(topicId:row['id'].toString(),title:row['title'].toString())));
+  } catch(e) {
+   if(context.mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('Could not open syllabus topic: $e')));
+  }
+ }
+ @override Widget build(BuildContext context)=>Scaffold(appBar:AppBar(title:Text(title)),body:FutureBuilder<List<Map<String,dynamic>>>(future:_load(),builder:(context,s){
+  if(s.connectionState!=ConnectionState.done)return const Center(child:CircularProgressIndicator(color:_academicGreen));
+  if(s.hasError)return const _AcademicEmpty(title:'Could not load syllabus',detail:'Please try again.');
+  final rows=s.data??[];
+  if(rows.isEmpty)return const _AcademicEmpty(title:'Syllabus topics coming soon',detail:'No verified topic outline or subtopics have been published for this section.');
+  return ListView(padding:const EdgeInsets.all(18),children:[for(final r in rows)Card(color:_academicPanel,child:ListTile(title:Text(r['title']??'Topic',style:const TextStyle(fontWeight:FontWeight.w800)),subtitle:Text(r['learning_objectives']??'Explore this syllabus topic',style:const TextStyle(color:_academicMuted)),trailing:const Icon(Icons.chevron_right),onTap:()=>_open(context,r)))]);
+ }));
 }
 class _ExamTopicsScreen extends StatelessWidget {
  final String subjectId,title;const _ExamTopicsScreen({required this.subjectId,required this.title});
