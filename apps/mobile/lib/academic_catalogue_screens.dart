@@ -255,7 +255,7 @@ class _AcademicStudentProfileScreenState extends State<AcademicStudentProfileScr
  Future<List<Map<String,dynamic>>> _rows(String table,{String? field,String? id}) async {
   var q=db.from(table).select('*').eq('published',true);
   if(field!=null&&id!=null) q=q.eq(field,id);
-  final r=await q.order('sort_order');
+  final r=table=='academic_institutions'?await q.order('name'):await q.order('sort_order');
   return List<Map<String,dynamic>>.from(r);
  }
  Future<void> _load() async {
