@@ -81,7 +81,7 @@ create policy academic_semester_record_courses_owner_all on public.academic_seme
 
 drop policy if exists academic_class_groups_read on public.academic_class_groups;
 create policy academic_class_groups_read on public.academic_class_groups for select to authenticated using (
- status='active' and (visibility='public' or creator_id=(select auth.uid()) or exists(select 1 from public.academic_class_group_members m where m.group_id=academic_class_groups.id and m.user_id=(select auth.uid()) and m.membership_status='active'))
+ status='active' and (visibility='public' or creator_id=(select auth.uid()))
 );
 drop policy if exists academic_class_groups_insert on public.academic_class_groups;
 create policy academic_class_groups_insert on public.academic_class_groups for insert to authenticated with check (creator_id=(select auth.uid()));
