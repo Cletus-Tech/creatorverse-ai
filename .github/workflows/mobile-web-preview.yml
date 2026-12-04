@@ -48,7 +48,7 @@ jobs:
 
       - name: Build website and Flutter app at /app/
         env:
-          APP_BASE_HREF: ./
+          APP_BASE_HREF: /app/
         run: bash ./vercel-build.sh
 
       - name: Publish generated Flutter app files to main (retry safe push)
