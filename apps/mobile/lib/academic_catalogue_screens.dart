@@ -11,28 +11,26 @@ final _academicDb = Supabase.instance.client;
 class AcademicHubScreen extends StatelessWidget {
  const AcademicHubScreen({super.key});
  @override Widget build(BuildContext context)=>ListView(padding:const EdgeInsets.all(18),children:[
-  Container(padding:const EdgeInsets.all(22),decoration:BoxDecoration(borderRadius:BorderRadius.circular(20),gradient:const LinearGradient(colors:[Color(0xFF123D35),_academicPanel]),border:Border.all(color:_academicGreen.withValues(alpha:.35))),child:const Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text('CREATORVERSE ACADEMIC',style:TextStyle(color:_academicGold,fontSize:10,letterSpacing:1.2,fontWeight:FontWeight.w800)),SizedBox(height:12),Text('Your learning, organised.',style:TextStyle(fontSize:25,fontWeight:FontWeight.w900)),SizedBox(height:8),Text('Choose a workspace. Each feature opens its own screen.',style:TextStyle(color:Colors.white70,height:1.5))])),
-  const SizedBox(height:16),
-  _AcademicEntry(icon:Icons.dashboard_outlined,title:'My academic overview',detail:'Deadlines, learning activity and recent results.',onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const student.AcademicOverviewScreen()))),
-  _AcademicEntry(icon:Icons.school_outlined,title:'Learning pathways',detail:'Secondary examinations and tertiary institutions.',onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const AcademicPathwaysScreen()))),
-  _AcademicEntry(icon:Icons.trending_up_outlined,title:'My academic progress',detail:'Academic records, GPA, CGPA and study planner.',onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const AcademicProgressScreen()))),
-  _AcademicEntry(icon:Icons.quiz_outlined,title:'Practice & CBT',detail:'Published practice sets, timed mocks and results.',onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const AcademicAssessmentsScreen()))),
-  _AcademicEntry(icon:Icons.local_library_outlined,title:'Academic library',detail:'Browse approved notes, PDFs, videos and past questions.',onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const student.AcademicLibraryScreen()))),
-  _AcademicEntry(icon:Icons.groups_outlined,title:'Study communities',detail:'Course groups, announcements and discussions.',onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const student.AcademicGroupsScreen()))),
+  const Text('CREATORVERSE · ACADEMIC',style:TextStyle(color:_academicGold,fontSize:10,letterSpacing:1.3,fontWeight:FontWeight.w900)),
+  const SizedBox(height:10),const Text('Choose your academic path',style:TextStyle(fontSize:27,fontWeight:FontWeight.w900)),
+  const SizedBox(height:7),const Text('Enter the learning environment that matches your current stage.',style:TextStyle(color:_academicMuted,height:1.5)),
+  const SizedBox(height:18),
+  _AcademicEntry(icon:Icons.auto_stories_outlined,title:'Primary Education',detail:'Foundational subjects, guided lessons and age-appropriate practice.',onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const PrimaryEducationHubScreen()))),
+  _AcademicEntry(icon:Icons.school_outlined,title:'Secondary & Pre-University',detail:'WAEC, NECO, GCE, JAMB/UTME and admission preparation.',onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const SecondaryExamHubScreen()))),
+  _AcademicEntry(icon:Icons.account_balance_outlined,title:'Tertiary & University',detail:'Institutions, faculties, departments, programmes and courses.',onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const TertiaryInstitutionHubScreen()))),
+  const SizedBox(height:12),
+  Align(alignment:Alignment.centerLeft,child:TextButton.icon(onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const student.AcademicOverviewScreen())),icon:const Icon(Icons.dashboard_outlined),label:const Text('My learning dashboard'))),
   if(_academicDb.auth.currentUser!=null) FutureBuilder<dynamic>(
    future:_academicDb.from('profiles').select('role').eq('id',_academicDb.auth.currentUser!.id).maybeSingle(),
-   builder:(context,s){
-    final role=(s.data is Map?s.data['role']:'').toString();
-    if(s.connectionState!=ConnectionState.done||!['admin','super_admin'].contains(role))return const SizedBox.shrink();
-    return _AcademicEntry(icon:Icons.admin_panel_settings_outlined,title:'Academic administration',detail:'Manage the Academic catalogue and moderate study communities.',onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const AcademicAdminHubScreen())));
-   }),
+   builder:(context,s){final role=(s.data is Map?s.data['role']:'').toString();if(s.connectionState!=ConnectionState.done||!['admin','super_admin'].contains(role))return const SizedBox.shrink();return _AcademicEntry(icon:Icons.admin_panel_settings_outlined,title:'Academic administration',detail:'Manage curriculum, institutions, assessments and learning communities.',onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const AcademicAdminHubScreen())));}),
  ]);
 }
 class AcademicPathwaysScreen extends StatelessWidget {
  const AcademicPathwaysScreen({super.key});
  @override Widget build(BuildContext context)=>Scaffold(appBar:AppBar(title:const Text('Learning pathways')),body:ListView(padding:const EdgeInsets.all(18),children:[
-  Card(color:_academicPanel,child:ListTile(leading:const Icon(Icons.school_outlined,color:_academicGreen),title:const Text('Secondary examinations',style:TextStyle(fontWeight:FontWeight.w800)),subtitle:const Text('WAEC, NECO, JAMB and GCE',style:TextStyle(color:_academicMuted)),trailing:const Icon(Icons.chevron_right),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const SecondaryExamHubScreen())))),
-  Card(color:_academicPanel,child:ListTile(leading:const Icon(Icons.account_balance_outlined,color:_academicGreen),title:const Text('Tertiary institutions',style:TextStyle(fontWeight:FontWeight.w800)),subtitle:const Text('Institution, faculty, department, programme and courses',style:TextStyle(color:_academicMuted)),trailing:const Icon(Icons.chevron_right),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const TertiaryInstitutionHubScreen())))),
+  Card(color:_academicPanel,child:ListTile(leading:const Icon(Icons.auto_stories_outlined,color:_academicGreen),title:const Text('Primary Education',style:TextStyle(fontWeight:FontWeight.w800)),subtitle:const Text('Foundational subjects and guided learning',style:TextStyle(color:_academicMuted)),trailing:const Icon(Icons.chevron_right),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const PrimaryEducationHubScreen())))),
+  Card(color:_academicPanel,child:ListTile(leading:const Icon(Icons.school_outlined,color:_academicGreen),title:const Text('Secondary & Pre-University',style:TextStyle(fontWeight:FontWeight.w800)),subtitle:const Text('WAEC, NECO, GCE, JAMB/UTME and admission preparation',style:TextStyle(color:_academicMuted)),trailing:const Icon(Icons.chevron_right),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const SecondaryExamHubScreen())))),
+  Card(color:_academicPanel,child:ListTile(leading:const Icon(Icons.account_balance_outlined,color:_academicGreen),title:const Text('Tertiary & University',style:TextStyle(fontWeight:FontWeight.w800)),subtitle:const Text('Institution, faculty, department, programme and courses',style:TextStyle(color:_academicMuted)),trailing:const Icon(Icons.chevron_right),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const TertiaryInstitutionHubScreen())))),
  ]));
 }
 class AcademicProgressScreen extends StatelessWidget {
@@ -161,6 +159,58 @@ class _AcademicAdminTableScreenState extends State<AcademicAdminTableScreen>{
  );
 }
 
+class PrimaryEducationHubScreen extends StatefulWidget {
+ const PrimaryEducationHubScreen({super.key});
+ @override State<PrimaryEducationHubScreen> createState()=>_PrimaryEducationHubScreenState();
+}
+class _PrimaryEducationHubScreenState extends State<PrimaryEducationHubScreen> {
+ String? levelId,subjectId,topicId;
+ String levelTitle='',subjectTitle='';
+ late Future<List<Map<String,dynamic>>> rows;
+ @override void initState(){super.initState();rows=_loadRows();}
+ Future<List<Map<String,dynamic>>> _loadRows() async {
+  dynamic result;
+  if(topicId!=null){result=await _academicDb.from('academic_primary_resources').select('id,title,description,resource_type,external_url,storage_path').eq('topic_id',topicId!).eq('published',true).order('sort_order');}
+  else if(subjectId!=null){result=await _academicDb.from('academic_primary_topics').select('id,title,learning_objectives').eq('subject_id',subjectId!).eq('published',true).order('sort_order');}
+  else if(levelId!=null){result=await _academicDb.from('academic_primary_subjects').select('id,name,description').eq('level_id',levelId!).eq('published',true).order('sort_order');}
+  else{result=await _academicDb.from('academic_primary_levels').select('id,label,country_code,curriculum_code,description,age_min,age_max').eq('published',true).order('sort_order');}
+  return List<Map<String,dynamic>>.from(result);
+ }
+ void _reload(){setState(()=>rows=_loadRows());}
+ String get _heading=>topicId!=null?'Learning resources':subjectId!=null?'Choose a topic':levelId!=null?'Choose a subject':'Choose your level';
+ Future<void> _openResource(Map<String,dynamic> row) async {
+  try{
+   var url=(row['external_url']??'').toString();
+   if(url.isEmpty){final path=(row['storage_path']??'').toString();if(path.isEmpty)throw StateError('This resource has no published file link.');url=await _academicDb.storage.from('academic-resources').createSignedUrl(path,900);}
+   final uri=Uri.tryParse(url);if(uri==null||!uri.hasScheme)throw StateError('This resource link is invalid.');
+   if(!await launchUrl(uri,mode:LaunchMode.externalApplication))throw StateError('Could not open this resource.');
+  }catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('Could not open resource: $e')));}
+ }
+ void _backLevel(){setState((){levelId=null;subjectId=null;topicId=null;levelTitle='';subjectTitle='';rows=_loadRows();});}
+ void _backSubject(){setState((){subjectId=null;topicId=null;subjectTitle='';rows=_loadRows();});}
+ void _backTopic(){setState((){topicId=null;rows=_loadRows();});}
+ @override Widget build(BuildContext context)=>Scaffold(appBar:AppBar(title:const Text('Primary Education')),body:FutureBuilder<List<Map<String,dynamic>>>(future:rows,builder:(context,s){
+  if(s.connectionState!=ConnectionState.done)return const Center(child:CircularProgressIndicator(color:_academicGreen));
+  if(s.hasError)return const _AcademicEmpty(title:'Primary catalogue unavailable',detail:'Please check your connection and try again.');
+  final items=s.data??[];
+  return ListView(padding:const EdgeInsets.all(18),children:[
+   Text(_heading,style:const TextStyle(fontSize:22,fontWeight:FontWeight.w900)),const SizedBox(height:7),
+   const Text('A focused learning space. Only curriculum, lessons and resources reviewed and published by Academic administrators appear here.',style:TextStyle(color:_academicMuted,height:1.5)),
+   if(levelId!=null)Wrap(spacing:4,children:[TextButton(onPressed:_backLevel,child:const Text('Levels')),if(subjectId!=null)TextButton(onPressed:_backSubject,child:Text(levelTitle)),if(topicId!=null)TextButton(onPressed:_backTopic,child:Text(subjectTitle))]),
+   const SizedBox(height:10),
+   if(items.isEmpty)_AcademicEmpty(title:topicId!=null?'No resources published yet':subjectId!=null?'No topics published yet':levelId!=null?'No subjects published yet':'No primary curriculum published yet',detail:'This pathway is ready for reviewed curriculum content. It will appear here after an authorised administrator publishes it.'),
+   for(final row in items)Card(color:_academicPanel,child:ListTile(
+    leading:CircleAvatar(backgroundColor:_academicGreen.withValues(alpha:.14),child:Icon(topicId!=null?Icons.menu_book_outlined:subjectId!=null?Icons.topic_outlined:levelId!=null?Icons.subject_outlined:Icons.school_outlined,color:_academicGreen)),
+    title:Text((row['label']??row['name']??row['title']??row['curriculum_code']??'Learning item').toString(),style:const TextStyle(fontWeight:FontWeight.w800)),
+    subtitle:Text(topicId!=null?'\u0024{row['resource_type']??'Learning resource'} · \u0024{(row['description']??'').toString()}':subjectId!=null?(row['learning_objectives']??'').toString():levelId!=null?(row['description']??'').toString():'\u0024{row['country_code']??''} · \u0024{row['curriculum_code']??''}\u0024{row['age_min']!=null?' · Ages \u0024{row['age_min']}–\u0024{row['age_max']??'+'}':''}',style:const TextStyle(color:_academicMuted,height:1.4)),
+    trailing:Icon(topicId!=null?Icons.open_in_new:Icons.chevron_right,color:_academicMuted),
+    onTap:topicId!=null?()=>_openResource(row):(){if(levelId==null){levelId=row['id'].toString();levelTitle=(row['label']??'Level').toString();}else if(subjectId==null){subjectId=row['id'].toString();subjectTitle=(row['name']??'Subject').toString();}else{topicId=row['id'].toString();}_reload();},
+   )),
+   const SizedBox(height:12),
+   const Text('Primary learners are kept in a learning-focused experience; public social and messaging destinations are not part of this pathway.',style:TextStyle(color:_academicMuted,fontSize:11,height:1.5)),
+  ]);
+ }));
+}
 class SecondaryExamHubScreen extends StatelessWidget {
  const SecondaryExamHubScreen({super.key});
  static const exams=[{'code':'waec','name':'WAEC','detail':'West African Senior School Certificate Examination'},{'code':'neco','name':'NECO','detail':'National Examinations Council'},{'code':'jamb','name':'JAMB','detail':'Unified Tertiary Matriculation Examination'},{'code':'gce','name':'GCE','detail':'General Certificate of Education'},{'code':'other','name':'Other examinations','detail':'Additional approved examination pathways'}];
