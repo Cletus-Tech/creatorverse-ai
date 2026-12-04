@@ -309,7 +309,7 @@ class _AcademicStudentProfileScreenState extends State<AcademicStudentProfileScr
  }
  @override Widget build(BuildContext context){
   if(loading)return Scaffold(appBar:AppBar(title:const Text('University academic profile')),body:const Center(child:CircularProgressIndicator(color:_academicGreen)));
-  final selectedInstitution=institutions.where((r)=>r['id'].toString()==institutionId).firstOrNull;
+  Map<String,dynamic>? selectedInstitution; for(final item in institutions){if(item['id'].toString()==institutionId){selectedInstitution=item;break;}}
   return Scaffold(appBar:AppBar(title:const Text('University academic profile')),body:ListView(padding:const EdgeInsets.all(18),children:[
    const Text('Set up your academic identity',style:TextStyle(fontSize:24,fontWeight:FontWeight.w900)),
    const SizedBox(height:6),const Text('Choose the verified institution and academic structure that match your enrolment. Only your account can view or edit these details.',style:TextStyle(color:_academicMuted,height:1.5)),
