@@ -123,6 +123,14 @@ jobs:
             git commit -m "Publish Flutter app preview"
             if git push origin HEAD:main; then
               echo "Flutter app preview published successfully."
+              echo "Preview URL: https://cletus-tech.github.io/creatorverse-ai/app/"
+              {
+                echo "## CreatorVerse interactive app preview"
+                echo ""
+                echo "[Open CreatorVerse Flutter app preview](https://cletus-tech.github.io/creatorverse-ai/app/)"
+                echo ""
+                echo "This opens the browser-based Flutter app. No APK download is required."
+              } >> "$GITHUB_STEP_SUMMARY"
               rm -rf "$APP_BUILD_DIR"
               exit 0
             fi
