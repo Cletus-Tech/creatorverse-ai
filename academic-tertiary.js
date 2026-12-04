@@ -51,7 +51,7 @@ async function loadLevel(){
    var box=el('div','catalogue-empty');box.appendChild(el('b','','CV'));box.appendChild(el('h3','',cur.kind==='course'?'No resources published yet':cur.kind==='term'?'No courses published for this semester':'This section is being prepared'));box.appendChild(el('p','', 'There are no '+what+' under '+cur.label+' yet. The academic administrator can add and publish verified content.'));root.appendChild(box);return;
   }
   if(cur.kind==='course'){await renderResources(rows);return;}
-  if(cur.kind==='term'){cards(rows,'Course',function(row){trail.push({id:row.id,kind:'course',label:row.course_code+' · '+row.title,row:row});loadLevel();});return;}
+  if(cur.kind==='term'){cards(rows,'Course',function(row){location.href='academic-course.html?id='+encodeURIComponent(row.id);});return;}
   if(cur.kind==='level'){cards(rows,'Academic term / semester',function(row){trail.push({id:row.id,kind:'term',label:row.name+' · '+row.academic_year,row:row});loadLevel();});return;}
   var kind=cur.kind==='institution'?'Faculty / School':cur.kind==='faculty'?'Department':cur.kind==='department'?'Programme':'Level / Stage';
   cards(rows,kind,function(row){var next={id:row.id,kind:cur.kind==='institution'?'faculty':cur.kind==='faculty'?'department':cur.kind==='department'?'programme':'level',label:row.name||row.label||row.title||row.course_code,row:row};trail.push(next);loadLevel();});
