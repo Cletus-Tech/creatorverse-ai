@@ -2,7 +2,7 @@
 'use strict';
 var host=document.getElementById('examContent'),title=document.getElementById('examTitle'),description=document.getElementById('examDescription');
 var params=new URLSearchParams(location.search),slug=(params.get('exam')||'').toLowerCase(),db=null,board=null,subject=null,topicTrail=[];
-var labels={waec:'WAEC preparation',neco:'NECO preparation',jamb:'JAMB preparation',gce:'GCE preparation',other:'Other examination pathways'};
+var labels={waec:'WAEC preparation',neco:'NECO preparation',jamb:'JAMB preparation', 'post-utme':'Post-UTME preparation',gce:'GCE preparation',other:'Other examination pathways'};
 if(title)title.textContent=labels[slug]||'Examination learning pathway';
 function el(t,c,s){var n=document.createElement(t);if(c)n.className=c;if(s!==undefined)n.textContent=s;return n;}
 function empty(h,p){host.textContent='';var box=el('div','catalogue-empty');box.appendChild(el('h3','',h));box.appendChild(el('p','',p));host.appendChild(box);}
