@@ -9398,6 +9398,11 @@ void openFeature(BuildContext context, String path) {
       appBar: AppBar(title: const Text('Notifications')), body: const NotificationsScreen())));
     return;
   }
+  if (path == '/academic-gpa.html') {
+    _pushBillboardRoute(context,'academic',MaterialPageRoute(
+      builder: (_) => const academic.GpaCalculatorScreen()));
+    return;
+  }
   if (path == '/academic-exam.html') {
     final code = parsedPath?.queryParameters['exam'] ?? 'other';
     final names = <String,String>{'waec':'WAEC','neco':'NECO','jamb':'JAMB','gce':'GCE'};
