@@ -1,3 +1,12 @@
+## 2026-12-04 — Academic file delivery, GCE pathway and final CBT hardening
+
+- Added the private `academic-resources` bucket (50 MB cap and document/media MIME allowlist), admin-only uploads, and short-lived signed links for published resources.
+- Added explicit ACL revocations for anonymous access to answer keys, attempts, study tasks and learning progress. CBT start/submit RPCs are authenticated-only.
+- Added indexes for Academic foreign keys after reviewing Supabase performance advisories.
+- Added a GCE/private-candidate orientation entry that explains WAEC/NECO are the examining councils; official subject catalogues remain tied to the relevant council.
+- Hardened question-option sanitisation so choice metadata contains only visible IDs and labels. Multiple-choice grading compares selected option sets independent of selection order.
+- Latest website deployment and Flutter web preview are published. Android ARM64 APK release build is still compiling after successful Flutter analysis and tests.
+
 ## 2026-12-04 — Secure Academic assessment engine
 
 - Added assessment, question, admin-only answer-key and user-owned attempt tables with RLS.
