@@ -66,7 +66,6 @@ function mount(root,db,user,role){
     }
     wrap.appendChild(line);});}catch(e){wrap.appendChild(el('p','pmeta error','Could not load records: '+e.message));}}
  var groups=[
-  {label:'Primary education',items:['Primary education levels','Primary education subjects','Primary learning topics','Primary learning resources']},
   {label:'Institutions & courses',items:['Institutions','Faculties / Schools','Departments','Programmes','Levels / Stages','Academic terms / semesters','Courses']},
   {label:'Examinations & syllabus',items:['Examination boards','Examination subjects','Syllabus topics']},
   {label:'Learning content',items:['Tertiary course resources','Examination learning resources']},
