@@ -9462,7 +9462,7 @@ void openFeature(BuildContext context, String path) {
   }
   if (path == '/academic-exam.html') {
     final code = parsedPath?.queryParameters['exam'] ?? 'other';
-    final names = <String,String>{'waec':'WAEC','neco':'NECO','jamb':'JAMB','gce':'GCE'};
+    final names = <String,String>{'waec':'WAEC','neco':'NECO','jamb':'JAMB','post-utme':'Post-UTME','gce':'GCE'};
     _pushBillboardRoute(context,'academic',MaterialPageRoute(
       builder: (_) => academic.SecondaryExamPathwayScreen(code: code, name: names[code] ?? 'Other examinations')));
     return;
