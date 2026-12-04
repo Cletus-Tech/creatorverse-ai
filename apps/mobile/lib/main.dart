@@ -203,15 +203,127 @@ Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  FlutterError.onError = (details) {
+    FlutterError.presentError(details);
+    debugPrint('CreatorVerse Flutter error: ${details.exceptionAsString()}');
+  };
+  PlatformDispatcher.instance.onError = (error, stack) {
+    debugPrint('CreatorVerse uncaught error: $error');
+    debugPrintStack(stackTrace: stack);
+    return true;
+  };
+  runApp(const CreatorVerseBootstrapApp());
+}
+
+Future<void> _initializeCreatorVerse() async {
   try {
     await Firebase.initializeApp();
     FirebaseMessaging.onBackgroundMessage(firebaseMessagingBackgroundHandler);
   } catch (error) {
-    // Firebase push is optional in local/dev builds without the Android config.
+    // Firebase push is optional in local/dev builds without platform config.
     debugPrint('CreatorVerse Firebase initialization skipped: $error');
   }
   await Supabase.initialize(url: supabaseUrl, publishableKey: supabaseKey);
-  runApp(const CreatorVerseApp());
+}
+
+class CreatorVerseBootstrapApp extends StatefulWidget {
+  const CreatorVerseBootstrapApp({super.key});
+  @override
+  State<CreatorVerseBootstrapApp> createState() => _CreatorVerseBootstrapAppState();
+}
+
+class _CreatorVerseBootstrapAppState extends State<CreatorVerseBootstrapApp> {
+  late Future<void> _initialization;
+
+  @override
+  void initState() {
+    super.initState();
+    _initialization = _initializeCreatorVerse();
+  }
+
+  void _retry() {
+    setState(() => _initialization = _initializeCreatorVerse());
+  }
+
+  @override
+  Widget build(BuildContext context) => MaterialApp(
+    title: 'CreatorVerse',
+    debugShowCheckedModeBanner: false,
+    theme: ThemeData(
+      brightness: Brightness.dark,
+      scaffoldBackgroundColor: ink,
+      useMaterial3: true,
+      colorScheme: const ColorScheme.dark(primary: emerald, secondary: gold, surface: panel),
+    ),
+    home: FutureBuilder<void>(
+      future: _initialization,
+      builder: (context, snapshot) {
+        if (snapshot.connectionState != ConnectionState.done) {
+          return const Scaffold(
+            backgroundColor: ink,
+            body: Center(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  SizedBox(
+                    width: 34,
+                    height: 34,
+                    child: CircularProgressIndicator(color: emerald, strokeWidth: 3),
+                  ),
+                  SizedBox(height: 18),
+                  Text('Starting CreatorVerse…', style: TextStyle(color: Colors.white70)),
+                ],
+              ),
+            ),
+          );
+        }
+        if (snapshot.hasError) {
+          return Scaffold(
+            backgroundColor: ink,
+            body: SafeArea(
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 440),
+                  child: Padding(
+                    padding: const EdgeInsets.all(28),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Icon(Icons.cloud_off_rounded, color: gold, size: 42),
+                        const SizedBox(height: 18),
+                        const Text(
+                          'CreatorVerse could not finish starting',
+                          style: TextStyle(fontSize: 21, fontWeight: FontWeight.w700, color: Colors.white),
+                        ),
+                        const SizedBox(height: 10),
+                        const Text(
+                          'A connection or service initialization step failed. Check your connection and try again.',
+                          style: TextStyle(color: muted, height: 1.5),
+                        ),
+                        const SizedBox(height: 18),
+                        SelectableText(
+                          snapshot.error.toString(),
+                          style: const TextStyle(color: Colors.white54, fontSize: 11),
+                        ),
+                        const SizedBox(height: 22),
+                        FilledButton.icon(
+                          onPressed: _retry,
+                          icon: const Icon(Icons.refresh_rounded),
+                          label: const Text('Try again'),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          );
+        }
+        return const CreatorVerseApp();
+      },
+    ),
+  );
 }
 
 class OfflineCourseCache {
