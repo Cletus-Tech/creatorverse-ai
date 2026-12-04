@@ -262,9 +262,8 @@ class _AcademicStudentProfileScreenState extends State<AcademicStudentProfileScr
   try {
    final user=db.auth.currentUser;
    if(user==null) throw StateError('Sign in to create your university academic profile.');
-   final data=await Future.wait([_rows('academic_institutions'),db.from('academic_student_profiles').select().eq('user_id',user.id).maybeSingle()]);
-   institutions=List<Map<String,dynamic>>.from(data[0] as List);
-   final p=data[1] as Map<String,dynamic>?;
+   institutions=await _rows('academic_institutions');
+   final p=await db.from('academic_student_profiles').select().eq('user_id',user.id).maybeSingle();
    if(p!=null){
     institutionId=p['institution_id']?.toString();facultyId=p['faculty_id']?.toString();departmentId=p['department_id']?.toString();programmeId=p['programme_id']?.toString();levelId=p['programme_level_id']?.toString();
     matric.text=p['matric_number']??'';admission.text=p['admission_number']??'';year.text=p['academic_year']??'';semester.text=p['semester']??'';
@@ -280,7 +279,7 @@ class _AcademicStudentProfileScreenState extends State<AcademicStudentProfileScr
  String _label(Map<String,dynamic> r)=> (r['name']??r['label']??'').toString();
  Widget _select(String label,List<Map<String,dynamic>> rows,String? value,ValueChanged<String?> changed,{bool required=false}) {
   return Padding(padding:const EdgeInsets.only(bottom:13),child:DropdownButtonFormField<String>(
-   value:rows.any((r)=>r['id'].toString()==value)?value:null,
+   initialValue:rows.any((r)=>r['id'].toString()==value)?value:null,
    isExpanded:true,decoration:InputDecoration(labelText:label,border:const OutlineInputBorder()),
    items:[for(final r in rows)DropdownMenuItem(value:r['id'].toString(),child:Text(_label(r),overflow:TextOverflow.ellipsis))],
    onChanged:rows.isEmpty?null:changed,
@@ -310,7 +309,7 @@ class _AcademicStudentProfileScreenState extends State<AcademicStudentProfileScr
   if(mounted)setState(()=>saving=false);
  }
  @override Widget build(BuildContext context){
-  if(loading)return const Scaffold(appBar:AppBar(title:Text('University academic profile')),body:Center(child:CircularProgressIndicator(color:_academicGreen)));
+  if(loading)return Scaffold(appBar:AppBar(title:const Text('University academic profile')),body:const Center(child:CircularProgressIndicator(color:_academicGreen)));
   return Scaffold(appBar:AppBar(title:const Text('University academic profile')),body:ListView(padding:const EdgeInsets.all(18),children:[
    const Text('Set up your academic identity',style:TextStyle(fontSize:24,fontWeight:FontWeight.w900)),
    const SizedBox(height:6),const Text('Choose the verified institution and academic structure that match your enrolment. Only your account can view or edit these details.',style:TextStyle(color:_academicMuted,height:1.5)),
@@ -331,9 +330,9 @@ class _AcademicStudentProfileScreenState extends State<AcademicStudentProfileScr
    const SizedBox(height:13),
    TextField(controller:semester,decoration:const InputDecoration(labelText:'Current semester (e.g. First Semester)',border:OutlineInputBorder())),
    const SizedBox(height:13),
-   DropdownButtonFormField<String>(value:status,decoration:const InputDecoration(labelText:'Student status',border:OutlineInputBorder()),items:const [DropdownMenuItem(value:'prospective',child:Text('Prospective student')),DropdownMenuItem(value:'current',child:Text('Currently enrolled')),DropdownMenuItem(value:'deferred',child:Text('Deferred')),DropdownMenuItem(value:'graduated',child:Text('Graduated'))],onChanged:(v)=>setState(()=>status=v)),
+   DropdownButtonFormField<String>(initialValue:status,decoration:const InputDecoration(labelText:'Student status',border:OutlineInputBorder()),items:const [DropdownMenuItem(value:'prospective',child:Text('Prospective student')),DropdownMenuItem(value:'current',child:Text('Currently enrolled')),DropdownMenuItem(value:'deferred',child:Text('Deferred')),DropdownMenuItem(value:'graduated',child:Text('Graduated'))],onChanged:(v)=>setState(()=>status=v)),
    const SizedBox(height:13),
-   DropdownButtonFormField<String>(value:mode,decoration:const InputDecoration(labelText:'Study mode',border:OutlineInputBorder()),items:const [DropdownMenuItem(value:'full_time',child:Text('Full-time')),DropdownMenuItem(value:'part_time',child:Text('Part-time')),DropdownMenuItem(value:'distance',child:Text('Distance learning')),DropdownMenuItem(value:'online',child:Text('Online'))],onChanged:(v)=>setState(()=>mode=v)),
+   DropdownButtonFormField<String>(initialValue:mode,decoration:const InputDecoration(labelText:'Study mode',border:OutlineInputBorder()),items:const [DropdownMenuItem(value:'full_time',child:Text('Full-time')),DropdownMenuItem(value:'part_time',child:Text('Part-time')),DropdownMenuItem(value:'distance',child:Text('Distance learning')),DropdownMenuItem(value:'online',child:Text('Online'))],onChanged:(v)=>setState(()=>mode=v)),
    const SizedBox(height:20),
    FilledButton.icon(onPressed:saving||institutions.isEmpty?null:_save,icon:saving?const SizedBox(width:18,height:18,child:CircularProgressIndicator(strokeWidth:2)):const Icon(Icons.save_outlined),label:Text(saving?'Saving…':'Save academic profile'),style:FilledButton.styleFrom(backgroundColor:_academicGreen,foregroundColor:Colors.white,padding:const EdgeInsets.symmetric(vertical:15))),
   ]));
