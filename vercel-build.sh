@@ -20,8 +20,10 @@ done
 
 cd "${ROOT_DIR}/apps/mobile"
 bash ./vercel-flutter.sh pub get
-APP_BASE_HREF="${APP_BASE_HREF:-./}"
+APP_BASE_HREF="${APP_BASE_HREF:-/app/}"
 bash ./vercel-flutter.sh build web --release --base-href "${APP_BASE_HREF}"
+# Use a relative base after Flutter validates its absolute build-time base. This keeps /app/ portable on Vercel and GitHub Pages.
+sed -E -i 's#<base href="[^"]*">#<base href="./">#' build/web/index.html
 
 mkdir -p "${DIST_DIR}/app"
 cp -a build/web/. "${DIST_DIR}/app/"
