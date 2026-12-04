@@ -45,12 +45,19 @@ All tables have RLS. Public reads are limited to published catalogue rows, and t
 ## Known limitations / next milestones
 
 1. Expand the verified institution catalogue and check all faculty/department/programme structures against official records.
-2. Build secure CBT/assessment schema and server-side grading so answer keys are never exposed to student clients.
+2. Extend assessments with question import, richer question types, review/explanations and detailed result analytics.
 3. Add secure private PDF/file upload and signed-download workflows. Current resource records accept a private storage path or external URL; private storage delivery is not yet connected.
 4. Add student academic profile, course registration/enrolment, progress across exam resources, timetable and more advanced study planning.
 5. Add course note reader, offline cache and revision/recall experience.
 6. Extend admin analytics, moderation, audit logs and bulk import with validation.
 7. Run full browser, Android and iOS QA, accessibility, performance and security review.
+
+## Secure assessments delivered
+
+- Added assessment, question, answer-key and attempt tables with RLS.
+- Correct answers are held in a separate admin-only table. Student clients can read only published question prompts and options.
+- Timed attempts are created through a server-side RPC with attempt limits and an expiry timestamp. A second server-side RPC grades submitted answers and returns the score without exposing answer keys.
+- Website and native Flutter app include an assessment centre and timed CBT runner.
 
 ## Additional student tools delivered
 
