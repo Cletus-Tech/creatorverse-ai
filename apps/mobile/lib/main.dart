@@ -2048,59 +2048,6 @@ class _CourseCheckoutScreenState extends State<CourseCheckoutScreen> {
 }
 
 
-class SecondaryExamHubScreen extends StatelessWidget {
-  const SecondaryExamHubScreen({super.key});
-  static const exams = <Map<String, String>>[
-    {'code':'WAEC','name':'West African Senior School Certificate Examination'},
-    {'code':'NECO','name':'National Examinations Council'},
-    {'code':'JAMB','name':'Unified Tertiary Matriculation Examination'},
-    {'code':'GCE','name':'General Certificate of Education'},
-    {'code':'OTHER','name':'Other examination pathways'},
-  ];
-  @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Secondary School')),
-    body: ListView(padding: const EdgeInsets.all(18), children: [
-      const Text('Choose your examination', style: TextStyle(fontSize: 23, fontWeight: FontWeight.w800)),
-      const SizedBox(height: 8),
-      const Text('Select an examination pathway. Verified subjects, topics and practice resources will appear here when they are published.', style: TextStyle(color: muted, height: 1.5)),
-      const SizedBox(height: 16),
-      for (final exam in exams)
-        Card(color: panel, child: ListTile(
-          leading: CircleAvatar(backgroundColor: emerald.withValues(alpha: .14),
-            child: Text(exam['code'] == 'OTHER' ? '＋' : exam['code']!.substring(0,1),
-              style: const TextStyle(color: emerald, fontWeight: FontWeight.w800))),
-          title: Text(exam['code']!, style: const TextStyle(fontWeight: FontWeight.w800)),
-          subtitle: Text(exam['name']!, style: const TextStyle(color: muted)),
-          trailing: const Icon(Icons.chevron_right),
-          onTap: () => Navigator.of(context).push(MaterialPageRoute(
-            builder: (_) => SecondaryExamPathwayScreen(code: exam['code']!, name: exam['name']!))),
-        )),
-    ]),
-  );
-}
-
-class SecondaryExamPathwayScreen extends StatelessWidget {
-  final String code, name;
-  const SecondaryExamPathwayScreen({super.key, required this.code, required this.name});
-  @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text(code)),
-    body: Center(child: Padding(padding: const EdgeInsets.all(26), child: Column(
-      mainAxisSize: MainAxisSize.min, children: [
-        const Icon(Icons.menu_book_outlined, color: emerald, size: 52),
-        const SizedBox(height: 16),
-        Text(name, textAlign: TextAlign.center, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
-        const SizedBox(height: 10),
-        const Text('The examination pathway is available, but its verified subject catalogue, curriculum topics and practice materials have not yet been published. CreatorVerse will show them here when they are ready.', textAlign: TextAlign.center, style: TextStyle(color: muted, height: 1.55)),
-        const SizedBox(height: 18),
-        OutlinedButton.icon(onPressed: () => Navigator.of(context).pop(),
-          icon: const Icon(Icons.arrow_back), label: const Text('Back to examinations')),
-      ],
-    ))),
-  );
-}
-
 class TertiaryInstitutionHubScreen extends StatefulWidget {
   const TertiaryInstitutionHubScreen({super.key});
   @override State<TertiaryInstitutionHubScreen> createState() => _TertiaryInstitutionHubScreenState();
@@ -2139,23 +2086,6 @@ class _TertiaryInstitutionHubScreenState extends State<TertiaryInstitutionHubScr
         textAlign: TextAlign.center, style: TextStyle(color: muted, fontSize: 12, height: 1.5)),
     ]),
   );
-}
-
-class AcademicHubScreen extends StatelessWidget {
-  const AcademicHubScreen({super.key});
-  @override
-  Widget build(BuildContext context) => ListView(padding: const EdgeInsets.all(18), children: [
-    const Text('Academic Learning', style: TextStyle(fontSize: 23, fontWeight: FontWeight.w800)),
-    const SizedBox(height: 8),
-    const Text('Choose the education level that matches you. Secondary and tertiary learning have separate spaces and resources.', style: TextStyle(color: muted, height: 1.5)),
-    const SizedBox(height: 18),
-    FeatureTile(icon: Icons.school_outlined, title: 'Secondary School',
-      detail: 'Prepare for recognised school-leaving and entrance examinations with organised subjects and study resources.',
-      path: '/academic-secondary.html'),
-    FeatureTile(icon: Icons.account_balance_outlined, title: 'Tertiary Institutions',
-      detail: 'A dedicated academic space for universities and other higher institutions.',
-      path: '/academic-tertiary.html'),
-  ]);
 }
 
 class CampusTab extends StatelessWidget {
