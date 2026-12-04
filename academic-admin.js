@@ -36,7 +36,7 @@ function mount(root,db,user,role){
    else if(f.type==='checkbox'){c=el('input');c.type='checkbox';c.name=f.name;c.checked=false;}
    else{c=el('input');c.type=f.type||'text';c.name=f.name;}
    c.name=f.name;if(f.required)c.required=true;wrap.appendChild(c);controls[f.name]=c;return wrap;
-  })).then(function(wrappers){wrappers.forEach(w=>form.appendChild(w));});
+  })).then(function(wrappers){wrappers.forEach(w=>form.appendChild(w));if(spec.table==='academic_class_group_posts'&&controls.author_id)controls.author_id.value=user.id;if(spec.table==='academic_class_group_posts'&&controls.post_type)controls.post_type.value='discussion';});
   var actions=el('div','academic-admin-actions'),save=el('button','btn btn-primary','Save '+spec.title.slice(0,-1));save.type='submit';actions.appendChild(save);form.appendChild(actions);
   form.addEventListener('submit',async function(e){e.preventDefault();save.disabled=true;save.textContent='Saving…';try{
     var payload={};spec.fields.forEach(function(f){var c=controls[f.name];if(!c)return;if(f.type==='file')return;var v=f.type==='checkbox'?c.checked:c.value;if(v===''&&!f.required)return;if(f.type==='number')v=v===''?null:Number(v);payload[f.name]=v;});
