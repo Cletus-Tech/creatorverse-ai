@@ -144,3 +144,9 @@ do $$ begin
   if not exists(select 1 from pg_publication_tables where pubname='supabase_realtime' and schemaname='public' and tablename='academic_class_group_members') then execute 'alter publication supabase_realtime add table public.academic_class_group_members'; end if;
  end if;
 end $$;
+
+create index if not exists academic_class_group_posts_author_idx on public.academic_class_group_posts(author_id);
+create index if not exists academic_class_groups_institution_idx on public.academic_class_groups(institution_id);
+create index if not exists academic_semester_records_institution_idx on public.academic_semester_records(institution_id);
+create index if not exists academic_semester_records_programme_level_idx on public.academic_semester_records(programme_level_id);
+create index if not exists academic_semester_records_term_idx on public.academic_semester_records(term_id);
