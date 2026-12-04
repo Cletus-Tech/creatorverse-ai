@@ -19,6 +19,13 @@ class AcademicHubScreen extends StatelessWidget {
   _AcademicEntry(icon:Icons.quiz_outlined,title:'Practice & CBT',detail:'Published practice sets, timed mocks and results.',onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const AcademicAssessmentsScreen()))),
   _AcademicEntry(icon:Icons.local_library_outlined,title:'Academic library',detail:'Browse approved notes, PDFs, videos and past questions.',onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const student.AcademicLibraryScreen()))),
   _AcademicEntry(icon:Icons.groups_outlined,title:'Study communities',detail:'Course groups, announcements and discussions.',onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const student.AcademicGroupsScreen()))),
+  if(_academicDb.auth.currentUser!=null) FutureBuilder<dynamic>(
+   future:_academicDb.from('profiles').select('role').eq('id',_academicDb.auth.currentUser!.id).maybeSingle(),
+   builder:(context,s){
+    final role=(s.data is Map?s.data['role']:'').toString();
+    if(s.connectionState!=ConnectionState.done||!['admin','super_admin'].contains(role))return const SizedBox.shrink();
+    return _AcademicEntry(icon:Icons.admin_panel_settings_outlined,title:'Academic administration',detail:'Manage the Academic catalogue and moderate study communities.',onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const AcademicAdminHubScreen())));
+   }),
  ]);
 }
 class AcademicPathwaysScreen extends StatelessWidget {
