@@ -178,7 +178,7 @@ class _PrimaryEducationHubScreenState extends State<PrimaryEducationHubScreen> {
   dynamic result;
   if(topicId!=null){result=await _academicDb.from('academic_primary_resources').select('id,title,description,resource_type,external_url,storage_path').eq('topic_id',topicId!).eq('published',true).order('sort_order');}
   else if(subjectId!=null){result=await _academicDb.from('academic_primary_topics').select('id,title,learning_objectives').eq('subject_id',subjectId!).eq('published',true).order('sort_order');}
-  else if(levelId!=null){result=await _academicDb.from('academic_primary_subjects').select('id,name,description').eq('level_id',levelId!).eq('published',true).order('sort_order');}
+  else if(levelId!=null){result=await _academicDb.from('academic_primary_subjects').select('id,name,description,offering_type,offering_note').eq('level_id',levelId!).eq('published',true).order('sort_order');}
   else{result=await _academicDb.from('academic_primary_levels').select('id,label,country_code,curriculum_code,description,age_min,age_max').eq('published',true).order('sort_order');}
   return List<Map<String,dynamic>>.from(result);
  }
@@ -208,7 +208,7 @@ class _PrimaryEducationHubScreenState extends State<PrimaryEducationHubScreen> {
    for(final row in items)Card(color:_academicPanel,child:ListTile(
     leading:CircleAvatar(backgroundColor:_academicGreen.withValues(alpha:.14),child:Icon(topicId!=null?Icons.menu_book_outlined:subjectId!=null?Icons.topic_outlined:levelId!=null?Icons.subject_outlined:Icons.school_outlined,color:_academicGreen)),
     title:Text((row['label']??row['name']??row['title']??row['curriculum_code']??'Learning item').toString(),style:const TextStyle(fontWeight:FontWeight.w800)),
-    subtitle:Text(topicId!=null?'${row['resource_type']??'Learning resource'} · ${(row['description']??'').toString()}':subjectId!=null?(row['learning_objectives']??'').toString():levelId!=null?(row['description']??'').toString():'${row['country_code']??''} · ${row['curriculum_code']??''}${row['age_min']!=null?' · Ages ${row['age_min']}–${row['age_max']??'+'}':''}',style:const TextStyle(color:_academicMuted,height:1.4)),
+    subtitle:Text(topicId!=null?'${row['resource_type']??'Learning resource'} · ${(row['description']??'').toString()}':subjectId!=null?(row['learning_objectives']??'').toString():levelId!=null?'${row['offering_type']??'core'} · ${(row['description']??'').toString()}${row['offering_note']!=null?' · ${row['offering_note']}':''}':'${row['country_code']??''} · ${row['curriculum_code']??''}${row['curriculum_authority']!=null?' · ${row['curriculum_authority']}':''}${row['age_min']!=null?' · Ages ${row['age_min']}–${row['age_max']??'+'}':''}${row['min_subject_count']!=null?' · ${row['min_subject_count']}–${row['max_subject_count']} subjects':''}',style:const TextStyle(color:_academicMuted,height:1.4)),
     trailing:Icon(topicId!=null?Icons.open_in_new:Icons.chevron_right,color:_academicMuted),
     onTap:topicId!=null?()=>_openResource(row):(){if(levelId==null){levelId=row['id'].toString();levelTitle=(row['label']??'Level').toString();}else if(subjectId==null){subjectId=row['id'].toString();subjectTitle=(row['name']??'Subject').toString();}else{topicId=row['id'].toString();}_reload();},
    )),
