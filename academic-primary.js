@@ -1,6 +1,6 @@
 (function(){
 'use strict';
-var db=null,content=document.getElementById('primaryContent'),status=document.getElementById('primaryStatus'),heading=document.getElementById('primarySectionTitle'),crumbs=document.getElementById('primaryBreadcrumbs');
+var db=null,initialized=false,content=document.getElementById('primaryContent'),status=document.getElementById('primaryStatus'),heading=document.getElementById('primarySectionTitle'),crumbs=document.getElementById('primaryBreadcrumbs');
 var state={level:null,subject:null,topic:null};
 function node(tag,cls,text){var n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;}
 function setStatus(message){status.textContent=message;}
@@ -65,6 +65,6 @@ async function showResources(){
   rows.forEach(function(r){var b=node('article','primary-card');b.appendChild(node('strong','',r.title));if(r.description)b.appendChild(node('span','',r.description));b.appendChild(node('em','',r.resource_type.replace(/_/g,' ')));var a=node('a','', 'Preparing resource…');a.style.color='#8de0c6';a.setAttribute('aria-disabled','true');a.addEventListener('click',function(ev){if(a.getAttribute('aria-disabled')==='true')ev.preventDefault();});b.appendChild(a);content.appendChild(b);openResource(r,a);});
  }catch(e){setStatus('');empty('Learning resources could not be loaded. Please try again.');console.error(e);}
 }
-function ready(){db=window.CV_SB;if(!db){setStatus('Learning services are not available right now.');return;}showLevels();}
-document.addEventListener('cv-ready',ready);if(window.CV_SB)ready();
+function ready(){if(initialized)return;db=window.CV_SB;if(!db){setStatus('Learning services are not available right now.');return;}initialized=true;showLevels();}
+window.addEventListener('cv-ready',ready);if(window.CV_SB)ready();
 })();
