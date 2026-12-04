@@ -65,8 +65,8 @@ class _AcademicHierarchyScreen extends StatelessWidget {
  static const fields=['institution_id','faculty_id','department_id','programme_id'];
  static const names=['Faculties / Schools','Departments','Programmes','Levels / Stages'];
  Future<List<Map<String,dynamic>>> _load() async {
-  final r=await _academicDb.from(tables[level]).select('*').eq(fields[level],parentId).eq('published',true).order('sort_order');
-  if(r.error!=null)throw r.error!;return List<Map<String,dynamic>>.from(r.data);
+  final rows=await _academicDb.from(tables[level]).select('*').eq(fields[level],parentId).eq('published',true).order('sort_order');
+  return List<Map<String,dynamic>>.from(rows);
  }
  String _title(Map<String,dynamic> r)=>(r['name']??r['label']??r['title']??'Academic item').toString();
  @override Widget build(BuildContext context)=>Scaffold(appBar:AppBar(title:Text(title,maxLines:1,overflow:TextOverflow.ellipsis)),body:FutureBuilder<List<Map<String,dynamic>>>(future:_load(),builder:(context,s){
@@ -87,8 +87,8 @@ class _AcademicTermScreen extends StatelessWidget {
  final String institutionId,programmeLevelId,title;
  const _AcademicTermScreen({required this.institutionId,required this.programmeLevelId,required this.title});
  Future<List<Map<String,dynamic>>> _load() async {
-  final r=await _academicDb.from('academic_terms').select('id,name,academic_year,term_index,starts_on,ends_on').eq('institution_id',institutionId).eq('published',true).order('academic_year',ascending:false).order('term_index');
-  if(r.error!=null)throw r.error!;return List<Map<String,dynamic>>.from(r.data);
+  final rows=await _academicDb.from('academic_terms').select('id,name,academic_year,term_index,starts_on,ends_on').eq('institution_id',institutionId).eq('published',true).order('academic_year',ascending:false).order('term_index');
+  return List<Map<String,dynamic>>.from(rows);
  }
  @override Widget build(BuildContext context)=>Scaffold(appBar:AppBar(title:Text(title)),body:FutureBuilder<List<Map<String,dynamic>>>(future:_load(),builder:(context,s){
   if(s.connectionState!=ConnectionState.done)return const Center(child:CircularProgressIndicator(color:_academicGreen));
@@ -108,8 +108,8 @@ class _AcademicCourseListScreen extends StatelessWidget {
  final String programmeLevelId,termId,title;
  const _AcademicCourseListScreen({required this.programmeLevelId,required this.termId,required this.title});
  Future<List<Map<String,dynamic>>> _load() async {
-  final r=await _academicDb.from('academic_courses').select('id,course_code,title,description,credit_units').eq('programme_level_id',programmeLevelId).eq('term_id',termId).eq('published',true).eq('status','published').order('course_code');
-  if(r.error!=null)throw r.error!;return List<Map<String,dynamic>>.from(r.data);
+  final rows=await _academicDb.from('academic_courses').select('id,course_code,title,description,credit_units').eq('programme_level_id',programmeLevelId).eq('term_id',termId).eq('published',true).eq('status','published').order('course_code');
+  return List<Map<String,dynamic>>.from(rows);
  }
  @override Widget build(BuildContext context)=>Scaffold(appBar:AppBar(title:Text(title,maxLines:1,overflow:TextOverflow.ellipsis)),body:FutureBuilder<List<Map<String,dynamic>>>(future:_load(),builder:(context,s){
   if(s.connectionState!=ConnectionState.done)return const Center(child:CircularProgressIndicator(color:_academicGreen));
@@ -136,15 +136,13 @@ class _AcademicCourseResourcesScreenState extends State<_AcademicCourseResources
  bool loadingProgress=true;
  @override void initState(){super.initState();resources=_load();}
  Future<List<Map<String,dynamic>>> _load() async {
-  final r=await _academicDb.from('academic_course_resources').select('id,title,description,resource_type,external_url,storage_path,file_name').eq('course_id',widget.courseId).eq('published',true).order('sort_order');
-  if(r.error!=null)throw r.error!;
-  final rows=List<Map<String,dynamic>>.from(r.data);
+  final raw=await _academicDb.from('academic_course_resources').select('id,title,description,resource_type,external_url,storage_path,file_name').eq('course_id',widget.courseId).eq('published',true).order('sort_order');
+  final rows=List<Map<String,dynamic>>.from(raw);
   final user=_academicDb.auth.currentUser;
   if(user!=null&&rows.isNotEmpty){
    final ids=rows.map((x)=>x['id'].toString()).toList();
    final p=await _academicDb.from('academic_learning_progress').select('resource_id,completed_at,last_opened_at').eq('user_id',user.id).inFilter('resource_id',ids);
-   if(p.error!=null)throw p.error!;
-   progress={for(final x in p.data) x['resource_id'].toString():Map<String,dynamic>.from(x)};
+   progress={for(final x in p) x['resource_id'].toString():Map<String,dynamic>.from(x)};
   }
   if(mounted)setState(()=>loadingProgress=false);
   return rows;
