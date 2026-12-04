@@ -9398,6 +9398,11 @@ void openFeature(BuildContext context, String path) {
       appBar: AppBar(title: const Text('Notifications')), body: const NotificationsScreen())));
     return;
   }
+  if (path == '/academic-planner.html') {
+    _pushBillboardRoute(context,'academic',MaterialPageRoute(
+      builder: (_) => const academic.StudyPlannerScreen()));
+    return;
+  }
   if (path == '/academic-gpa.html') {
     _pushBillboardRoute(context,'academic',MaterialPageRoute(
       builder: (_) => const academic.GpaCalculatorScreen()));
