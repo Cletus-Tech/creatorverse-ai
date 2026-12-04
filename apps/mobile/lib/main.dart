@@ -23,6 +23,7 @@ import 'package:livekit_client/livekit_client.dart' hide ConnectionState;
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
+import 'academic_catalogue_screens.dart' as academic;
 
 const supabaseUrl = String.fromEnvironment('SUPABASE_URL', defaultValue: 'https://xgdngnekihhnkzurhvpe.supabase.co');
 const supabaseKey = String.fromEnvironment('SUPABASE_PUBLISHABLE_KEY', defaultValue: 'sb_publishable_RS7zMUhSXPJGooi8lQmMIQ_NyS4pS-h');
@@ -9406,14 +9407,14 @@ void openFeature(BuildContext context, String path) {
     case '/divisions.html':
       destination = const LearnTab(); title = 'Learn'; break;
     case '/academic.html':
-      destination = const AcademicHubScreen(); title = 'Academic Learning'; break;
+      destination = const academic.AcademicHubScreen(); title = 'Academic Learning'; break;
     case '/academic-secondary.html':
       _pushBillboardRoute(context,'academic',MaterialPageRoute(
-        builder: (_) => const SecondaryExamHubScreen()));
+        builder: (_) => const academic.SecondaryExamHubScreen()));
       return;
     case '/academic-tertiary.html':
       _pushBillboardRoute(context,'academic',MaterialPageRoute(
-        builder: (_) => const TertiaryInstitutionHubScreen()));
+        builder: (_) => const academic.TertiaryInstitutionHubScreen()));
       return;
     case '/campus.html':
     case '/campus-life.html':
