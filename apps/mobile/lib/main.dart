@@ -9398,6 +9398,13 @@ void openFeature(BuildContext context, String path) {
       appBar: AppBar(title: const Text('Notifications')), body: const NotificationsScreen())));
     return;
   }
+  if (path == '/academic-exam.html') {
+    final code = parsedPath?.queryParameters['exam'] ?? 'other';
+    final names = <String,String>{'waec':'WAEC','neco':'NECO','jamb':'JAMB','gce':'GCE'};
+    _pushBillboardRoute(context,'academic',MaterialPageRoute(
+      builder: (_) => academic.SecondaryExamPathwayScreen(code: code, name: names[code] ?? 'Other examinations')));
+    return;
+  }
   Widget? destination;
   String title = 'CreatorVerse';
   switch (path) {
