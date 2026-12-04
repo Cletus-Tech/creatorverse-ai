@@ -7432,7 +7432,10 @@ class _AdminWorkspaceScreenState extends State<AdminWorkspaceScreen> {
             const SizedBox(width: 8), metric('Applications', data['applications'], Icons.assignment_outlined),
           ]),
           const SizedBox(height: 12),
-          FilledButton.icon(onPressed: () => _pushBillboardRoute(context,'dashboards',MaterialPageRoute(builder: (_) => const NativeBillboardAdminScreen())),
+                    OutlinedButton.icon(onPressed: () => _pushBillboardRoute(context,'academic',MaterialPageRoute(builder: (_) => const academic.AcademicAdminHubScreen())),
+            icon: const Icon(Icons.school_outlined), label: const Text('Manage Academic')),
+          const SizedBox(height: 8),
+FilledButton.icon(onPressed: () => _pushBillboardRoute(context,'dashboards',MaterialPageRoute(builder: (_) => const NativeBillboardAdminScreen())),
             icon: const Icon(Icons.view_carousel_outlined), label: const Text('Manage Dynamic Billboard'),
             style: FilledButton.styleFrom(backgroundColor: emerald, minimumSize: const Size.fromHeight(46))),
           const SizedBox(height: 10),
@@ -9498,6 +9501,9 @@ void openFeature(BuildContext context, String path) {
     case '/settings':
       destination = const AccountSettingsScreen(); title = 'Account settings'; break;
     case '/academic-admin.html':
+      _pushBillboardRoute(context,'academic',MaterialPageRoute(
+        builder: (_) => const academic.AcademicAdminHubScreen()));
+      return;
     case '/admin.html':
       _pushBillboardRoute(context,'dashboards',MaterialPageRoute(
         builder: (_) => const AdminWorkspaceScreen()));
