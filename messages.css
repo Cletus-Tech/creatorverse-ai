@@ -378,3 +378,96 @@ body[data-page="messages"] .msg-message-text{white-space:pre-wrap;overflow-wrap:
 body[data-page="messages"] .msg-group-avatar{display:grid;place-items:center;background:linear-gradient(145deg,rgba(32,184,135,.32),rgba(34,65,115,.9));color:#d8f8e9;font-size:14px;font-weight:900;border:1px solid rgba(32,184,135,.32)}
 
 .msg-chat-person .msg-profile-link{display:flex;flex-direction:column;min-width:0;color:inherit;text-decoration:none}.msg-chat-person .msg-profile-link:hover strong{color:#8fe5d0;text-decoration:underline}
+
+
+/* Focused conversation redesign — inspired by the supplied eElite chat reference. */
+body[data-page="messages"] .msg-chat{
+ background:
+  radial-gradient(ellipse at 0% 55%,rgba(30,116,103,.10),transparent 38%),
+  radial-gradient(ellipse at 100% 10%,rgba(46,91,112,.10),transparent 35%),
+  #101923;
+}
+body[data-page="messages"] .msg-chat-head{
+ background:#182630;border-bottom:1px solid rgba(178,203,214,.12);
+}
+body[data-page="messages"] .msg-chat-person strong{font-size:14px;color:#f4f7f8}
+body[data-page="messages"] .msg-chat-person small{font-size:11px;color:#9eafb7}
+body[data-page="messages"] .msg-chat-actions{gap:7px}
+body[data-page="messages"] .msg-icon-action{
+ width:38px;height:38px;display:grid;place-items:center;border-radius:50%;
+ font-size:16px;border:0;background:transparent;color:#c0ccd1;
+}
+body[data-page="messages"] .msg-thread{
+ background-color:#111b25;
+ background-image:
+  radial-gradient(ellipse at 0% 30%,rgba(30,113,102,.08),transparent 40%),
+  radial-gradient(ellipse at 100% 85%,rgba(30,113,102,.06),transparent 38%);
+ gap:13px;
+}
+body[data-page="messages"] .msg-bubble-row{max-width:min(78%,520px);gap:6px}
+body[data-page="messages"] .msg-bubble{
+ padding:10px 13px;border:1px solid rgba(190,210,219,.13);
+ border-radius:17px 17px 17px 5px;background:linear-gradient(145deg,#2a3945,#202d37);
+ color:#f0f4f5;font-size:14px;line-height:1.48;
+ box-shadow:0 3px 9px rgba(0,0,0,.12);
+}
+body[data-page="messages"] .msg-bubble-row.mine .msg-bubble{
+ border:1px solid rgba(49,211,157,.28);border-radius:17px 17px 5px 17px;
+ background:linear-gradient(140deg,#087d5c,#07583f);color:#f3fff9;
+}
+body[data-page="messages"] .msg-bubble time{color:#b1c0c5;font-size:9px}
+body[data-page="messages"] .msg-bubble-row.mine .msg-bubble time{color:#bfe8d8}
+body[data-page="messages"] .msg-read-state{color:#8fd9bd}
+body[data-page="messages"] .msg-composer{
+ align-items:center;gap:8px;padding:9px 12px 10px;
+ background:#111b25;border-top:1px solid rgba(190,210,219,.10);
+}
+body[data-page="messages"] .msg-composer textarea{
+ min-height:44px;max-height:115px;padding:12px 14px;border-radius:26px;
+ border:1px solid rgba(176,198,207,.22);background:#293843;
+ color:#f4f7f8;font-size:14px;
+}
+body[data-page="messages"] .msg-composer textarea::placeholder{color:#aab8be}
+body[data-page="messages"] .msg-attach-btn{
+ width:43px;height:43px;border-radius:50%;border:1px solid rgba(187,207,215,.25);
+ background:linear-gradient(145deg,#344652,#202e38);color:#dce7eb;
+ box-shadow:0 4px 12px rgba(0,0,0,.22);
+}
+body[data-page="messages"] .msg-voice-btn{
+ width:42px;height:42px;padding:0;border-radius:50%;font-size:0;
+ display:grid;place-items:center;border:0;background:transparent;color:#c8d4d9;
+}
+body[data-page="messages"] .msg-voice-btn:before{content:"◖";font-size:22px}
+body[data-page="messages"] #message-send{
+ width:44px;height:44px;min-width:44px;padding:0;justify-content:center;
+ border-radius:50%;background:linear-gradient(145deg,#36dfaa,#087b5b);
+ color:#fff;box-shadow:0 0 0 4px rgba(47,207,157,.10),0 5px 16px rgba(0,0,0,.24);
+}
+body[data-page="messages"] #message-send span{display:none}
+body[data-page="messages"] #message-send b{font-size:21px}
+body[data-page="messages"] .msg-composer-hint{display:none}
+body[data-page="messages"] .msg-typing-indicator{background:#111b25;color:#73d6b1;padding-left:18px}
+body[data-page="messages"] .msg-reply-preview{background:#20352f;border-color:#31c995;color:#d8f7e9}
+@media(max-width:760px){
+ body[data-page="messages"] .cv-messages-page{padding:0;max-width:none}
+ body[data-page="messages"] .cv-messages-page.is-chat-open .msg-workspace{margin:0}
+ body[data-page="messages"] .cv-messages-page.is-chat-open .msg-chat{
+  border:0;border-radius:0;min-height:0;background:#111b25;
+ }
+ body[data-page="messages"] .cv-messages-page.is-chat-open .msg-chat-active{
+  height:calc(100dvh - 76px);min-height:420px;max-height:none;
+ }
+ body[data-page="messages"] .cv-messages-page.is-chat-open .msg-chat-head{
+  min-height:66px;padding:8px 10px;background:#182630;
+ }
+ body[data-page="messages"] .cv-messages-page.is-chat-open .msg-thread{
+  padding:15px 12px;gap:12px;
+ }
+ body[data-page="messages"] .msg-bubble-row{max-width:88%}
+ body[data-page="messages"] .msg-bubble{font-size:14px;padding:10px 12px}
+ body[data-page="messages"] .msg-composer{padding:8px 9px calc(9px + env(safe-area-inset-bottom));gap:5px}
+ body[data-page="messages"] .msg-attach-btn{width:39px;height:39px}
+ body[data-page="messages"] .msg-voice-btn{width:35px;height:39px}
+ body[data-page="messages"] #message-send{width:42px;height:42px;min-width:42px}
+ body[data-page="messages"] .msg-chat-actions .msg-icon-action{width:32px;height:36px}
+}
