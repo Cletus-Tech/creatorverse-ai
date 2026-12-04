@@ -1,0 +1,3 @@
+insert into public.academic_exam_boards(slug,name,description,country_code,official_website,published,sort_order)
+values('gce','GCE / Private Candidate Pathway (WAEC / NECO)','GCE is a private-candidate pathway rather than a separate examining council. Choose WAEC or NECO for the applicable private-candidate registration, syllabus and subject details. This page is an orientation entry; official subject lists are published under the relevant council.','NG','https://www.waeconline.org.ng/',true,4)
+on conflict(slug) do update set name=excluded.name,description=excluded.description,official_website=excluded.official_website,published=true,sort_order=excluded.sort_order;
