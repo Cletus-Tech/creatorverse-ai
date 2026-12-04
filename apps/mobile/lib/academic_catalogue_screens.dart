@@ -74,6 +74,11 @@ class AcademicAdminHubScreen extends StatelessWidget {
     const SizedBox(height:16),
     const Text('Catalogue & publishing',style:TextStyle(fontSize:16,fontWeight:FontWeight.w800)),
     _entry(context,'Institutions','Verify and publish institution listings',Icons.account_balance_outlined,'academic_institutions','name','publish'),
+    _entry(context,'Primary education levels','Manage curriculum stages and age bands',Icons.auto_stories_outlined,'academic_primary_levels','label','publish'),
+    _entry(context,'Primary subjects','Manage subjects within each published level',Icons.subject_outlined,'academic_primary_subjects','name','publish'),
+    _entry(context,'Primary learning topics','Publish reviewed topic outlines and objectives',Icons.topic_outlined,'academic_primary_topics','title','publish'),
+    _entry(context,'Primary learning resources','Publish lessons, worksheets and learning media',Icons.folder_open_outlined,'academic_primary_resources','title','publish'),
+
     _entry(context,'Tertiary courses','Control course availability',Icons.menu_book_outlined,'academic_courses','course_code','publish'),
     _entry(context,'Examination boards','Publish WAEC, NECO, JAMB and GCE pathways',Icons.school_outlined,'academic_exam_boards','name','publish'),
     _entry(context,'Examination subjects','Control published subjects',Icons.subject_outlined,'academic_exam_subjects','name','publish'),
@@ -202,7 +207,7 @@ class _PrimaryEducationHubScreenState extends State<PrimaryEducationHubScreen> {
    for(final row in items)Card(color:_academicPanel,child:ListTile(
     leading:CircleAvatar(backgroundColor:_academicGreen.withValues(alpha:.14),child:Icon(topicId!=null?Icons.menu_book_outlined:subjectId!=null?Icons.topic_outlined:levelId!=null?Icons.subject_outlined:Icons.school_outlined,color:_academicGreen)),
     title:Text((row['label']??row['name']??row['title']??row['curriculum_code']??'Learning item').toString(),style:const TextStyle(fontWeight:FontWeight.w800)),
-    subtitle:Text(topicId!=null?'\u0024{row['resource_type']??'Learning resource'} · \u0024{(row['description']??'').toString()}':subjectId!=null?(row['learning_objectives']??'').toString():levelId!=null?(row['description']??'').toString():'\u0024{row['country_code']??''} · \u0024{row['curriculum_code']??''}\u0024{row['age_min']!=null?' · Ages \u0024{row['age_min']}–\u0024{row['age_max']??'+'}':''}',style:const TextStyle(color:_academicMuted,height:1.4)),
+    subtitle:Text(topicId!=null?((row['resource_type']??'Learning resource').toString()+' · '+(row['description']??'').toString()):subjectId!=null?(row['learning_objectives']??'').toString():levelId!=null?(row['description']??'').toString():((row['country_code']??'').toString()+' · '+(row['curriculum_code']??'').toString()+(row['age_min']!=null?' · Ages '+row['age_min'].toString()+'–'+(row['age_max']??'+').toString():'')),style:const TextStyle(color:_academicMuted,height:1.4)),
     trailing:Icon(topicId!=null?Icons.open_in_new:Icons.chevron_right,color:_academicMuted),
     onTap:topicId!=null?()=>_openResource(row):(){if(levelId==null){levelId=row['id'].toString();levelTitle=(row['label']??'Level').toString();}else if(subjectId==null){subjectId=row['id'].toString();subjectTitle=(row['name']??'Subject').toString();}else{topicId=row['id'].toString();}_reload();},
    )),
