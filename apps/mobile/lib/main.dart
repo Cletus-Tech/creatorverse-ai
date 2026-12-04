@@ -9407,7 +9407,7 @@ void openFeature(BuildContext context, String path) {
     final assessmentId = parsedPath?.queryParameters['id'] ?? '';
     if (assessmentId.isNotEmpty) {
       _pushBillboardRoute(context,'academic',MaterialPageRoute(
-        builder: (_) => AssessmentRunnerScreen(assessmentId: assessmentId)));
+        builder: (_) => academic.AssessmentRunnerScreen(assessmentId: assessmentId)));
       return;
     }
   }
