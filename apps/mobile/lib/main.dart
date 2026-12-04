@@ -6417,7 +6417,7 @@ class _MessageThreadScreenState extends State<MessageThreadScreen> {
                   IconButton(tooltip:'Record voice note',onPressed:_startVoiceRecording,icon:const Icon(Icons.mic_none,color:Color(0xFFB8C6CD),size:23)),
                   Container(width:43,height:43,decoration:const BoxDecoration(shape:BoxShape.circle,gradient:LinearGradient(colors:[Color(0xFF31D6A0),Color(0xFF087B5B)])),
                     child:IconButton(tooltip:'Send message',onPressed:send,icon:const Icon(Icons.send_rounded,color:Colors.white,size:22))),
-                ]))              ])))
+                ]))))
       ]),
       if(_showJumpToLatest)Positioned(right:16,bottom:82,child:FloatingActionButton.small(heroTag:'chat-latest',backgroundColor:panel,onPressed:()=>_scrollToLatest(force:true),child:const Icon(Icons.keyboard_arrow_down,color:gold)))
     ]));
