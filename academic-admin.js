@@ -25,7 +25,7 @@ function mount(root,db,user,role){
  root.textContent='';
  var intro=el('div','panel');intro.appendChild(el('h2','', 'Academic Catalogue'));intro.appendChild(el('p','pmeta','Manage verified institutions, their academic structures, examination syllabuses and published learning materials. Records remain unpublished until an administrator deliberately publishes them.'));
  root.appendChild(intro);
- var tabs=el('div','academic-admin-tabs'),body=el('div','academic-admin-body');root.appendChild(tabs);root.appendChild(body);
+ var nav=el('div','academic-admin-tabs'),body=el('div','academic-admin-body');var picker=el('select','academic-admin-picker');picker.setAttribute('aria-label','Choose administration area');nav.appendChild(picker);root.appendChild(nav);root.appendChild(body);
  function draw(spec){
   body.textContent='';var panel=el('section','panel');panel.appendChild(el('h3','',spec.title));panel.appendChild(el('p','pmeta','New records are saved as drafts unless you explicitly select Published.'));
   var form=el('form','academic-admin-form'),controls={},editingId=null;
@@ -57,7 +57,15 @@ function mount(root,db,user,role){
   panel.appendChild(form);body.appendChild(panel);refreshList(spec,panel);
  }
  async function refreshList(spec,panel){var old=panel.querySelector('.academic-admin-records');if(old)old.remove();var wrap=el('div','academic-admin-records');wrap.appendChild(el('h4','','Recent '+spec.title.toLowerCase()));panel.appendChild(wrap);try{var orderColumn=spec.table==='academic_assessment_answer_keys'?'updated_at':'created_at';var r=await db.from(spec.table).select('*').order(orderColumn,{ascending:false}).limit(12);if(r.error)throw r.error;if(!r.data.length){wrap.appendChild(el('p','pmeta','No records yet.'));return;}r.data.forEach(function(row){var line=el('div','academic-admin-row');var info=el('div','academic-admin-record-info');info.appendChild(el('strong','',labelFor(row)));var meta=[];if(row.published)meta.push('Published');else meta.push('Draft');if(row.verification_status)meta.push(row.verification_status);if(row.status)meta.push(row.status);info.appendChild(el('small','',meta.join(' · ')));line.appendChild(info);var edit=el('button','btn btn-outline','Edit');edit.type='button';edit.addEventListener('click',function(){editingId=row.id;spec.fields.forEach(function(f){var c=controls[f.name];if(!c)return;if(f.type==='checkbox')c.checked=!!row[f.name];else if(f.name==='options'||f.name==='correct_answer')c.value=row[f.name]==null?'':JSON.stringify(row[f.name],null,2);else if(f.type==='datetime-local'&&row[f.name]){var dateValue=new Date(row[f.name]);c.value=new Date(dateValue.getTime()-dateValue.getTimezoneOffset()*60000).toISOString().slice(0,16);}else c.value=row[f.name]==null?'':String(row[f.name]);});save.textContent='Update '+spec.title.slice(0,-1);form.scrollIntoView({behavior:'smooth',block:'center'});});line.appendChild(edit);wrap.appendChild(line);});}catch(e){wrap.appendChild(el('p','pmeta error','Could not load records: '+e.message));}}
- specs.forEach(function(s,i){var b=el('button',i===0?'active':'',s.title);b.type='button';b.addEventListener('click',function(){tabs.querySelectorAll('button').forEach(x=>x.classList.toggle('active',x===b));draw(s);});tabs.appendChild(b);});
+ var groups=[
+  {label:'Institutions & courses',items:['Institutions','Faculties / Schools','Departments','Programmes','Levels / Stages','Academic terms / semesters','Courses']},
+  {label:'Examinations & syllabus',items:['Examination boards','Examination subjects','Syllabus topics']},
+  {label:'Learning content',items:['Tertiary course resources','Examination learning resources']},
+  {label:'Assessments & CBT',items:['Assessments / CBT','Assessment questions','Assessment answer keys']},
+  {label:'Community moderation',items:['Class groups','Group memberships','Group discussions']}
+ ];
+ groups.forEach(function(g){var og=el('optgroup');og.label=g.label;g.items.forEach(function(title){var op=el('option','',title);op.value=title;og.appendChild(op);});picker.appendChild(og);});
+ picker.addEventListener('change',function(){var chosen=specs.find(x=>x.title===picker.value);if(chosen)draw(chosen);});
  draw(specs[0]);
 }
 window.CV_ACADEMIC_ADMIN={mount:mount};
