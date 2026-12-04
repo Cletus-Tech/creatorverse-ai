@@ -14,15 +14,26 @@ class AcademicHubScreen extends StatelessWidget {
   Container(padding:const EdgeInsets.all(22),decoration:BoxDecoration(borderRadius:BorderRadius.circular(20),gradient:const LinearGradient(colors:[Color(0xFF123D35),_academicPanel]),border:Border.all(color:_academicGreen.withValues(alpha:.35))),child:const Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text('CREATORVERSE ACADEMIC',style:TextStyle(color:_academicGold,fontSize:10,letterSpacing:1.2,fontWeight:FontWeight.w800)),SizedBox(height:12),Text('Your learning, organised.',style:TextStyle(fontSize:25,fontWeight:FontWeight.w900)),SizedBox(height:8),Text('Choose a workspace. Each feature opens its own screen.',style:TextStyle(color:Colors.white70,height:1.5))])),
   const SizedBox(height:16),
   _AcademicEntry(icon:Icons.dashboard_outlined,title:'My academic overview',detail:'Deadlines, learning activity and recent results.',onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const student.AcademicOverviewScreen()))),
-  _AcademicEntry(icon:Icons.school_outlined,title:'Secondary examinations',detail:'WAEC, NECO, JAMB and GCE subject pathways.',onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const SecondaryExamHubScreen()))),
-  _AcademicEntry(icon:Icons.account_balance_outlined,title:'Tertiary institutions',detail:'Find your institution, programme, level and courses.',onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const TertiaryInstitutionHubScreen()))),
-  _AcademicEntry(icon:Icons.receipt_long_outlined,title:'Academic records',detail:'Save semester results, GPA and CGPA history.',onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const student.AcademicRecordsScreen()))),
-  _AcademicEntry(icon:Icons.calculate_outlined,title:'GPA calculator',detail:'Estimate semester GPA using 4-point or 5-point grading.',onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const GpaCalculatorScreen()))),
-  _AcademicEntry(icon:Icons.event_note_outlined,title:'Study planner',detail:'Manage revision tasks and course deadlines.',onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const StudyPlannerScreen()))),
-  _AcademicEntry(icon:Icons.quiz_outlined,title:'Practice & CBT',detail:'Attempt published practice sets and timed mock exams.',onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const AcademicAssessmentsScreen()))),
-  _AcademicEntry(icon:Icons.local_library_outlined,title:'Academic library',detail:'Browse published notes, PDFs, videos and past questions.',onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const student.AcademicLibraryScreen()))),
-  _AcademicEntry(icon:Icons.groups_outlined,title:'Class groups',detail:'Join course communities and study discussions.',onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const student.AcademicGroupsScreen()))),
+  _AcademicEntry(icon:Icons.school_outlined,title:'Learning pathways',detail:'Secondary examinations and tertiary institutions.',onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const AcademicPathwaysScreen()))),
+  _AcademicEntry(icon:Icons.trending_up_outlined,title:'My academic progress',detail:'Academic records, GPA, CGPA and study planner.',onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const AcademicProgressScreen()))),
+  _AcademicEntry(icon:Icons.quiz_outlined,title:'Practice & CBT',detail:'Published practice sets, timed mocks and results.',onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const AcademicAssessmentsScreen()))),
+  _AcademicEntry(icon:Icons.local_library_outlined,title:'Academic library',detail:'Browse approved notes, PDFs, videos and past questions.',onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const student.AcademicLibraryScreen()))),
+  _AcademicEntry(icon:Icons.groups_outlined,title:'Study communities',detail:'Course groups, announcements and discussions.',onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const student.AcademicGroupsScreen()))),
  ]);
+}
+class AcademicPathwaysScreen extends StatelessWidget {
+ const AcademicPathwaysScreen({super.key});
+ @override Widget build(BuildContext context)=>Scaffold(appBar:AppBar(title:const Text('Learning pathways')),body:ListView(padding:const EdgeInsets.all(18),children:[
+  Card(color:_academicPanel,child:ListTile(leading:const Icon(Icons.school_outlined,color:_academicGreen),title:const Text('Secondary examinations',style:TextStyle(fontWeight:FontWeight.w800)),subtitle:const Text('WAEC, NECO, JAMB and GCE',style:TextStyle(color:_academicMuted)),trailing:const Icon(Icons.chevron_right),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const SecondaryExamHubScreen())))),
+  Card(color:_academicPanel,child:ListTile(leading:const Icon(Icons.account_balance_outlined,color:_academicGreen),title:const Text('Tertiary institutions',style:TextStyle(fontWeight:FontWeight.w800)),subtitle:const Text('Institution, faculty, department, programme and courses',style:TextStyle(color:_academicMuted)),trailing:const Icon(Icons.chevron_right),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const TertiaryInstitutionHubScreen())))),
+ ]));
+}
+class AcademicProgressScreen extends StatelessWidget {
+ const AcademicProgressScreen({super.key});
+ @override Widget build(BuildContext context)=>Scaffold(appBar:AppBar(title:const Text('My academic progress')),body:ListView(padding:const EdgeInsets.all(18),children:[
+  Card(color:_academicPanel,child:ListTile(leading:const Icon(Icons.receipt_long_outlined,color:_academicGreen),title:const Text('Academic records',style:TextStyle(fontWeight:FontWeight.w800)),subtitle:const Text('Semester results, GPA and cumulative CGPA',style:TextStyle(color:_academicMuted)),trailing:const Icon(Icons.chevron_right),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const student.AcademicRecordsScreen())))),
+  Card(color:_academicPanel,child:ListTile(leading:const Icon(Icons.event_note_outlined,color:_academicGreen),title:const Text('Study planner',style:TextStyle(fontWeight:FontWeight.w800)),subtitle:const Text('Revision tasks and deadlines',style:TextStyle(color:_academicMuted)),trailing:const Icon(Icons.chevron_right),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const StudyPlannerScreen())))),
+ ]));
 }
 class _AcademicEntry extends StatelessWidget {
  final IconData icon;final String title,detail;final VoidCallback onTap;
