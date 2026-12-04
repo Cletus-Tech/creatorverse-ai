@@ -3,6 +3,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 final _studentDb = Supabase.instance.client;
+Uri? _safeAcademicUri(String value){final uri=Uri.tryParse(value);if(uri==null||!(uri.scheme=='http'||uri.scheme=='https'))return null;return uri;}
 const _studentPanel = Color(0xFF102329), _studentGreen = Color(0xFF18A878), _studentGold = Color(0xFFE6BC55), _studentMuted = Color(0xFF9BAEAA);
 
 class _StudentEmpty extends StatelessWidget {
@@ -99,7 +100,7 @@ class _AcademicLibraryScreenState extends State<AcademicLibraryScreen>{
  }
  Future<void> _open(Map<String,dynamic> r)async{
   var url=(r['external_url']??'').toString();if(url.isEmpty&&(r['storage_path']??'').toString().isNotEmpty){final s=await _studentDb.storage.from('academic-resources').createSignedUrl(r['storage_path'],3600);url=s.signedUrl;}
-  final uri=Uri.tryParse(url);if(uri!=null&&await canLaunchUrl(uri))await launchUrl(uri,mode:LaunchMode.externalApplication);
+  final uri=_safeAcademicUri(url);if(uri!=null&&await canLaunchUrl(uri))await launchUrl(uri,mode:LaunchMode.externalApplication);
  }
  @override Widget build(BuildContext context)=>Scaffold(appBar:AppBar(title:const Text('Academic library')),body:FutureBuilder<List<Map<String,dynamic>>>(future:resources,builder:(context,s){
   if(s.connectionState!=ConnectionState.done)return const Center(child:CircularProgressIndicator(color:_studentGreen));
@@ -168,6 +169,6 @@ class _AcademicCourseWorkspaceScreenState extends State<AcademicCourseWorkspaceS
  late Future<Map<String,dynamic>> data;
  @override void initState(){super.initState();data=_load();}
  Future<Map<String,dynamic>> _load()async{final c=await _studentDb.from('academic_courses').select('id,course_code,title,description,credit_units').eq('id',widget.courseId).eq('published',true).maybeSingle();if(c==null)throw Exception('This course is not published.');final r=await _studentDb.from('academic_course_resources').select('id,title,description,resource_type,external_url,storage_path').eq('course_id',widget.courseId).eq('published',true).order('sort_order');return {'course':Map<String,dynamic>.from(c),'resources':List<Map<String,dynamic>>.from(r)};}
- Future<void> _open(Map<String,dynamic> r)async{var url=(r['external_url']??'').toString();if(url.isEmpty&&(r['storage_path']??'').toString().isNotEmpty){final s=await _studentDb.storage.from('academic-resources').createSignedUrl(r['storage_path'],3600);url=s.signedUrl;}final uri=Uri.tryParse(url);if(uri!=null&&await canLaunchUrl(uri))await launchUrl(uri,mode:LaunchMode.externalApplication);}
+ Future<void> _open(Map<String,dynamic> r)async{var url=(r['external_url']??'').toString();if(url.isEmpty&&(r['storage_path']??'').toString().isNotEmpty){final s=await _studentDb.storage.from('academic-resources').createSignedUrl(r['storage_path'],3600);url=s.signedUrl;}final uri=_safeAcademicUri(url);if(uri!=null&&await canLaunchUrl(uri))await launchUrl(uri,mode:LaunchMode.externalApplication);}
  @override Widget build(BuildContext context)=>Scaffold(appBar:AppBar(title:const Text('Course workspace')),body:FutureBuilder<Map<String,dynamic>>(future:data,builder:(context,s){if(s.connectionState!=ConnectionState.done)return const Center(child:CircularProgressIndicator(color:_studentGreen));if(s.hasError)return _StudentEmpty(title:'Course unavailable',detail:s.error.toString());final c=s.data!['course'] as Map<String,dynamic>,rows=s.data!['resources'] as List<Map<String,dynamic>>;return ListView(padding:const EdgeInsets.all(16),children:[Text(c['course_code']??'',style:const TextStyle(color:_studentGold,fontWeight:FontWeight.w800)),Text(c['title']??'Course',style:const TextStyle(fontSize:25,fontWeight:FontWeight.w900)),Text((c['credit_units']??'—').toString()+' credit units',style:const TextStyle(color:_studentMuted)),if((c['description']??'').toString().isNotEmpty)Padding(padding:const EdgeInsets.symmetric(vertical:12),child:Text(c['description'],style:const TextStyle(color:_studentMuted))),const SizedBox(height:14),const Text('Published learning resources',style:TextStyle(fontSize:19,fontWeight:FontWeight.w900)),if(rows.isEmpty)const _StudentEmpty(title:'No materials published yet',detail:'Verified course materials will appear here after approval.') else for(final r in rows)Card(color:_studentPanel,child:ListTile(leading:const Icon(Icons.menu_book_outlined,color:_studentGreen),title:Text(r['title']??'Resource'),subtitle:Text(r['resource_type']??'Learning material',style:const TextStyle(color:_studentMuted)),trailing:const Icon(Icons.open_in_new),onTap:()=>_open(r)))]);}));}
 }
