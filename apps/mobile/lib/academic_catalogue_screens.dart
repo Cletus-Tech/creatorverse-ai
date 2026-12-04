@@ -13,6 +13,8 @@ class AcademicHubScreen extends StatelessWidget {
   _AcademicEntry(icon:Icons.school_outlined,title:'Secondary School',detail:'WAEC, NECO, JAMB, GCE and approved examination pathways.',onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const SecondaryExamHubScreen()))),
   const SizedBox(height:12),
   _AcademicEntry(icon:Icons.account_balance_outlined,title:'Tertiary Institutions',detail:'Institution → faculty → department → programme → level → course.',onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const TertiaryInstitutionHubScreen()))),
+  const SizedBox(height:12),
+  _AcademicEntry(icon:Icons.calculate_outlined,title:'GPA Calculator',detail:'Calculate semester GPA using course units and a selectable 4-point or 5-point scale.',onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const GpaCalculatorScreen()))),
   const SizedBox(height:16),
   const Text('Learning materials and academic structures appear after they are verified and published. CreatorVerse does not invent school records or examination syllabuses.',style:TextStyle(color:_academicMuted,fontSize:12,height:1.55))
  ]);
@@ -61,4 +63,44 @@ class _AcademicHierarchyScreen extends StatelessWidget {
  @override Widget build(BuildContext context)=>Scaffold(appBar:AppBar(title:Text(title,maxLines:1,overflow:TextOverflow.ellipsis)),body:FutureBuilder<List<Map<String,dynamic>>>(future:_load(),builder:(context,s){if(s.connectionState!=ConnectionState.done)return const Center(child:CircularProgressIndicator(color:_academicGreen));if(s.hasError)return const _AcademicEmpty(title:'Academic structure unavailable',detail:'Please try again later.');final rows=s.data??[];if(rows.isEmpty)return _AcademicEmpty(title:'${names[level]} not published',detail:'No verified ${names[level].toLowerCase()} are available under $title yet.');return ListView(padding:const EdgeInsets.all(18),children:[Text(names[level],style:const TextStyle(fontSize:22,fontWeight:FontWeight.w900)),const SizedBox(height:12),for(final r in rows)Card(color:_academicPanel,child:ListTile(leading:Icon(level==5?Icons.menu_book_outlined:Icons.account_tree_outlined,color:_academicGreen),title:Text(_title(r),style:const TextStyle(fontWeight:FontWeight.w800)),subtitle:Text((r['description']??r['course_code']??r['credit_units']?.toString()??'').toString(),style:const TextStyle(color:_academicMuted)),trailing:const Icon(Icons.chevron_right),onTap:()=>level<5?Navigator.push(context,MaterialPageRoute(builder:(_)=>_AcademicHierarchyScreen(institutionId:institutionId,parentId:r['id'],level:level+1,title:_title(r)))):_openCourseResource(context,r)))]);}));
  Future<void> _openCourseResource(BuildContext context,Map<String,dynamic> r) async {final url=r['external_url']?.toString();if(url==null||url.isEmpty){ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Secure course-file access will be enabled for this resource.')));return;}final uri=Uri.tryParse(url);if(uri==null||!await launchUrl(uri,mode:LaunchMode.externalApplication)){if(context.mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Could not open this resource.')));}}
 }
+class _GpaCourseEntry {
+ final code=TextEditingController(); final units=TextEditingController(text:'3'); String grade='A';
+ void dispose(){code.dispose();units.dispose();}
+}
+class GpaCalculatorScreen extends StatefulWidget {
+ const GpaCalculatorScreen({super.key});
+ @override State<GpaCalculatorScreen> createState()=>_GpaCalculatorScreenState();
+}
+class _GpaCalculatorScreenState extends State<GpaCalculatorScreen>{
+ int scale=5;final rows=<_GpaCourseEntry>[];double? result;double totalUnits=0;
+ List<String> get grades=>scale==5?['A','B','C','D','E','F']:['A','B','C','D','F'];
+ int points(String grade){final values=scale==5?{'A':5,'B':4,'C':3,'D':2,'E':1,'F':0}:{'A':4,'B':3,'C':2,'D':1,'F':0};return values[grade]??0;}
+ @override void initState(){super.initState();rows.add(_GpaCourseEntry());rows.add(_GpaCourseEntry());}
+ @override void dispose(){for(final r in rows){r.dispose();}super.dispose();}
+ void add(){setState(()=>rows.add(_GpaCourseEntry()));}
+ void remove(_GpaCourseEntry row){setState((){rows.remove(row);row.dispose();});}
+ void calculate(){double units=0,weighted=0;for(final r in rows){final u=double.tryParse(r.units.text.trim());if(u==null||u<=0)continue;units+=u;weighted+=u*points(r.grade);}setState((){totalUnits=units;result=units>0?weighted/units:null;});}
+ @override Widget build(BuildContext context)=>Scaffold(appBar:AppBar(title:const Text('GPA Calculator')),body:ListView(padding:const EdgeInsets.all(18),children:[
+  const Text('Calculate your semester GPA',style:TextStyle(fontSize:23,fontWeight:FontWeight.w900)),
+  const SizedBox(height:7),const Text('Enter each course credit unit and grade. Your calculation stays on this device.',style:TextStyle(color:_academicMuted,height:1.5)),
+  const SizedBox(height:16),DropdownButtonFormField<int>(value:scale,decoration:const InputDecoration(labelText:'Grading scale'),items:const [DropdownMenuItem(value:5,child:Text('5-point scale')),DropdownMenuItem(value:4,child:Text('4-point scale'))],onChanged:(v){if(v==null)return;setState((){scale=v;for(final r in rows){if(!grades.contains(r.grade))r.grade='A';}result=null;});}),
+  const SizedBox(height:14),for(final row in rows)Card(color:_academicPanel,child:Padding(padding:const EdgeInsets.all(12),child:Column(children:[
+   TextField(controller:row.code,decoration:const InputDecoration(labelText:'Course code (optional)',hintText:'e.g. MTS 201')),
+   const SizedBox(height:8),Row(children:[
+    Expanded(child:TextField(controller:row.units,keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:const InputDecoration(labelText:'Credit units'))),
+    const SizedBox(width:10),Expanded(child:DropdownButtonFormField<String>(value:grades.contains(row.grade)?row.grade:'A',decoration:const InputDecoration(labelText:'Grade'),items:[for(final g in grades)DropdownMenuItem(value:g,child:Text(g))],onChanged:(v){if(v!=null)setState(()=>row.grade=v);})),
+    IconButton(onPressed:rows.length>1?()=>remove(row):null,icon:const Icon(Icons.delete_outline,color:Colors.redAccent))
+   ])
+  ]))),
+  const SizedBox(height:10),OutlinedButton.icon(onPressed:add,icon:const Icon(Icons.add),label:const Text('Add course')),
+  const SizedBox(height:10),FilledButton.icon(onPressed:calculate,icon:const Icon(Icons.calculate_outlined),label:const Text('Calculate GPA'),style:FilledButton.styleFrom(backgroundColor:_academicGreen)),
+  const SizedBox(height:18),Container(padding:const EdgeInsets.all(20),decoration:BoxDecoration(color:const Color(0xFF103128),border:Border.all(color:_academicGreen.withValues(alpha:.5)),borderRadius:BorderRadius.circular(16)),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+   const Text('SEMESTER GPA',style:TextStyle(color:_academicMuted,fontSize:10,letterSpacing:1.1,fontWeight:FontWeight.w800)),
+   const SizedBox(height:6),Text(result==null?'—':result!.toStringAsFixed(2),style:const TextStyle(color:Color(0xFFA5F0D6),fontSize:38,fontWeight:FontWeight.w900)),
+   if(result!=null)Text('Across ${totalUnits.toStringAsFixed(totalUnits.truncateToDouble()==totalUnits?0:1)} credit units · ${scale}-point scale',style:const TextStyle(color:Colors.white70,fontSize:12))
+  ])),
+  const SizedBox(height:12),const Text('This is an estimate, not an official result. Confirm your institution’s grade-point mapping and rounding rules before relying on it.',style:TextStyle(color:_academicMuted,fontSize:11,height:1.6))
+ ]));
+}
+
 class _AcademicEmpty extends StatelessWidget {final String title,detail;const _AcademicEmpty({required this.title,required this.detail});@override Widget build(BuildContext context)=>Center(child:Padding(padding:const EdgeInsets.all(28),child:Column(mainAxisSize:MainAxisSize.min,children:[const Icon(Icons.menu_book_outlined,size:48,color:_academicGreen),const SizedBox(height:14),Text(title,textAlign:TextAlign.center,style:const TextStyle(fontSize:18,fontWeight:FontWeight.w900)),const SizedBox(height:8),Text(detail,textAlign:TextAlign.center,style:const TextStyle(color:_academicMuted,height:1.5))])));}
