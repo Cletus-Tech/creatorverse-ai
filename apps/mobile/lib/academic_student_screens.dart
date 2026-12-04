@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-const _studentDb = Supabase.instance.client;
+final _studentDb = Supabase.instance.client;
 const _studentPanel = Color(0xFF102329), _studentGreen = Color(0xFF18A878), _studentGold = Color(0xFFE6BC55), _studentMuted = Color(0xFF9BAEAA);
 
 class _StudentEmpty extends StatelessWidget {
