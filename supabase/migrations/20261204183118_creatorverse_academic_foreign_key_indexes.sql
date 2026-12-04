@@ -1,0 +1,17 @@
+create index if not exists academic_assessment_answer_keys_updated_by_idx on public.academic_assessment_answer_keys(updated_by);
+create index if not exists academic_assessment_attempts_assessment_idx on public.academic_assessment_attempts(assessment_id);
+create index if not exists academic_assessments_course_idx on public.academic_assessments(course_id) where course_id is not null;
+create index if not exists academic_assessments_created_by_idx on public.academic_assessments(created_by) where created_by is not null;
+create index if not exists academic_assessments_exam_board_idx on public.academic_assessments(exam_board_id) where exam_board_id is not null;
+create index if not exists academic_assessments_subject_idx on public.academic_assessments(subject_id) where subject_id is not null;
+create index if not exists academic_assessments_topic_idx on public.academic_assessments(topic_id) where topic_id is not null;
+create index if not exists academic_course_resources_uploaded_by_idx on public.academic_course_resources(uploaded_by) where uploaded_by is not null;
+create index if not exists academic_courses_department_idx on public.academic_courses(department_id) where department_id is not null;
+create index if not exists academic_courses_programme_idx on public.academic_courses(programme_id) where programme_id is not null;
+create index if not exists academic_courses_level_idx on public.academic_courses(programme_level_id) where programme_level_id is not null;
+create index if not exists academic_courses_term_idx on public.academic_courses(term_id) where term_id is not null;
+create index if not exists academic_departments_faculty_idx on public.academic_departments(faculty_id) where faculty_id is not null;
+create index if not exists academic_exam_topics_parent_idx on public.academic_exam_topics(parent_topic_id) where parent_topic_id is not null;
+create index if not exists academic_institutions_created_by_idx on public.academic_institutions(created_by) where created_by is not null;
+create index if not exists academic_learning_progress_resource_idx on public.academic_learning_progress(resource_id);
+create index if not exists academic_programmes_institution_idx on public.academic_programmes(institution_id);
