@@ -161,13 +161,48 @@ class _AcademicAdminTableScreenState extends State<AcademicAdminTableScreen>{
 
 class UniversityEntranceExamHubScreen extends StatelessWidget {
  const UniversityEntranceExamHubScreen({super.key});
- static const exams=[{'code':'waec','name':'WAEC','detail':'West African Senior School Certificate Examination'},{'code':'neco','name':'NECO','detail':'National Examinations Council'},{'code':'jamb','name':'JAMB','detail':'Unified Tertiary Matriculation Examination'},{'code':'post-utme','name':'Post-UTME','detail':'Institution-specific post-matriculation screening and entrance tests'},{'code':'gce','name':'GCE','detail':'General Certificate of Education'},{'code':'other','name':'Other examinations','detail':'Additional approved examination pathways'}];
- @override Widget build(BuildContext context)=>Scaffold(appBar:AppBar(title:const Text('University Entrance Examinations')),body:ListView(padding:const EdgeInsets.all(18),children:[const Text('Choose an examination body',style:TextStyle(fontSize:23,fontWeight:FontWeight.w900)),const SizedBox(height:8),const Text('Prepare for your examination, access verified syllabus materials and visit the official examination body.',style:TextStyle(color:_academicMuted,height:1.5)),const SizedBox(height:14),for(final e in exams)Card(color:_academicPanel,child:ListTile(leading:CircleAvatar(backgroundColor:_academicGreen.withValues(alpha:.14),child:Text(e['name']![0],style:const TextStyle(color:_academicGreen,fontWeight:FontWeight.w900))),title:Text(e['name']!,style:const TextStyle(fontWeight:FontWeight.w800)),subtitle:Text(e['detail']!,style:const TextStyle(color:_academicMuted)),trailing:const Icon(Icons.chevron_right),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>SecondaryExamPathwayScreen(code:e['code']!,name:e['name']!)))))]));
+ Future<List<Map<String,dynamic>>> _boards() async {
+  final rows=await _academicDb.from('academic_exam_boards').select('id,slug,name,description,official_website,official_portal_url,logo_url').eq('published',true).order('sort_order');
+  return List<Map<String,dynamic>>.from(rows);
+ }
+ @override Widget build(BuildContext context)=>Scaffold(appBar:AppBar(title:const Text('University Entrance Examinations')),body:FutureBuilder<List<Map<String,dynamic>>>(future:_boards(),builder:(context,s){
+  if(s.connectionState!=ConnectionState.done)return const Center(child:CircularProgressIndicator(color:_academicGreen));
+  if(s.hasError)return const _AcademicEmpty(title:'Examination directory unavailable',detail:'Please check your connection and try again.');
+  final rows=s.data??[];
+  if(rows.isEmpty)return const _AcademicEmpty(title:'Examination bodies are being prepared',detail:'Verified examination bodies will appear here when their official details and portal links are published.');
+  return ListView(padding:const EdgeInsets.all(18),children:[
+   const Text('University-entry examination centre',style:TextStyle(fontSize:23,fontWeight:FontWeight.w900)),
+   const SizedBox(height:8),
+   const Text('Choose an official examination body for its dedicated portal, syllabus, tutorials and practice resources.',style:TextStyle(color:_academicMuted,height:1.5)),
+   const SizedBox(height:14),
+   for(final e in rows)Card(color:_academicPanel,child:ListTile(
+    leading:e['logo_url']!=null&&e['logo_url'].toString().isNotEmpty?SizedBox(width:46,height:46,child:Image.network(e['logo_url'],fit:BoxFit.contain,errorBuilder:(_,__,___)=>const Icon(Icons.assignment_outlined,color:_academicGreen))):CircleAvatar(backgroundColor:_academicGreen.withValues(alpha:.14),child:Text(e['name'].toString().substring(0,1),style:const TextStyle(color:_academicGreen,fontWeight:FontWeight.w900))),
+    title:Text(e['name']??'Examination body',style:const TextStyle(fontWeight:FontWeight.w800)),
+    subtitle:Text(e['description']??'Official portal, syllabus and examination preparation',style:const TextStyle(color:_academicMuted)),
+    trailing:const Icon(Icons.chevron_right),
+    onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>SecondaryExamPathwayScreen(code:e['slug'],name:e['name'],officialUrl:(e['official_portal_url']??e['official_website'])?.toString(),logoUrl:e['logo_url']?.toString()))),
+   )),
+  ]);
+ }));
 }
 class SecondaryExamPathwayScreen extends StatelessWidget {
- final String code,name;const SecondaryExamPathwayScreen({super.key,required this.code,required this.name});
+ final String code,name;final String? officialUrl,logoUrl;
+ const SecondaryExamPathwayScreen({super.key,required this.code,required this.name,this.officialUrl,this.logoUrl});
  Future<List<Map<String,dynamic>>> _subjects() async {final board=await _academicDb.from('academic_exam_boards').select('id').eq('slug',code).eq('published',true).maybeSingle();if(board==null)return [];final rows=await _academicDb.from('academic_exam_subjects').select('id,name,subject_code,description').eq('exam_board_id',board['id']).eq('published',true).order('sort_order');return List<Map<String,dynamic>>.from(rows);}
- @override Widget build(BuildContext context)=>Scaffold(appBar:AppBar(title:Text(name)),body:FutureBuilder<List<Map<String,dynamic>>>(future:_subjects(),builder:(context,s){if(s.connectionState!=ConnectionState.done)return const Center(child:CircularProgressIndicator(color:_academicGreen));if(s.hasError)return const _AcademicEmpty(title:'Catalogue unavailable',detail:'Please check your connection and try again.');final rows=s.data??[];if(rows.isEmpty)return const _AcademicEmpty(title:'Subjects not published yet',detail:'This examination is registered, but its verified subject catalogue has not been published.');return ListView(padding:const EdgeInsets.all(18),children:[Text('$name subjects',style:const TextStyle(fontSize:22,fontWeight:FontWeight.w900)),const SizedBox(height:12),for(final r in rows)Card(color:_academicPanel,child:ListTile(title:Text(r['name']??'Subject',style:const TextStyle(fontWeight:FontWeight.w800)),subtitle:Text((r['subject_code']??'').toString(),style:const TextStyle(color:_academicMuted)),trailing:const Icon(Icons.chevron_right),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>ExamTopicBrowserScreen(subjectId:r['id'],title:r['name'])))))]);}));
+ @override Widget build(BuildContext context)=>Scaffold(appBar:AppBar(title:Text(name)),body:FutureBuilder<List<Map<String,dynamic>>>(future:_subjects(),builder:(context,s){
+  if(s.connectionState!=ConnectionState.done)return const Center(child:CircularProgressIndicator(color:_academicGreen));
+  if(s.hasError)return const _AcademicEmpty(title:'Catalogue unavailable',detail:'Please check your connection and try again.');
+  final rows=s.data??[];
+  return ListView(padding:const EdgeInsets.all(18),children:[
+   if(logoUrl!=null&&logoUrl!.isNotEmpty)Center(child:Image.network(logoUrl!,height:72,fit:BoxFit.contain,errorBuilder:(_,__,___)=>const Icon(Icons.assignment_outlined,color:_academicGreen,size:48))),
+   Text(name,style:const TextStyle(fontSize:23,fontWeight:FontWeight.w900)),
+   if(officialUrl!=null&&Uri.tryParse(officialUrl!)?.hasScheme==true)Padding(padding:const EdgeInsets.symmetric(vertical:12),child:FilledButton.icon(onPressed:()=>launchUrl(Uri.parse(officialUrl!),mode:LaunchMode.externalApplication),icon:const Icon(Icons.open_in_new),label:const Text('Visit official examination portal'))),
+   const Text('Verified syllabus and preparation',style:TextStyle(color:_academicMuted)),
+   const SizedBox(height:12),
+   if(rows.isEmpty)const _AcademicEmpty(title:'Subjects not published yet',detail:'This examination is registered, but its verified subject catalogue has not been published.'),
+   for(final r in rows)Card(color:_academicPanel,child:ListTile(title:Text(r['name']??'Subject',style:const TextStyle(fontWeight:FontWeight.w800)),subtitle:Text((r['subject_code']??'').toString(),style:const TextStyle(color:_academicMuted)),trailing:const Icon(Icons.chevron_right),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>ExamTopicBrowserScreen(subjectId:r['id'],title:r['name']))))),
+  ]);
+ }));
 }
 class ExamTopicBrowserScreen extends StatelessWidget {
  final String subjectId,title;
