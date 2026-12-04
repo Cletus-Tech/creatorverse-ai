@@ -187,7 +187,7 @@ class _PrimaryEducationHubScreenState extends State<PrimaryEducationHubScreen> {
   try{
    var url=(row['external_url']??'').toString();
    if(url.isEmpty){final path=(row['storage_path']??'').toString();if(path.isEmpty)throw StateError('This resource has no published file link.');url=await _academicDb.storage.from('academic-resources').createSignedUrl(path,900);}
-   final uri=Uri.tryParse(url);if(uri==null||!uri.hasScheme)throw StateError('This resource link is invalid.');
+   final uri=Uri.tryParse(url);if(uri==null||!['http','https'].contains(uri.scheme))throw StateError('Only secure web resource links are supported.');
    if(!await launchUrl(uri,mode:LaunchMode.externalApplication))throw StateError('Could not open this resource.');
   }catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('Could not open resource: $e')));}
  }
