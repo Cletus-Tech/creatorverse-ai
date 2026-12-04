@@ -9421,6 +9421,42 @@ void openFeature(BuildContext context, String path) {
       builder: (_) => const academic.GpaCalculatorScreen()));
     return;
   }
+  if (path == '/academic-dashboard.html') {
+    _pushBillboardRoute(context,'academic',MaterialPageRoute(
+      builder: (_) => const academic.AcademicOverviewScreen()));
+    return;
+  }
+  if (path == '/academic-records.html') {
+    _pushBillboardRoute(context,'academic',MaterialPageRoute(
+      builder: (_) => const academic.AcademicRecordsScreen()));
+    return;
+  }
+  if (path == '/academic-library.html') {
+    _pushBillboardRoute(context,'academic',MaterialPageRoute(
+      builder: (_) => const academic.AcademicLibraryScreen()));
+    return;
+  }
+  if (path == '/academic-groups.html') {
+    _pushBillboardRoute(context,'academic',MaterialPageRoute(
+      builder: (_) => const academic.AcademicGroupsScreen()));
+    return;
+  }
+  if (path == '/academic-group.html') {
+    final groupId = parsedPath?.queryParameters['id'] ?? '';
+    if (groupId.isNotEmpty) {
+      _pushBillboardRoute(context,'academic',MaterialPageRoute(
+        builder: (_) => academic.AcademicGroupScreen(groupId: groupId)));
+      return;
+    }
+  }
+  if (path == '/academic-course.html') {
+    final courseId = parsedPath?.queryParameters['id'] ?? '';
+    if (courseId.isNotEmpty) {
+      _pushBillboardRoute(context,'academic',MaterialPageRoute(
+        builder: (_) => academic.AcademicCourseWorkspaceScreen(courseId: courseId)));
+      return;
+    }
+  }
   if (path == '/academic-exam.html') {
     final code = parsedPath?.queryParameters['exam'] ?? 'other';
     final names = <String,String>{'waec':'WAEC','neco':'NECO','jamb':'JAMB','gce':'GCE'};
@@ -9461,6 +9497,7 @@ void openFeature(BuildContext context, String path) {
       destination = const MemberDirectoryScreen(); title = 'Find members'; break;
     case '/settings':
       destination = const AccountSettingsScreen(); title = 'Account settings'; break;
+    case '/academic-admin.html':
     case '/admin.html':
       _pushBillboardRoute(context,'dashboards',MaterialPageRoute(
         builder: (_) => const AdminWorkspaceScreen()));
