@@ -109,35 +109,28 @@ class _AcademicAdminTableScreenState extends State<AcademicAdminTableScreen>{
    if(widget.kind=='posts'){
     final ok=await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(title:const Text('Remove discussion?'),content:const Text('This post will be permanently removed.'),actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Cancel')),FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('Remove'))]));
     if(ok!=true)return;
-    final result=await db.from(widget.table).delete().eq('id',row['id']);
-    if(result.error!=null)throw result.error!;
+    await db.from(widget.table).delete().eq('id',row['id']);
    }else if(widget.kind=='groups'){
     final next=row['status']=='active'?'archived':'active';
-    final result=await db.from(widget.table).update({'status':next}).eq('id',row['id']);
-    if(result.error!=null)throw result.error!;
+    await db.from(widget.table).update({'status':next}).eq('id',row['id']);
    }else if(widget.kind=='members'){
     final next=row['membership_status']=='active'?'declined':'active';
-    final result=await db.from(widget.table).update({'membership_status':next,'joined_at':next=='active'?DateTime.now().toIso8601String():null}).eq('id',row['id']);
-    if(result.error!=null)throw result.error!;
+    await db.from(widget.table).update({'membership_status':next,'joined_at':next=='active'?DateTime.now().toIso8601String():null}).eq('id',row['id']);
    }else{
     final next=!(row['published']==true);
     if(widget.table=='academic_institutions'&&next&&row['verification_status']!='verified')throw StateError('Verify this institution before publishing it.');
     if(widget.table=='academic_courses'&&next){
-     final result=await db.from(widget.table).update({'published':true,'status':'published'}).eq('id',row['id']);
-     if(result.error!=null)throw result.error!;
+     await db.from(widget.table).update({'published':true,'status':'published'}).eq('id',row['id']);
      await _refresh();return;
     }
     if(widget.table=='academic_assessments'&&next){
      final questions=await db.from('academic_assessment_questions').select('id').eq('assessment_id',row['id']).eq('published',true);
-     if(questions.error!=null)throw questions.error!;
      if(questions.isEmpty)throw StateError('Publish at least one reviewed question before publishing this assessment.');
      final ids=questions.map((q)=>q['id']).toList();
      final keys=await db.from('academic_assessment_answer_keys').select('question_id').inFilter('question_id',ids);
-     if(keys.error!=null)throw keys.error!;
      if(keys.length!=ids.length)throw StateError('Every published question needs an answer key before publishing.');
     }
-    final result=await db.from(widget.table).update({'published':next}).eq('id',row['id']);
-    if(result.error!=null)throw result.error!;
+    await db.from(widget.table).update({'published':next}).eq('id',row['id']);
    }
    if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Academic item updated.')));
    await _refresh();
