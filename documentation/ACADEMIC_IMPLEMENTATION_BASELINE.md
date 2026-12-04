@@ -52,6 +52,12 @@ All tables have RLS. Public reads are limited to published catalogue rows, and t
 6. Extend admin analytics, moderation, audit logs and bulk import with validation.
 7. Run full browser, Android and iOS QA, accessibility, performance and security review.
 
+## Private academic resource delivery delivered
+
+- Added the private `academic-resources` Storage bucket with a 50 MB limit and a document/media MIME allowlist.
+- Academic admins can upload resource files. Published course/exam resources can be opened through short-lived signed URLs; unpublished and unrelated objects remain private.
+- Website and Flutter resource viewers request signed URLs rather than exposing public bucket paths.
+
 ## Secure assessments delivered
 
 - Added assessment, question, answer-key and attempt tables with RLS.
