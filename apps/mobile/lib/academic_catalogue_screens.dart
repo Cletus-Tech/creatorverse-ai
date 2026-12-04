@@ -159,13 +159,22 @@ class _AcademicCourseResourcesScreenState extends State<_AcademicCourseResources
    setState(()=>progress[id]=payload);
   }catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('Could not save progress: $e')));}
  }
+ Future<void> _touchProgress(Map<String,dynamic> resource) async {
+  final user=_academicDb.auth.currentUser;if(user==null)return;
+  final id=resource['id'].toString(),now=DateTime.now().toUtc().toIso8601String();
+  try{
+   if(progress[id]==null){await _academicDb.from('academic_learning_progress').insert({'user_id':user.id,'resource_id':id,'last_opened_at':now});progress[id]={'resource_id':id,'completed_at':null,'last_opened_at':now};}
+   else{await _academicDb.from('academic_learning_progress').update({'last_opened_at':now}).eq('user_id',user.id).eq('resource_id',id);progress[id]!['last_opened_at']=now;}
+   if(mounted)setState((){});
+  }catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('Could not sync resource activity: $e')));}
+ }
  Future<void> _open(Map<String,dynamic> row) async {
   try{
    var url=row['external_url']?.toString();final path=row['storage_path']?.toString();
    if((url==null||url.isEmpty)&&path!=null&&path.isNotEmpty){final signed=await _academicDb.storage.from('academic-resources').createSignedUrl(path,3600);url=signed;}
    if(url==null||url.isEmpty)throw Exception('This resource is not currently available.');
    final uri=Uri.tryParse(url);if(uri==null||!await launchUrl(uri,mode:LaunchMode.externalApplication))throw Exception('Could not open this resource.');
-   await _setProgress(row,false);
+   await _touchProgress(row);
   }catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('Could not open resource: $e')));}
  }
  @override Widget build(BuildContext context)=>Scaffold(appBar:AppBar(title:Text(widget.title)),body:FutureBuilder<List<Map<String,dynamic>>>(future:resources,builder:(context,s){
