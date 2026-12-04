@@ -5623,9 +5623,9 @@ class _MessageThreadScreenState extends State<MessageThreadScreen> {
   RealtimeChannel? _messageChannel;
   bool _initialLoading=true,_sendingAttachment=false,_showJumpToLatest=false;
   String? _loadError;
-  Color _wallpaper=const Color(0xFF07151A),_myBubble=const Color(0xFF155E48); final Color _theirBubble=panel;
-  static const _wallpapers=<Color>[Color(0xFF07151A),Color(0xFF102329),Color(0xFF17142B),Color(0xFF202020),Color(0xFF0D2630),Color(0xFF292016)];
-  static const _myBubbles=<Color>[Color(0xFF155E48),Color(0xFF184D70),Color(0xFF553A78),Color(0xFF76502C),Color(0xFF343F4D)];
+  Color _wallpaper=const Color(0xFF111B25),_myBubble=const Color(0xFF087B5B); final Color _theirBubble=const Color(0xFF263440);
+  static const _wallpapers=<Color>[Color(0xFF111B25),Color(0xFF17232E),Color(0xFF0D2524),Color(0xFF171A27),Color(0xFF202020),Color(0xFF292016)];
+  static const _myBubbles=<Color>[Color(0xFF087B5B),Color(0xFF146B55),Color(0xFF184D70),Color(0xFF553A78),Color(0xFF343F4D)];
   Timer? _typingHeartbeatTimer,_typingStopTimer;
   bool _otherTyping=false,_otherOnline=false;
   String? _otherLastSeen;
@@ -6337,18 +6337,24 @@ class _MessageThreadScreenState extends State<MessageThreadScreen> {
   }
   @override Widget build(BuildContext context)=>Scaffold(
     backgroundColor:_wallpaper,
-    appBar:AppBar(title:Column(crossAxisAlignment:CrossAxisAlignment.start,mainAxisSize:MainAxisSize.min,children:[
-      Text((widget.person['full_name']??widget.person['username']??'Chat').toString()),
-      if(widget.person['is_group']==true)Text(_otherTyping?'Someone is typing…':'Group · ${widget.person['member_count']??0} members · $_onlineGroupCount online',style:TextStyle(fontSize:11,color:_otherTyping?emerald:muted,fontWeight:_otherTyping?FontWeight.w600:FontWeight.normal))
-      else if(_otherTyping)const Text('typing…',style:TextStyle(fontSize:11,color:emerald,fontWeight:FontWeight.w500))
-      else Text(_otherOnline?'online':(_otherLastSeen??'offline'),style:TextStyle(fontSize:11,color:_otherOnline?emerald:muted,fontWeight:FontWeight.w500))
-    ]),
+    appBar:AppBar(
+      backgroundColor:const Color(0xFF17242E),foregroundColor:Colors.white,elevation:0,titleSpacing:0,
+      title:Row(children:[
+        CircleAvatar(radius:21,backgroundColor:const Color(0xFF25453D),
+          backgroundImage:(widget.person['avatar_url']??'').toString().isNotEmpty?NetworkImage(widget.person['avatar_url'].toString()):null,
+          child:(widget.person['avatar_url']??'').toString().isEmpty?Text(((widget.person['full_name']??widget.person['username']??'C').toString().trim().isNotEmpty?(widget.person['full_name']??widget.person['username']??'C').toString().trim()[0]:'C').toUpperCase(),style:const TextStyle(color:Color(0xFF69D8B2),fontWeight:FontWeight.w800)):null),
+        const SizedBox(width:10),
+        Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,mainAxisSize:MainAxisSize.min,children:[
+          Text((widget.person['full_name']??widget.person['username']??'Chat').toString(),maxLines:1,overflow:TextOverflow.ellipsis,style:const TextStyle(fontSize:16,fontWeight:FontWeight.w700)),
+          if(widget.person['is_group']==true)Text(_otherTyping?'Someone is typing…':'Group · ${widget.person['member_count']??0} members · $_onlineGroupCount online',style:TextStyle(fontSize:11,color:_otherTyping?const Color(0xFF5BD8AD):const Color(0xFF9EADB6)))
+          else Text(_otherTyping?'typing…':_otherOnline?'online':(_otherLastSeen??'last seen recently'),style:TextStyle(fontSize:11,color:_otherOnline||_otherTyping?const Color(0xFF5BD8AD):const Color(0xFF9EADB6)))
+        ]))
+      ]),
       actions:[
-        if(widget.person['is_group']==true)IconButton(tooltip:'Group information',onPressed:_showGroupInfo,icon:const Icon(Icons.group_outlined,color:emerald)),
-        if(widget.person['is_group']!=true)IconButton(tooltip:'Audio call',onPressed:()=>_startCall(video:false),icon:const Icon(Icons.call_outlined,color:emerald)),
-        if(widget.person['is_group']!=true)IconButton(tooltip:'Video call',onPressed:()=>_startCall(video:true),icon:const Icon(Icons.videocam_outlined,color:gold)),
-        if(widget.person['is_group']!=true)IconButton(tooltip:'Call history',onPressed:()=>material_widgets_ui.Navigator.push(context,MaterialPageRoute(builder:(_)=>CallHistoryScreen(conversationId:widget.conversationId,peerName:(widget.person['full_name']??widget.person['username']??'CreatorVerse member').toString()))),icon:const Icon(Icons.history,color:muted)),
-        IconButton(tooltip:'Chat wallpaper and theme',onPressed:_openChatAppearance,icon:const Icon(Icons.palette_outlined,color:gold))
+        if(widget.person['is_group']==true)IconButton(tooltip:'Group information',onPressed:_showGroupInfo,icon:const Icon(Icons.group_outlined,color:Color(0xFFB7C5CC))),
+        if(widget.person['is_group']!=true)IconButton(tooltip:'Audio call',onPressed:()=>_startCall(video:false),icon:const Icon(Icons.call_outlined,color:Color(0xFFB7C5CC))),
+        if(widget.person['is_group']!=true)IconButton(tooltip:'Video call',onPressed:()=>_startCall(video:true),icon:const Icon(Icons.videocam_outlined,color:Color(0xFFB7C5CC))),
+        IconButton(tooltip:'Chat wallpaper and theme',onPressed:_openChatAppearance,icon:const Icon(Icons.more_horiz,color:Color(0xFFB7C5CC)))
       ]),
     body:Stack(children:[
       Column(children:[
@@ -6392,16 +6398,26 @@ class _MessageThreadScreenState extends State<MessageThreadScreen> {
                 IconButton(tooltip:'Send voice note',onPressed:_uploadingVoiceNote?null:_sendVoiceNote,
                   icon:_uploadingVoiceNote?const SizedBox(width:18,height:18,child:CircularProgressIndicator(strokeWidth:2)):const Icon(Icons.send,color:emerald)),
               ])
-              :Row(children:[
-                IconButton(tooltip:'Attach photo or video',onPressed:_sendingAttachment?null:attachMedia,
-                  icon:_sendingAttachment?const SizedBox(width:18,height:18,child:CircularProgressIndicator(strokeWidth:2)):const Icon(Icons.attach_file,color:gold)),
-                Expanded(child:TextField(controller:input,minLines:1,maxLines:4,textInputAction:TextInputAction.newline,
-                  onSubmitted:(_)=>send(),decoration:InputDecoration(hintText:_replyingToId==null?'Message...':'Replying: ${_replyingToPreview??'message'}',prefixIcon:_replyingToId==null?null:const Icon(Icons.reply,color:gold,size:18),suffixIcon:_replyingToId==null?null:IconButton(tooltip:'Cancel reply',onPressed:()=>setState((){_replyingToId=null;_replyingToPreview=null;}),icon:const Icon(Icons.close,size:18))))),
-                const SizedBox(width:2),
-                IconButton(tooltip:'Record voice note',onPressed:_startVoiceRecording,
-                  icon:const Icon(Icons.mic_none,color:gold)),
-                IconButton(tooltip:'Send message',onPressed:send,icon:const Icon(Icons.send,color:emerald)),
-              ])))
+              :Container(
+                padding:const EdgeInsets.symmetric(horizontal:7,vertical:5),
+                decoration:BoxDecoration(color:const Color(0xFF263440),borderRadius:BorderRadius.circular(34),
+                  border:Border.all(color:const Color(0xFF536572).withValues(alpha:.55)),
+                  boxShadow:[BoxShadow(color:Colors.black.withValues(alpha:.18),blurRadius:12,offset:const Offset(0,3))]),
+                child:Row(children:[
+                  Material(color:const Color(0xFF40515E),shape:const CircleBorder(),child:IconButton(
+                    tooltip:'Attach photo or video',onPressed:_sendingAttachment?null:attachMedia,
+                    icon:_sendingAttachment?const SizedBox(width:18,height:18,child:CircularProgressIndicator(strokeWidth:2)):const Icon(Icons.attach_file,color:Color(0xFFD5E0E4),size:21))),
+                  Expanded(child:TextField(controller:input,minLines:1,maxLines:4,textInputAction:TextInputAction.newline,
+                    onSubmitted:(_)=>send(),style:const TextStyle(color:Colors.white,fontSize:15),
+                    decoration:InputDecoration(isDense:true,contentPadding:const EdgeInsets.symmetric(horizontal:10,vertical:10),
+                      hintText:_replyingToId==null?'Message...':'Replying: ${_replyingToPreview??'message'}',
+                      hintStyle:const TextStyle(color:Color(0xFFB4C0C7),fontSize:14),border:InputBorder.none,enabledBorder:InputBorder.none,focusedBorder:InputBorder.none,
+                      prefixIcon:_replyingToId==null?null:const Icon(Icons.reply,color:Color(0xFFE2C66B),size:18),
+                      suffixIcon:_replyingToId==null?null:IconButton(tooltip:'Cancel reply',onPressed:()=>setState((){_replyingToId=null;_replyingToPreview=null;}),icon:const Icon(Icons.close,size:18,color:Colors.white70))))),
+                  IconButton(tooltip:'Record voice note',onPressed:_startVoiceRecording,icon:const Icon(Icons.mic_none,color:Color(0xFFB8C6CD),size:23)),
+                  Container(width:43,height:43,decoration:const BoxDecoration(shape:BoxShape.circle,gradient:LinearGradient(colors:[Color(0xFF31D6A0),Color(0xFF087B5B)])),
+                    child:IconButton(tooltip:'Send message',onPressed:send,icon:const Icon(Icons.send_rounded,color:Colors.white,size:22))),
+                ]))              ])))
       ]),
       if(_showJumpToLatest)Positioned(right:16,bottom:82,child:FloatingActionButton.small(heroTag:'chat-latest',backgroundColor:panel,onPressed:()=>_scrollToLatest(force:true),child:const Icon(Icons.keyboard_arrow_down,color:gold)))
     ]));
