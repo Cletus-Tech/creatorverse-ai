@@ -114,23 +114,30 @@ class _AcademicLibraryScreenState extends State<AcademicLibraryScreen>{
 class AcademicGroupsScreen extends StatefulWidget {const AcademicGroupsScreen({super.key});@override State<AcademicGroupsScreen> createState()=>_AcademicGroupsScreenState();}
 class _AcademicGroupsScreenState extends State<AcademicGroupsScreen>{
  late Future<List<Map<String,dynamic>>> groups;
- @override void initState(){super.initState();groups=_load();}
- Future<List<Map<String,dynamic>>> _load()async{final r=await _studentDb.from('academic_class_groups').select('id,name,description,creator_id').eq('visibility','public').eq('status','active').order('created_at',ascending:false).limit(80);return List<Map<String,dynamic>>.from(r);}
+ List<Map<String,dynamic>> courses=[];
+ @override void initState(){super.initState();groups=_load();_loadCourses();}
+ Future<void> _loadCourses()async{try{final r=await _studentDb.from('academic_courses').select('id,course_code,title').eq('published',true).eq('status','published').order('course_code');courses=List<Map<String,dynamic>>.from(r);if(mounted)setState((){});}catch(_){}}
+ Future<List<Map<String,dynamic>>> _load()async{final r=await _studentDb.from('academic_class_groups').select('id,name,description,creator_id,academic_courses(course_code,title)').eq('visibility','public').eq('status','active').order('created_at',ascending:false).limit(80);return List<Map<String,dynamic>>.from(r);}
  Future<void> _refresh()async{setState(()=>groups=_load());await groups;}
  Future<void> _create()async{
   final user=_studentDb.auth.currentUser;if(user==null){ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Sign in to create a group.')));return;}
-  final name=TextEditingController(),desc=TextEditingController();final ok=await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(title:const Text('Create class group'),content:Column(mainAxisSize:MainAxisSize.min,children:[TextField(controller:name,decoration:const InputDecoration(labelText:'Group name')),TextField(controller:desc,decoration:const InputDecoration(labelText:'Description'))]),actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Cancel')),FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('Create'))]));
-  if(ok==true&&name.text.trim().length>=3){try{final g=await _studentDb.from('academic_class_groups').insert({'creator_id':user.id,'name':name.text.trim(),'description':desc.text.trim().isEmpty?null:desc.text.trim(),'visibility':'public'}).select('id').single();await _studentDb.from('academic_class_group_members').insert({'group_id':g['id'],'user_id':user.id,'member_role':'owner','membership_status':'active','joined_at':DateTime.now().toUtc().toIso8601String()});await _refresh();}catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('Could not create group: '+e.toString())));}}
+  if(courses.isEmpty)await _loadCourses();
+  final name=TextEditingController(),desc=TextEditingController();String? courseId;
+  final ok=await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(title:const Text('Create class group'),content:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
+   TextField(controller:name,decoration:const InputDecoration(labelText:'Group name')),
+   TextField(controller:desc,decoration:const InputDecoration(labelText:'Description')),
+   const SizedBox(height:10),
+   DropdownButtonFormField<String?>(initialValue:courseId,decoration:const InputDecoration(labelText:'Related course (optional)'),items:[const DropdownMenuItem<String?>(value:null,child:Text('General academic group')),...courses.map((x)=>DropdownMenuItem<String?>(value:x['id'].toString(),child:Text((x['course_code']??'')+' · '+(x['title']??''),overflow:TextOverflow.ellipsis)))],onChanged:(v){courseId=v;})
+  ])),actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Cancel')),FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('Create'))]));
+  if(ok==true&&name.text.trim().length>=3){try{final g=await _studentDb.from('academic_class_groups').insert({'creator_id':user.id,'name':name.text.trim(),'description':desc.text.trim().isEmpty?null:desc.text.trim(),'course_id':courseId,'visibility':'public'}).select('id').single();await _studentDb.from('academic_class_group_members').insert({'group_id':g['id'],'user_id':user.id,'member_role':'owner','membership_status':'active','joined_at':DateTime.now().toUtc().toIso8601String()});await _refresh();}catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('Could not create group: '+e.toString())));}}
   name.dispose();desc.dispose();
  }
-
  @override Widget build(BuildContext context)=>Scaffold(appBar:AppBar(title:const Text('Class groups'),actions:[IconButton(onPressed:_create,icon:const Icon(Icons.add))]),body:FutureBuilder<List<Map<String,dynamic>>>(future:groups,builder:(context,s){
   if(s.connectionState!=ConnectionState.done)return const Center(child:CircularProgressIndicator(color:_studentGreen));
   if(s.hasError)return _StudentEmpty(title:'Groups unavailable',detail:s.error.toString());
   final rows=s.data??[];if(rows.isEmpty)return const _StudentEmpty(title:'No public study groups yet',detail:'Create a study group and invite classmates to request membership.');
-  return RefreshIndicator(onRefresh:_refresh,child:ListView(padding:const EdgeInsets.all(14),children:[for(final g in rows)Card(color:_studentPanel,child:ListTile(leading:const CircleAvatar(backgroundColor:Color(0x2220B889),child:Icon(Icons.groups,color:_studentGreen)),title:Text(g['name']??'Study group',style:const TextStyle(fontWeight:FontWeight.w800)),subtitle:Text(g['description']??'Academic study group',style:const TextStyle(color:_studentMuted)),trailing:const Icon(Icons.chevron_right),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>AcademicGroupScreen(groupId:g['id'].toString()))).then((_)=>_refresh()))]));
+  return RefreshIndicator(onRefresh:_refresh,child:ListView(padding:const EdgeInsets.all(14),children:[for(final g in rows)Card(color:_studentPanel,child:ListTile(leading:const CircleAvatar(backgroundColor:Color(0x2220B889),child:Icon(Icons.groups,color:_studentGreen)),title:Text(g['name']??'Study group',style:const TextStyle(fontWeight:FontWeight.w800)),subtitle:Text((g['academic_courses'] is Map?((g['academic_courses'] as Map)['course_code'].toString()+' · '+(g['academic_courses'] as Map)['title'].toString()+' · '):'')+(g['description']??'Academic study group'),style:const TextStyle(color:_studentMuted)),trailing:const Icon(Icons.chevron_right),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>AcademicGroupScreen(groupId:g['id'].toString()))).then((_)=>_refresh()))]));
  }));
- }
 }
 
 class AcademicGroupScreen extends StatefulWidget {final String groupId;const AcademicGroupScreen({super.key,required this.groupId});@override State<AcademicGroupScreen> createState()=>_AcademicGroupScreenState();}
