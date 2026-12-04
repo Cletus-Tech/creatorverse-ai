@@ -40,6 +40,127 @@ class _AcademicEntry extends StatelessWidget {
  const _AcademicEntry({required this.icon,required this.title,required this.detail,required this.onTap});
  @override Widget build(BuildContext context)=>Card(color:_academicPanel,child:ListTile(contentPadding:const EdgeInsets.all(16),leading:CircleAvatar(backgroundColor:_academicGreen.withValues(alpha:.15),child:Icon(icon,color:_academicGreen)),title:Text(title,style:const TextStyle(fontWeight:FontWeight.w800)),subtitle:Padding(padding:const EdgeInsets.only(top:5),child:Text(detail,style:const TextStyle(color:_academicMuted,height:1.4))),trailing:const Icon(Icons.chevron_right),onTap:onTap));
 }
+class AcademicAdminHubScreen extends StatelessWidget {
+ const AcademicAdminHubScreen({super.key});
+ Future<String> _role() async {
+  final db=Supabase.instance.client;
+  final user=db.auth.currentUser;
+  if(user==null) return '';
+  final row=await db.from('profiles').select('role').eq('id',user.id).maybeSingle();
+  return (row?['role']??'').toString();
+ }
+ Widget _entry(BuildContext context,String title,String detail,IconData icon,String table,String label,String kind)=>Card(
+  color:_academicPanel,child:ListTile(
+   leading:CircleAvatar(backgroundColor:_academicGreen.withValues(alpha:.14),child:Icon(icon,color:_academicGreen)),
+   title:Text(title,style:const TextStyle(fontWeight:FontWeight.w800)),
+   subtitle:Text(detail,style:const TextStyle(color:_academicMuted)),
+   trailing:const Icon(Icons.chevron_right),
+   onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>AcademicAdminTableScreen(title:title,table:table,labelColumn:label,kind:kind))),
+  ));
+ @override Widget build(BuildContext context)=>Scaffold(
+  appBar:AppBar(title:const Text('Academic control centre')),
+  body:FutureBuilder<String>(future:_role(),builder:(context,s){
+   if(s.connectionState!=ConnectionState.done)return const Center(child:CircularProgressIndicator(color:_academicGreen));
+   if(!['admin','super_admin'].contains(s.data))return const _AcademicEmpty(title:'Access restricted',detail:'Only authorised administrators can manage CreatorVerse Academic.');
+   return ListView(padding:const EdgeInsets.all(18),children:[
+    const Text('Manage Academic',style:TextStyle(fontSize:24,fontWeight:FontWeight.w900)),
+    const SizedBox(height:6),
+    const Text('Control publication and moderation across the Academic app. Full content creation and editing is available in the central web admin workspace.',style:TextStyle(color:_academicMuted,height:1.5)),
+    const SizedBox(height:16),
+    const Text('Catalogue & publishing',style:TextStyle(fontSize:16,fontWeight:FontWeight.w800)),
+    _entry(context,'Institutions','Verify and publish institution listings',Icons.account_balance_outlined,'academic_institutions','name','publish'),
+    _entry(context,'Tertiary courses','Control course availability',Icons.menu_book_outlined,'academic_courses','course_code','publish'),
+    _entry(context,'Examination boards','Publish WAEC, NECO, JAMB and GCE pathways',Icons.school_outlined,'academic_exam_boards','name','publish'),
+    _entry(context,'Examination subjects','Control published subjects',Icons.subject_outlined,'academic_exam_subjects','name','publish'),
+    _entry(context,'Learning resources','Publish or unpublish academic materials',Icons.folder_open_outlined,'academic_course_resources','title','publish'),
+    _entry(context,'Examination resources','Manage secondary exam learning materials',Icons.library_books_outlined,'academic_exam_resources','title','publish'),
+    _entry(context,'Assessments & CBT','Control availability of practice and mock exams',Icons.quiz_outlined,'academic_assessments','title','publish'),
+    const SizedBox(height:14),
+    const Text('Community moderation',style:TextStyle(fontSize:16,fontWeight:FontWeight.w800)),
+    _entry(context,'Study groups','Activate or archive academic communities',Icons.groups_outlined,'academic_class_groups','name','groups'),
+    _entry(context,'Membership requests','Approve or decline group memberships',Icons.person_add_alt_outlined,'academic_class_group_members','user_id','members'),
+    _entry(context,'Group discussions','Review and remove inappropriate posts',Icons.forum_outlined,'academic_class_group_posts','body','posts'),
+   ]);
+  }),
+ );
+}
+
+class AcademicAdminTableScreen extends StatefulWidget {
+ final String title,table,labelColumn,kind;
+ const AcademicAdminTableScreen({super.key,required this.title,required this.table,required this.labelColumn,required this.kind});
+ @override State<AcademicAdminTableScreen> createState()=>_AcademicAdminTableScreenState();
+}
+class _AcademicAdminTableScreenState extends State<AcademicAdminTableScreen>{
+ final db=Supabase.instance.client;
+ late Future<List<Map<String,dynamic>>> rows;
+ @override void initState(){super.initState();rows=_load();}
+ Future<List<Map<String,dynamic>>> _load() async {
+  final order=widget.table=='academic_class_group_members'?'requested_at':'created_at';
+  final result=await db.from(widget.table).select('*').order(order,ascending:false).limit(80);
+  return List<Map<String,dynamic>>.from(result);
+ }
+ Future<void> _refresh() async {final next=_load();setState(()=>rows=next);await next;}
+ String _label(Map<String,dynamic> row){
+  final value=row[widget.labelColumn]??row['title']??row['name']??row['id'];
+  return value.toString();
+ }
+ Future<void> _change(Map<String,dynamic> row,String action) async {
+  try{
+   if(widget.kind=='posts'){
+    final ok=await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(title:const Text('Remove discussion?'),content:const Text('This post will be permanently removed.'),actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Cancel')),FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('Remove'))]));
+    if(ok!=true)return;
+    final result=await db.from(widget.table).delete().eq('id',row['id']);
+    if(result.error!=null)throw result.error!;
+   }else if(widget.kind=='groups'){
+    final next=row['status']=='active'?'archived':'active';
+    final result=await db.from(widget.table).update({'status':next}).eq('id',row['id']);
+    if(result.error!=null)throw result.error!;
+   }else if(widget.kind=='members'){
+    final next=row['membership_status']=='active'?'declined':'active';
+    final result=await db.from(widget.table).update({'membership_status':next,'joined_at':next=='active'?DateTime.now().toIso8601String():null}).eq('id',row['id']);
+    if(result.error!=null)throw result.error!;
+   }else{
+    final next=!(row['published']==true);
+    if(widget.table=='academic_institutions'&&next&&row['verification_status']!='verified')throw StateError('Verify this institution before publishing it.');
+    if(widget.table=='academic_courses'&&next){
+     final result=await db.from(widget.table).update({'published':true,'status':'published'}).eq('id',row['id']);
+     if(result.error!=null)throw result.error!;
+     await _refresh();return;
+    }
+    if(widget.table=='academic_assessments'&&next){
+     final questions=await db.from('academic_assessment_questions').select('id').eq('assessment_id',row['id']).eq('published',true);
+     if(questions.error!=null)throw questions.error!;
+     if(questions.isEmpty)throw StateError('Publish at least one reviewed question before publishing this assessment.');
+     final ids=questions.map((q)=>q['id']).toList();
+     final keys=await db.from('academic_assessment_answer_keys').select('question_id').inFilter('question_id',ids);
+     if(keys.error!=null)throw keys.error!;
+     if(keys.length!=ids.length)throw StateError('Every published question needs an answer key before publishing.');
+    }
+    final result=await db.from(widget.table).update({'published':next}).eq('id',row['id']);
+    if(result.error!=null)throw result.error!;
+   }
+   if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Academic item updated.')));
+   await _refresh();
+  }catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('Could not update item: $e')));}
+ }
+ @override Widget build(BuildContext context)=>Scaffold(
+  appBar:AppBar(title:Text(widget.title)),
+  body:FutureBuilder<List<Map<String,dynamic>>>(future:rows,builder:(context,s){
+   if(s.connectionState!=ConnectionState.done)return const Center(child:CircularProgressIndicator(color:_academicGreen));
+   if(s.hasError)return _AcademicEmpty(title:'Could not load ${widget.title.toLowerCase()}',detail:'Check administrator access and try again.');
+   final items=s.data??[];
+   if(items.isEmpty)return _AcademicEmpty(title:'No ${widget.title.toLowerCase()} yet',detail:'New catalogue entries will appear here after they are created in the admin workspace.');
+   return RefreshIndicator(onRefresh:_refresh,child:ListView(padding:const EdgeInsets.all(16),children:[
+    for(final row in items)Card(color:_academicPanel,child:ListTile(
+     title:Text(_label(row),maxLines:2,overflow:TextOverflow.ellipsis,style:const TextStyle(fontWeight:FontWeight.w800)),
+     subtitle:Text(widget.kind=='publish'?'Status: ${row['published']==true?'Published':'Unpublished'}${row['status']!=null?' · ${row['status']}':''}${row['verification_status']!=null?' · ${row['verification_status']}':''}':widget.kind=='groups'?'Status: ${row['status']} · ${row['visibility']}':widget.kind=='members'?'Membership: ${row['membership_status']} · Role: ${row['member_role']}':'Group post · ${row['post_type']}',style:const TextStyle(color:_academicMuted,fontSize:12)),
+     trailing:widget.kind=='publish'?TextButton(onPressed:()=>_change(row,'toggle'),child:Text(row['published']==true?'Unpublish':'Publish')):widget.kind=='groups'?TextButton(onPressed:()=>_change(row,'toggle'),child:Text(row['status']=='active'?'Archive':'Activate')):widget.kind=='members'?TextButton(onPressed:()=>_change(row,'toggle'),child:Text(row['membership_status']=='active'?'Decline':'Approve')):IconButton(onPressed:()=>_change(row,'delete'),icon:const Icon(Icons.delete_outline,color:Colors.redAccent)),
+    )),
+   ]));
+  }),
+ );
+}
+
 class SecondaryExamHubScreen extends StatelessWidget {
  const SecondaryExamHubScreen({super.key});
  static const exams=[{'code':'waec','name':'WAEC','detail':'West African Senior School Certificate Examination'},{'code':'neco','name':'NECO','detail':'National Examinations Council'},{'code':'jamb','name':'JAMB','detail':'Unified Tertiary Matriculation Examination'},{'code':'gce','name':'GCE','detail':'General Certificate of Education'},{'code':'other','name':'Other examinations','detail':'Additional approved examination pathways'}];
