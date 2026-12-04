@@ -59,14 +59,135 @@ class _TertiaryInstitutionHubScreenState extends State<TertiaryInstitutionHubScr
  @override Widget build(BuildContext context)=>Scaffold(appBar:AppBar(title:const Text('Tertiary Academic Hub')),body:Column(children:[Padding(padding:const EdgeInsets.fromLTRB(18,16,18,8),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[const Text('Find your institution',style:TextStyle(fontSize:23,fontWeight:FontWeight.w900)),const SizedBox(height:6),const Text('Choose your verified university, polytechnic or college.',style:TextStyle(color:_academicMuted)),const SizedBox(height:14),TextField(controller:search,onChanged:(_)=>setState((){}),decoration:const InputDecoration(prefixIcon:Icon(Icons.search),hintText:'Search institution or location')),const SizedBox(height:10),SingleChildScrollView(scrollDirection:Axis.horizontal,child:Row(children:[for(final t in ['all','university','polytechnic','college','other'])Padding(padding:const EdgeInsets.only(right:7),child:ChoiceChip(label:Text(t=='all'?'All':t[0].toUpperCase()+t.substring(1)),selected:filter==t,onSelected:(_){setState((){filter=t;institutions=_load();});}))]))])),Expanded(child:FutureBuilder<List<Map<String,dynamic>>>(future:institutions,builder:(context,s){if(s.connectionState!=ConnectionState.done)return const Center(child:CircularProgressIndicator(color:_academicGreen));if(s.hasError)return const _AcademicEmpty(title:'Directory unavailable',detail:'Please refresh and try again.');final term=search.text.trim().toLowerCase();final rows=(s.data??[]).where((r)=>term.isEmpty||['name','city','state_region'].any((k)=>(r[k]??'').toString().toLowerCase().contains(term))).toList();if(rows.isEmpty)return const _AcademicEmpty(title:'No verified institutions published',detail:'The directory is connected. Institutions appear here after their official details have been reviewed and published.');return ListView(padding:const EdgeInsets.fromLTRB(18,4,18,20),children:[for(final r in rows)Card(color:_academicPanel,child:ListTile(leading:const CircleAvatar(backgroundColor:Color(0x2220B889),child:Icon(Icons.account_balance,color:_academicGreen)),title:Text(r['name']??'Institution',style:const TextStyle(fontWeight:FontWeight.w800)),subtitle:Text([r['institution_type'],r['city'],r['state_region']].where((x)=>x!=null&&x.toString().isNotEmpty).join(' · '),style:const TextStyle(color:_academicMuted)),trailing:const Icon(Icons.chevron_right),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>_AcademicHierarchyScreen(institutionId:r['id'],parentId:r['id'],level:0,title:r['name'])))))]);})),]));
 }
 class _AcademicHierarchyScreen extends StatelessWidget {
- final String institutionId,parentId,title;final int level;const _AcademicHierarchyScreen({required this.institutionId,required this.parentId,required this.level,required this.title});
- static const tables=['academic_faculties','academic_departments','academic_programmes','academic_programme_levels','academic_courses','academic_course_resources'];
- static const fields=['institution_id','faculty_id','department_id','programme_id','programme_level_id','course_id'];
- static const names=['Faculties / Schools','Departments','Programmes','Levels / Stages','Courses','Learning resources'];
- Future<List<Map<String,dynamic>>> _load() async {var q=_academicDb.from(tables[level]).select('*').eq(fields[level],parentId).eq('published',true);if(level==4)q=q.eq('status','published');if(level==1)q=q.eq('institution_id',institutionId);final r=await q.order('sort_order');return List<Map<String,dynamic>>.from(r);}
- String _title(Map<String,dynamic> r)=>(r['name']??r['label']??r['title']??r['course_code']??'Academic item').toString();
- @override Widget build(BuildContext context)=>Scaffold(appBar:AppBar(title:Text(title,maxLines:1,overflow:TextOverflow.ellipsis)),body:FutureBuilder<List<Map<String,dynamic>>>(future:_load(),builder:(context,s){if(s.connectionState!=ConnectionState.done)return const Center(child:CircularProgressIndicator(color:_academicGreen));if(s.hasError)return const _AcademicEmpty(title:'Academic structure unavailable',detail:'Please try again later.');final rows=s.data??[];if(rows.isEmpty)return _AcademicEmpty(title:'${names[level]} not published',detail:'No verified ${names[level].toLowerCase()} are available under $title yet.');return ListView(padding:const EdgeInsets.all(18),children:[Text(names[level],style:const TextStyle(fontSize:22,fontWeight:FontWeight.w900)),const SizedBox(height:12),for(final r in rows)Card(color:_academicPanel,child:ListTile(leading:Icon(level==5?Icons.menu_book_outlined:Icons.account_tree_outlined,color:_academicGreen),title:Text(_title(r),style:const TextStyle(fontWeight:FontWeight.w800)),subtitle:Text((r['description']??r['course_code']??r['credit_units']?.toString()??'').toString(),style:const TextStyle(color:_academicMuted)),trailing:const Icon(Icons.chevron_right),onTap:()=>level<5?Navigator.push(context,MaterialPageRoute(builder:(_)=>_AcademicHierarchyScreen(institutionId:institutionId,parentId:r['id'],level:level+1,title:_title(r)))):_openCourseResource(context,r)))]);}));
- Future<void> _openCourseResource(BuildContext context,Map<String,dynamic> r) async {try{var url=r['external_url']?.toString();final path=r['storage_path']?.toString();if((url==null||url.isEmpty)&&path!=null&&path.isNotEmpty){final signed=await _academicDb.storage.from('academic-resources').createSignedUrl(path,3600);if(!context.mounted)return;url=signed;}if(url==null||url.isEmpty){ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('This resource is not currently available.')));return;}final uri=Uri.tryParse(url);if(uri==null||!await launchUrl(uri,mode:LaunchMode.externalApplication)){if(context.mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Could not open this resource.')));}}catch(e){if(context.mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('Could not access this resource: $e')));}}
+ final String institutionId,parentId,title;final int level;
+ const _AcademicHierarchyScreen({required this.institutionId,required this.parentId,required this.level,required this.title});
+ static const tables=['academic_faculties','academic_departments','academic_programmes','academic_programme_levels'];
+ static const fields=['institution_id','faculty_id','department_id','programme_id'];
+ static const names=['Faculties / Schools','Departments','Programmes','Levels / Stages'];
+ Future<List<Map<String,dynamic>>> _load() async {
+  final r=await _academicDb.from(tables[level]).select('*').eq(fields[level],parentId).eq('published',true).order('sort_order');
+  if(r.error!=null)throw r.error!;return List<Map<String,dynamic>>.from(r.data);
+ }
+ String _title(Map<String,dynamic> r)=>(r['name']??r['label']??r['title']??'Academic item').toString();
+ @override Widget build(BuildContext context)=>Scaffold(appBar:AppBar(title:Text(title,maxLines:1,overflow:TextOverflow.ellipsis)),body:FutureBuilder<List<Map<String,dynamic>>>(future:_load(),builder:(context,s){
+  if(s.connectionState!=ConnectionState.done)return const Center(child:CircularProgressIndicator(color:_academicGreen));
+  if(s.hasError)return const _AcademicEmpty(title:'Academic structure unavailable',detail:'Please refresh and try again.');
+  final rows=s.data??[];
+  if(rows.isEmpty)return _AcademicEmpty(title:'${names[level]} not published',detail:'No verified ${names[level].toLowerCase()} are available under $title yet.');
+  return ListView(padding:const EdgeInsets.all(18),children:[Text(names[level],style:const TextStyle(fontSize:22,fontWeight:FontWeight.w900)),const SizedBox(height:12),for(final r in rows)Card(color:_academicPanel,child:ListTile(
+   leading:Icon(level==3?Icons.stairs_outlined:Icons.account_tree_outlined,color:_academicGreen),
+   title:Text(_title(r),style:const TextStyle(fontWeight:FontWeight.w800)),
+   subtitle:Text((r['description']??r['qualification']??r['programme_code']??r['level_code']??'').toString(),style:const TextStyle(color:_academicMuted)),
+   trailing:const Icon(Icons.chevron_right),
+   onTap:()=>level<3?Navigator.push(context,MaterialPageRoute(builder:(_)=>_AcademicHierarchyScreen(institutionId:institutionId,parentId:r['id'],level:level+1,title:_title(r)))):Navigator.push(context,MaterialPageRoute(builder:(_)=>_AcademicTermScreen(institutionId:institutionId,programmeLevelId:r['id'],title:_title(r))))
+  ))]);
+ }));
+}
+class _AcademicTermScreen extends StatelessWidget {
+ final String institutionId,programmeLevelId,title;
+ const _AcademicTermScreen({required this.institutionId,required this.programmeLevelId,required this.title});
+ Future<List<Map<String,dynamic>>> _load() async {
+  final r=await _academicDb.from('academic_terms').select('id,name,academic_year,term_index,starts_on,ends_on').eq('institution_id',institutionId).eq('published',true).order('academic_year',ascending:false).order('term_index');
+  if(r.error!=null)throw r.error!;return List<Map<String,dynamic>>.from(r.data);
+ }
+ @override Widget build(BuildContext context)=>Scaffold(appBar:AppBar(title:Text(title)),body:FutureBuilder<List<Map<String,dynamic>>>(future:_load(),builder:(context,s){
+  if(s.connectionState!=ConnectionState.done)return const Center(child:CircularProgressIndicator(color:_academicGreen));
+  if(s.hasError)return const _AcademicEmpty(title:'Semester catalogue unavailable',detail:'Please refresh and try again.');
+  final rows=s.data??[];
+  if(rows.isEmpty)return const _AcademicEmpty(title:'Semesters not published yet',detail:'Your institution’s academic team must publish the academic session and semester structure first.');
+  return ListView(padding:const EdgeInsets.all(18),children:[const Text('Choose academic session / semester',style:TextStyle(fontSize:21,fontWeight:FontWeight.w900)),const SizedBox(height:8),for(final r in rows)Card(color:_academicPanel,child:ListTile(
+   leading:const Icon(Icons.calendar_month_outlined,color:_academicGreen),
+   title:Text(r['name']??'Academic term',style:const TextStyle(fontWeight:FontWeight.w800)),
+   subtitle:Text('${r['academic_year']} · Term ${r['term_index']}',style:const TextStyle(color:_academicMuted)),
+   trailing:const Icon(Icons.chevron_right),
+   onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>_AcademicCourseListScreen(programmeLevelId:programmeLevelId,termId:r['id'],title:'${r['name']} · $title')))
+  ))]);
+ }));
+}
+class _AcademicCourseListScreen extends StatelessWidget {
+ final String programmeLevelId,termId,title;
+ const _AcademicCourseListScreen({required this.programmeLevelId,required this.termId,required this.title});
+ Future<List<Map<String,dynamic>>> _load() async {
+  final r=await _academicDb.from('academic_courses').select('id,course_code,title,description,credit_units').eq('programme_level_id',programmeLevelId).eq('term_id',termId).eq('published',true).eq('status','published').order('course_code');
+  if(r.error!=null)throw r.error!;return List<Map<String,dynamic>>.from(r.data);
+ }
+ @override Widget build(BuildContext context)=>Scaffold(appBar:AppBar(title:Text(title,maxLines:1,overflow:TextOverflow.ellipsis)),body:FutureBuilder<List<Map<String,dynamic>>>(future:_load(),builder:(context,s){
+  if(s.connectionState!=ConnectionState.done)return const Center(child:CircularProgressIndicator(color:_academicGreen));
+  if(s.hasError)return const _AcademicEmpty(title:'Course catalogue unavailable',detail:'Please refresh and try again.');
+  final rows=s.data??[];
+  if(rows.isEmpty)return const _AcademicEmpty(title:'No courses published for this semester',detail:'Courses appear here after the academic administrator publishes the official course list.');
+  return ListView(padding:const EdgeInsets.all(18),children:[Text('${rows.length} published courses',style:const TextStyle(color:_academicMuted)),const SizedBox(height:10),for(final r in rows)Card(color:_academicPanel,child:ListTile(
+   leading:const CircleAvatar(backgroundColor:Color(0x2220B889),child:Icon(Icons.menu_book_outlined,color:_academicGreen)),
+   title:Text('${r['course_code']} · ${r['title']}',style:const TextStyle(fontWeight:FontWeight.w800)),
+   subtitle:Text('${r['credit_units']??'—'} credit units',style:const TextStyle(color:_academicMuted)),
+   trailing:const Icon(Icons.chevron_right),
+   onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>_AcademicCourseResourcesScreen(courseId:r['id'],title:'${r['course_code']}')))
+  ))]);
+ }));
+}
+class _AcademicCourseResourcesScreen extends StatefulWidget {
+ final String courseId,title;
+ const _AcademicCourseResourcesScreen({required this.courseId,required this.title});
+ @override State<_AcademicCourseResourcesScreen> createState()=>_AcademicCourseResourcesScreenState();
+}
+class _AcademicCourseResourcesScreenState extends State<_AcademicCourseResourcesScreen> {
+ late Future<List<Map<String,dynamic>>> resources;
+ Map<String,Map<String,dynamic>> progress={};
+ bool loadingProgress=true;
+ @override void initState(){super.initState();resources=_load();}
+ Future<List<Map<String,dynamic>>> _load() async {
+  final r=await _academicDb.from('academic_course_resources').select('id,title,description,resource_type,external_url,storage_path,file_name').eq('course_id',widget.courseId).eq('published',true).order('sort_order');
+  if(r.error!=null)throw r.error!;
+  final rows=List<Map<String,dynamic>>.from(r.data);
+  final user=_academicDb.auth.currentUser;
+  if(user!=null&&rows.isNotEmpty){
+   final ids=rows.map((x)=>x['id'].toString()).toList();
+   final p=await _academicDb.from('academic_learning_progress').select('resource_id,completed_at,last_opened_at').eq('user_id',user.id).inFilter('resource_id',ids);
+   if(p.error!=null)throw p.error!;
+   progress={for(final x in p.data) x['resource_id'].toString():Map<String,dynamic>.from(x)};
+  }
+  if(mounted)setState(()=>loadingProgress=false);
+  return rows;
+ }
+ Future<void> _setProgress(Map<String,dynamic> resource,bool completed) async {
+  final user=_academicDb.auth.currentUser;
+  if(user==null){ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Sign in to save your learning progress across devices.')));return;}
+  final id=resource['id'].toString(),now=DateTime.now().toUtc().toIso8601String();
+  try{
+   final existing=progress[id];
+   final payload={'user_id':user.id,'resource_id':id,'completed_at':completed?now:null,'last_opened_at':now};
+   if(existing==null){await _academicDb.from('academic_learning_progress').insert(payload);}
+   else{await _academicDb.from('academic_learning_progress').update(payload).eq('user_id',user.id).eq('resource_id',id);}
+   setState(()=>progress[id]=payload);
+  }catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('Could not save progress: $e')));}
+ }
+ Future<void> _open(Map<String,dynamic> row) async {
+  try{
+   var url=row['external_url']?.toString();final path=row['storage_path']?.toString();
+   if((url==null||url.isEmpty)&&path!=null&&path.isNotEmpty){final signed=await _academicDb.storage.from('academic-resources').createSignedUrl(path,3600);url=signed;}
+   if(url==null||url.isEmpty)throw Exception('This resource is not currently available.');
+   final uri=Uri.tryParse(url);if(uri==null||!await launchUrl(uri,mode:LaunchMode.externalApplication))throw Exception('Could not open this resource.');
+   await _setProgress(row,false);
+  }catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('Could not open resource: $e')));}
+ }
+ @override Widget build(BuildContext context)=>Scaffold(appBar:AppBar(title:Text(widget.title)),body:FutureBuilder<List<Map<String,dynamic>>>(future:resources,builder:(context,s){
+  if(s.connectionState!=ConnectionState.done)return const Center(child:CircularProgressIndicator(color:_academicGreen));
+  if(s.hasError)return const _AcademicEmpty(title:'Learning resources unavailable',detail:'Please refresh and try again.');
+  final rows=s.data??[];final done=progress.values.where((x)=>x['completed_at']!=null).length;
+  if(rows.isEmpty)return const _AcademicEmpty(title:'Course materials coming soon',detail:'The course is published, but lecture notes and learning resources have not been added yet.');
+  return ListView(padding:const EdgeInsets.all(18),children:[
+   Container(padding:const EdgeInsets.all(16),decoration:BoxDecoration(color:_academicPanel,borderRadius:BorderRadius.circular(16)),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+    const Text('YOUR COURSE PROGRESS',style:TextStyle(color:_academicGold,fontSize:10,fontWeight:FontWeight.w800,letterSpacing:1)),
+    const SizedBox(height:8),Text('$done of ${rows.length} resources completed',style:const TextStyle(fontWeight:FontWeight.w800)),
+    const SizedBox(height:8),LinearProgressIndicator(value:rows.isEmpty?0:done/rows.length,color:_academicGreen,backgroundColor:Colors.white12)
+   ])),
+   const SizedBox(height:12),
+   for(final r in rows)Card(color:_academicPanel,child:Padding(padding:const EdgeInsets.symmetric(vertical:6),child:Column(children:[
+    ListTile(leading:const Icon(Icons.menu_book_outlined,color:_academicGreen),title:Text(r['title']??'Learning resource',style:const TextStyle(fontWeight:FontWeight.w800)),subtitle:Text(r['description']??r['resource_type']??'',style:const TextStyle(color:_academicMuted)),trailing:IconButton(onPressed:()=>_open(r),icon:const Icon(Icons.open_in_new))),
+    CheckboxListTile(dense:true,controlAffinity:ListTileControlAffinity.leading,value:progress[r['id']]?['completed_at']!=null,onChanged:(v)=>_setProgress(r,v??false),title:const Text('Mark as completed'),subtitle:const Text('Progress syncs to your CreatorVerse account'))
+   ])))
+  ]);
+ }));
 }
 class _GpaCourseEntry {
  final code=TextEditingController(); final units=TextEditingController(text:'3'); String grade='A';
