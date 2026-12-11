@@ -1166,7 +1166,7 @@ class _AcademicCourseResourcesScreenState extends State<_AcademicCourseResources
    ])),
    const SizedBox(height:12),
    for(final r in rows)Card(color:_academicPanel,child:Padding(padding:const EdgeInsets.symmetric(vertical:6),child:Column(children:[
-    ListTile(leading:const Icon(Icons.menu_book_outlined,color:_academicGreen),title:Text(r['title']??'Learning resource',style:const TextStyle(fontWeight:FontWeight.w800)),subtitle:Text(r['description']??r['resource_type']??'',style:const TextStyle(color:_academicMuted)),trailing:IconButton(onPressed:()=>_open(r),icon:const Icon(Icons.open_in_new))),
+    ListTile(leading:Icon(r['resource_type']=='video'?Icons.play_circle_outline:Icons.menu_book_outlined,color:_academicGreen),title:Text(r['title']??'Learning resource',style:const TextStyle(fontWeight:FontWeight.w800)),subtitle:Text(r['description']??r['resource_type']??'',style:const TextStyle(color:_academicMuted)),trailing:IconButton(onPressed:()=>_open(r),icon:const Icon(Icons.open_in_new))),
     CheckboxListTile(dense:true,controlAffinity:ListTileControlAffinity.leading,value:progress[r['id']]?['completed_at']!=null,onChanged:(v)=>_setProgress(r,v??false),title:const Text('Mark as completed'),subtitle:const Text('Progress syncs to your CreatorVerse account'))
    ])))
   ]);
