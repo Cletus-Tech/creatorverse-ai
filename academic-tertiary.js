@@ -5,7 +5,7 @@ var search=document.getElementById('institutionSearch');
 var clear=document.getElementById('clearInstitutionSearch');
 var status=document.getElementById('catalogueStatus');
 var filters=[].slice.call(document.querySelectorAll('.tertiary-filters button'));
-var type='all',db=null,trail=[],request=0;
+var type='all',ownership='all',db=null,trail=[],request=0;\nvar ownershipFilters=document.getElementById('ownershipFilters');\nvar ownershipButtons=[].slice.call(document.querySelectorAll('.tertiary-ownership-filters button'));
 function el(tag,cls,txt){var n=document.createElement(tag);if(cls)n.className=cls;if(txt!==undefined)n.textContent=txt;return n;}
 function node(title,description,detail){root.textContent='';var box=el('div','catalogue-empty');box.appendChild(el('b','','CV'));box.appendChild(el('h3','',title));box.appendChild(el('p','',description));if(detail)box.appendChild(el('small','',detail));root.appendChild(box);}
 function crumbs(){var bar=el('div','academic-crumbs');var home=el('button','academic-crumb','Institutions');home.type='button';home.addEventListener('click',function(){trail=[];renderInstitutions();});bar.appendChild(home);trail.forEach(function(item,i){bar.appendChild(el('span','academic-crumb-sep','/'));var b=el('button','academic-crumb',item.label);b.type='button';b.addEventListener('click',function(){trail=trail.slice(0,i+1);loadLevel();});bar.appendChild(b);});root.appendChild(bar);}
@@ -16,7 +16,7 @@ async function query(table,columns,field,value,extra){var q=db.from(table).selec
 async function renderInstitutions(){
  if(!db){node('Connecting to the verified institution directory','Please wait while CreatorVerse connects to its academic catalogue.');return;}
  var seq=++request;status.textContent='Loading directory…';root.textContent='';
- try{var q=db.from('academic_institutions').select('id,slug,name,institution_type,city,state_region,country_code,logo_url,official_website,official_admissions_url').eq('published',true).eq('verification_status','verified').order('name');if(type!=='all')q=q.eq('institution_type',type);var term=(search.value||'').replace(/[(),.%]/g,' ').trim();if(term)q=q.or('name.ilike.%'+term+'%,city.ilike.%'+term+'%,state_region.ilike.%'+term+'%');var r=await q;if(seq!==request)return;if(r.error)throw r.error;status.textContent='Verified directory · '+r.data.length+' institutions';if(!r.data.length){node('No published institutions yet','The verified directory is connected, but no institution records have been published for this filter.','Institutions appear only after an administrator verifies and publishes their official details.');return;}cards(r.data,'Verified '+(type==='all'?'institution':type),function(row){trail=[{kind:'institution',id:row.id,label:row.name,row:row}];loadLevel();});}
+ try{var q=db.from('academic_institutions').select('id,slug,name,institution_type,ownership_type,city,state_region,country_code,logo_url,official_website,official_admissions_url').eq('published',true).eq('verification_status','verified').order('name');if(type!=='all')q=q.eq('institution_type',type);if(type==='university'&&ownership!=='all')q=q.eq('ownership_type',ownership);var term=(search.value||'').replace(/[(),.%]/g,' ').trim();if(term)q=q.or('name.ilike.%'+term+'%,city.ilike.%'+term+'%,state_region.ilike.%'+term+'%');var r=await q;if(seq!==request)return;if(r.error)throw r.error;status.textContent='Verified directory · '+r.data.length+' institutions';if(!r.data.length){node('No published institutions yet','The verified directory is connected, but no institution records have been published for this filter.','Institutions appear only after an administrator verifies and publishes their official details.');return;}cards(r.data,'Verified '+(type==='all'?'institution':type),function(row){trail=[{kind:'institution',id:row.id,label:row.name,row:row}];loadLevel();});}
  catch(e){if(seq===request)fail(e);}
 }
 async function loadLevel(){
@@ -75,7 +75,8 @@ async function renderResources(rows){
 function ready(){if(window.CV_SB){db=window.CV_SB;renderInstitutions();}}
 search.addEventListener('input',function(){if(!trail.length)renderInstitutions();});
 clear.addEventListener('click',function(){search.value='';search.focus();trail=[];renderInstitutions();});
-filters.forEach(function(b){b.addEventListener('click',function(){type=b.dataset.type;trail=[];filters.forEach(function(x){x.classList.toggle('active',x===b);x.setAttribute('aria-pressed',String(x===b));});renderInstitutions();});});
+filters.forEach(function(b){b.addEventListener('click',function(){type=b.dataset.type;ownership='all';trail=[];filters.forEach(function(x){x.classList.toggle('active',x===b);x.setAttribute('aria-pressed',String(x===b));});if(ownershipFilters)ownershipFilters.hidden=type!=='university';ownershipButtons.forEach(function(x){var active=x.dataset.ownership==='all';x.classList.toggle('active',active);x.setAttribute('aria-pressed',String(active));});renderInstitutions();});});
+ownershipButtons.forEach(function(b){b.addEventListener('click',function(){ownership=b.dataset.ownership;trail=[];ownershipButtons.forEach(function(x){var active=x===b;x.classList.toggle('active',active);x.setAttribute('aria-pressed',String(active));});renderInstitutions();});});
 document.addEventListener('cv-ready',ready);document.addEventListener('cv-sdk-error',function(){fail(new Error('Supabase client unavailable'));});
 if(window.CV_SB)ready();else node('Connecting to the academic directory','Loading verified institutions and their academic structures.');
 })();
