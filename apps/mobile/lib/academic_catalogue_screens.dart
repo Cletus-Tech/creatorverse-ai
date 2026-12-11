@@ -1341,7 +1341,7 @@ class _AssessmentRunnerScreenState extends State<AssessmentRunnerScreen> with Wi
    final raw=await _academicDb.rpc('record_academic_assessment_proctoring_event',params:{'p_attempt_id':attempt!['attempt_id'],'p_event_type':event,'p_details':details});
    final data=Map<String,dynamic>.from(raw);
    if(data['status']=='flagged'&&mounted){timer?.cancel();faceTimer?.cancel();setState(()=>result={'status':'flagged','message':'Your attempt reached the configured monitoring threshold and has been flagged for administrator review.'});unawaited(_releaseCamera());}
-   if(data['status']=='expired'&&mounted){timer?.cancel();faceTimer?.cancel();setState(()=>result={'status':'expired','message':'The assessment time expired.'});}
+   if(data['status']=='expired'&&mounted){timer?.cancel();faceTimer?.cancel();setState(()=>result={'status':'expired','message':'The assessment time expired.'});unawaited(_releaseCamera());}
    if(data['proctoring_status']!=null&&mounted)setState(()=>saveStatus='Monitoring: ${data['proctoring_status']} · ${data['violation_count']??0} flags');
   }catch(e){if(mounted)setState(()=>saveStatus='Monitoring event could not be recorded');}
  }
