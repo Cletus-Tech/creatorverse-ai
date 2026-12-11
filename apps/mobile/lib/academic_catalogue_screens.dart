@@ -679,8 +679,9 @@ class AcademicStudentProfileScreen extends StatefulWidget {
 class _AcademicStudentProfileScreenState extends State<AcademicStudentProfileScreen> {
  final db=_academicDb;
  final matric=TextEditingController(), admission=TextEditingController(), year=TextEditingController(), semester=TextEditingController();
- List<Map<String,dynamic>> institutions=[],faculties=[],departments=[],programmes=[],levels=[];
- String? institutionId,facultyId,departmentId,programmeId,levelId,status='current',mode='full_time';
+ List<Map<String,dynamic>> institutions=[],faculties=[],departments=[],programmes=[],levels=[],terms=[];
+ String? institutionId,facultyId,departmentId,programmeId,levelId,termId,status='current',mode='full_time';
+ String verificationStatus='pending';
  bool loading=true,saving=false;
  String? error,notice;
  @override void initState(){super.initState();_load();}
@@ -688,7 +689,7 @@ class _AcademicStudentProfileScreenState extends State<AcademicStudentProfileScr
  Future<List<Map<String,dynamic>>> _rows(String table,{String? field,String? id}) async {
   var q=db.from(table).select('*').eq('published',true);
   if(field!=null&&id!=null) q=q.eq(field,id);
-  final r=table=='academic_institutions'?await q.order('name'):await q.order('sort_order');
+  final r=table=='academic_institutions'?await q.order('name'):table=='academic_terms'?await q.order('academic_year').order('term_index'):await q.order('sort_order');
   return List<Map<String,dynamic>>.from(r);
  }
  Future<void> _load() async {
@@ -698,10 +699,10 @@ class _AcademicStudentProfileScreenState extends State<AcademicStudentProfileScr
    institutions=await _rows('academic_institutions');
    final p=await db.from('academic_student_profiles').select().eq('user_id',user.id).maybeSingle();
    if(p!=null){
-    institutionId=p['institution_id']?.toString();facultyId=p['faculty_id']?.toString();departmentId=p['department_id']?.toString();programmeId=p['programme_id']?.toString();levelId=p['programme_level_id']?.toString();
+    institutionId=p['institution_id']?.toString();facultyId=p['faculty_id']?.toString();departmentId=p['department_id']?.toString();programmeId=p['programme_id']?.toString();levelId=p['programme_level_id']?.toString();termId=p['academic_term_id']?.toString();verificationStatus=(p['verification_status']??'pending').toString();
     matric.text=p['matric_number']??'';admission.text=p['admission_number']??'';year.text=p['academic_year']??'';semester.text=p['semester']??'';
     status=p['student_status']??'current';mode=p['study_mode']??'full_time';
-    if(institutionId!=null){faculties=await _rows('academic_faculties',field:'institution_id',id:institutionId);}
+    if(institutionId!=null){faculties=await _rows('academic_faculties',field:'institution_id',id:institutionId);terms=await _rows('academic_terms',field:'institution_id',id:institutionId);}
     if(facultyId!=null){departments=await _rows('academic_departments',field:'faculty_id',id:facultyId);}
     if(departmentId!=null){programmes=await _rows('academic_programmes',field:'department_id',id:departmentId);}
     if(programmeId!=null){levels=await _rows('academic_programme_levels',field:'programme_id',id:programmeId);}
@@ -719,25 +720,27 @@ class _AcademicStudentProfileScreenState extends State<AcademicStudentProfileScr
    validator:required?(v)=>v==null?'Choose $label':null:null,
   ));
  }
- Future<void> _chooseInstitution(String? v) async {setState((){institutionId=v;facultyId=null;departmentId=null;programmeId=null;levelId=null;faculties=[];departments=[];programmes=[];levels=[];});if(v!=null){final r=await _rows('academic_faculties',field:'institution_id',id:v);if(mounted)setState(()=>faculties=r);}}
+ Future<void> _chooseInstitution(String? v) async {setState((){institutionId=v;facultyId=null;departmentId=null;programmeId=null;levelId=null;termId=null;faculties=[];departments=[];programmes=[];levels=[];terms=[];year.clear();semester.clear();});if(v!=null){final results=await Future.wait([_rows('academic_faculties',field:'institution_id',id:v),_rows('academic_terms',field:'institution_id',id:v)]);if(mounted)setState((){faculties=results[0];terms=results[1];});}}
  Future<void> _chooseFaculty(String? v) async {setState((){facultyId=v;departmentId=null;programmeId=null;levelId=null;departments=[];programmes=[];levels=[];});if(v!=null){final r=await _rows('academic_departments',field:'faculty_id',id:v);if(mounted)setState(()=>departments=r);}}
  Future<void> _chooseDepartment(String? v) async {setState((){departmentId=v;programmeId=null;levelId=null;programmes=[];levels=[];});if(v!=null){final r=await _rows('academic_programmes',field:'department_id',id:v);if(mounted)setState(()=>programmes=r);}}
  Future<void> _chooseProgramme(String? v) async {setState((){programmeId=v;levelId=null;levels=[];});if(v!=null){final r=await _rows('academic_programme_levels',field:'programme_id',id:v);if(mounted)setState(()=>levels=r);}}
+ Future<void> _chooseTerm(String? v) async {setState((){termId=v;final selected=terms.where((t)=>t['id'].toString()==v).toList();if(selected.isNotEmpty){year.text=(selected.first['academic_year']??'').toString();semester.text=(selected.first['name']??'').toString();}else{year.clear();semester.clear();}});}
  Future<void> _save() async {
   final user=db.auth.currentUser;
   if(user==null){setState(()=>error='Sign in to save your academic profile.');return;}
-  if(institutionId==null){setState(()=>error='Choose your institution before saving.');return;}
+  if(institutionId==null||facultyId==null||departmentId==null||programmeId==null||levelId==null||termId==null){setState(()=>error='Complete your institution, faculty, department, programme, level and academic-term selections before saving.');return;}
   setState((){saving=true;error=null;notice=null;});
   try {
    await db.from('academic_student_profiles').upsert({
     'user_id':user.id,'institution_id':institutionId,'faculty_id':facultyId,'department_id':departmentId,
-    'programme_id':programmeId,'programme_level_id':levelId,'matric_number':matric.text.trim().isEmpty?null:matric.text.trim(),
+    'programme_id':programmeId,'programme_level_id':levelId,'academic_term_id':termId,'matric_number':matric.text.trim().isEmpty?null:matric.text.trim(),
     'admission_number':admission.text.trim().isEmpty?null:admission.text.trim(),
     'academic_year':year.text.trim().isEmpty?null:year.text.trim(),'semester':semester.text.trim().isEmpty?null:semester.text.trim(),
     'student_status':status,'study_mode':mode,
-    'profile_completed':institutionId!=null&&facultyId!=null&&departmentId!=null&&programmeId!=null&&levelId!=null
+    'profile_completed':institutionId!=null&&facultyId!=null&&departmentId!=null&&programmeId!=null&&levelId!=null&&termId!=null
    },onConflict:'user_id');
-   notice='Your academic profile has been saved.';
+   final refreshed=await db.from('academic_student_profiles').select('verification_status').eq('user_id',user.id).single();verificationStatus=(refreshed['verification_status']??'pending').toString();
+   notice='Your academic profile has been saved. Your details are now awaiting administrator verification.';
   }catch(e){error='Could not save profile: $e';}
   if(mounted)setState(()=>saving=false);
  }
@@ -746,10 +749,11 @@ class _AcademicStudentProfileScreenState extends State<AcademicStudentProfileScr
   Map<String,dynamic>? selectedInstitution; for(final item in institutions){if(item['id'].toString()==institutionId){selectedInstitution=item;break;}}
   return Scaffold(appBar:AppBar(title:const Text('University academic profile')),body:ListView(padding:const EdgeInsets.all(18),children:[
    const Text('Set up your academic identity',style:TextStyle(fontSize:24,fontWeight:FontWeight.w900)),
-   const SizedBox(height:6),const Text('Choose the verified institution and academic structure that match your enrolment. Only your account can view or edit these details.',style:TextStyle(color:_academicMuted,height:1.5)),
+   const SizedBox(height:6),const Text('Choose the verified institution and academic structure that match your enrolment. Your profile stays private; an administrator verifies it before official course registration and timetable access.',style:TextStyle(color:_academicMuted,height:1.5)),
    const SizedBox(height:18),
    if(error!=null)Container(padding:const EdgeInsets.all(12),margin:const EdgeInsets.only(bottom:12),decoration:BoxDecoration(color:Colors.red.withValues(alpha:.12),borderRadius:BorderRadius.circular(10)),child:Text(error!,style:const TextStyle(color:Colors.redAccent))),
    if(notice!=null)Container(padding:const EdgeInsets.all(12),margin:const EdgeInsets.only(bottom:12),decoration:BoxDecoration(color:_academicGreen.withValues(alpha:.12),borderRadius:BorderRadius.circular(10)),child:Text(notice!,style:const TextStyle(color:_academicGreen))),
+   Container(padding:const EdgeInsets.all(12),margin:const EdgeInsets.only(bottom:12),decoration:BoxDecoration(color:verificationStatus=='verified'?const Color(0xFFEAF4ED):const Color(0xFFFFF4D2),borderRadius:BorderRadius.circular(10)),child:Text(verificationStatus=='verified'?'VERIFIED · Your university course registration and timetable are unlocked.':'PENDING VERIFICATION · You can prepare your profile, but official course registration and timetable access unlock after an administrator verifies your details.',style:TextStyle(color:verificationStatus=='verified'?_academicGreen:const Color(0xFF765A14),fontSize:11,fontWeight:FontWeight.w800))),
    if(institutions.isEmpty)const _AcademicEmpty(title:'No verified institutions available',detail:'The directory needs published institution records before a profile can be completed.'),
    if(selectedInstitution!=null)Padding(padding:const EdgeInsets.only(bottom:14),child:Row(children:[if((selectedInstitution['logo_url']??'').toString().isNotEmpty)ClipRRect(borderRadius:BorderRadius.circular(10),child:SizedBox(width:54,height:54,child:Image.network(selectedInstitution['logo_url'],fit:BoxFit.contain,errorBuilder:(_,__,___)=>const Icon(Icons.account_balance,color:_academicGreen,size:34))))else const CircleAvatar(backgroundColor:Color(0x2220B889),child:Icon(Icons.account_balance,color:_academicGreen)),const SizedBox(width:12),Expanded(child:Text(selectedInstitution['name']??'Selected institution',style:const TextStyle(fontWeight:FontWeight.w800)))])),
    _select('University / Institution',institutions,institutionId,_chooseInstitution,required:true),
@@ -757,13 +761,15 @@ class _AcademicStudentProfileScreenState extends State<AcademicStudentProfileScr
    _select('Department',departments,departmentId,_chooseDepartment),
    _select('Programme / Course of study',programmes,programmeId,_chooseProgramme),
    _select('Level / Stage',levels,levelId,(v)=>setState(()=>levelId=v)),
+   _select('Academic term / semester',terms,termId,_chooseTerm,required:true),
+   if(institutionId!=null&&terms.isEmpty)const Padding(padding:EdgeInsets.only(bottom:12),child:Text('No academic terms have been published for this institution yet. Please contact your academic administrator.',style:TextStyle(color:Color(0xFF9A6B12),fontSize:11))),
    TextField(controller:matric,decoration:const InputDecoration(labelText:'Matriculation number (if assigned)',border:OutlineInputBorder())),
    const SizedBox(height:13),
    TextField(controller:admission,decoration:const InputDecoration(labelText:'Admission number / application ID',border:OutlineInputBorder())),
    const SizedBox(height:13),
-   TextField(controller:year,decoration:const InputDecoration(labelText:'Academic session (e.g. 2026/2027)',border:OutlineInputBorder())),
+   TextField(controller:year,readOnly:true,decoration:const InputDecoration(labelText:'Academic session',border:OutlineInputBorder())),
    const SizedBox(height:13),
-   TextField(controller:semester,decoration:const InputDecoration(labelText:'Current semester (e.g. First Semester)',border:OutlineInputBorder())),
+   TextField(controller:semester,readOnly:true,decoration:const InputDecoration(labelText:'Current semester',border:OutlineInputBorder())),
    const SizedBox(height:13),
    DropdownButtonFormField<String>(initialValue:status,decoration:const InputDecoration(labelText:'Student status',border:OutlineInputBorder()),items:const [DropdownMenuItem(value:'prospective',child:Text('Prospective student')),DropdownMenuItem(value:'current',child:Text('Currently enrolled')),DropdownMenuItem(value:'deferred',child:Text('Deferred')),DropdownMenuItem(value:'graduated',child:Text('Graduated'))],onChanged:(v)=>setState(()=>status=v)),
    const SizedBox(height:13),
