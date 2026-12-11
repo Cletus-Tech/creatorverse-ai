@@ -10,20 +10,108 @@ final _academicDb = Supabase.instance.client;
 
 class AcademicHubScreen extends StatelessWidget {
  const AcademicHubScreen({super.key});
- @override Widget build(BuildContext context)=>ListView(padding:const EdgeInsets.all(18),children:[
-  const Text('CREATORVERSE · ACADEMIC',style:TextStyle(color:_academicGold,fontSize:10,letterSpacing:1.3,fontWeight:FontWeight.w900)),
-  const SizedBox(height:10),const Text('Choose your academic environment',style:TextStyle(fontSize:27,fontWeight:FontWeight.w900)),
-  const SizedBox(height:7),const Text('University study and university-entry examination preparation.',style:TextStyle(color:_academicMuted,height:1.5)),
-  const SizedBox(height:18),
-  _AcademicEntry(icon:Icons.school_outlined,title:'University Entrance & Examinations',detail:'JAMB/UTME, WAEC, NECO, GCE, Post-UTME and university admission preparation.',onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const UniversityEntranceExamHubScreen()))),
-  _AcademicEntry(icon:Icons.account_balance_outlined,title:'University & Tertiary Education',detail:'Institutions, faculties, departments, programmes and courses.',onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const TertiaryInstitutionHubScreen()))),
-  _AcademicEntry(icon:Icons.badge_outlined,title:'My University Academic Profile',detail:'Set your university, faculty, department, programme, level, matriculation details and current semester.',onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const AcademicStudentProfileScreen()))),
-  const SizedBox(height:12),
-  Align(alignment:Alignment.centerLeft,child:TextButton.icon(onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const student.AcademicOverviewScreen())),icon:const Icon(Icons.dashboard_outlined),label:const Text('My learning dashboard'))),
-  if(_academicDb.auth.currentUser!=null) FutureBuilder<dynamic>(
-   future:_academicDb.from('profiles').select('role').eq('id',_academicDb.auth.currentUser!.id).maybeSingle(),
-   builder:(context,s){final role=(s.data is Map?s.data['role']:'').toString();if(s.connectionState!=ConnectionState.done||!['admin','super_admin'].contains(role))return const SizedBox.shrink();return _AcademicEntry(icon:Icons.admin_panel_settings_outlined,title:'Academic administration',detail:'Manage curriculum, institutions, assessments and learning communities.',onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const AcademicAdminHubScreen())));}),
- ]);
+ @override Widget build(BuildContext context)=>ListView(
+  padding:const EdgeInsets.fromLTRB(16,18,16,30),
+  children:[
+   Container(
+    padding:const EdgeInsets.all(22),
+    decoration:BoxDecoration(
+     borderRadius:BorderRadius.circular(24),
+     gradient:const LinearGradient(begin:Alignment.topLeft,end:Alignment.bottomRight,colors:[Color(0xFF075B3B),Color(0xFF0B8A55)]),
+     boxShadow:[BoxShadow(color:const Color(0xFF075B3B).withValues(alpha:.18),blurRadius:24,offset:const Offset(0,12))],
+    ),
+    child:Stack(children:[
+     Positioned(right:-30,top:-38,child:Container(width:150,height:150,decoration:BoxDecoration(shape:BoxShape.circle,border:Border.all(color:_academicGold.withValues(alpha:.25),width:22)))),
+     Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+      Row(children:[
+       Container(width:42,height:42,decoration:BoxDecoration(color:Colors.white.withValues(alpha:.14),borderRadius:BorderRadius.circular(13)),child:const Icon(Icons.school_rounded,color:_academicGold,size:23)),
+       const SizedBox(width:11),
+       const Expanded(child:Text('CREATORVERSE  /  ACADEMIC',style:TextStyle(color:Color(0xFFFFE28A),fontSize:10,fontWeight:FontWeight.w900,letterSpacing:1.2))),
+      ]),
+      const SizedBox(height:22),
+      const Text('Your learning journey,\nall in one place.',style:TextStyle(color:Colors.white,fontSize:27,height:1.12,fontWeight:FontWeight.w900,letterSpacing:-.6)),
+      const SizedBox(height:9),
+      const Text('Prepare for university, explore your institution and stay on top of your academic life.',style:TextStyle(color:Color(0xFFE0F0E7),height:1.5,fontSize:13)),
+      const SizedBox(height:17),
+      Wrap(spacing:8,runSpacing:8,children:[
+       _AcademicTag(icon:Icons.menu_book_outlined,label:'LEARN'),
+       _AcademicTag(icon:Icons.edit_note_rounded,label:'PRACTISE'),
+       _AcademicTag(icon:Icons.groups_2_outlined,label:'CONNECT'),
+      ]),
+     ]),
+    ]),
+   ),
+   const SizedBox(height:24),
+   const Text('YOUR ACADEMIC SPACES',style:TextStyle(color:_academicGreen,fontSize:10,fontWeight:FontWeight.w900,letterSpacing:1.3)),
+   const SizedBox(height:6),
+   const Text('Choose where to begin',style:TextStyle(fontSize:21,fontWeight:FontWeight.w900,letterSpacing:-.4)),
+   const SizedBox(height:13),
+   _AcademicFeatureCard(
+    icon:Icons.fact_check_rounded,number:'01',title:'University Entrance & Exams',
+    detail:'JAMB, WAEC, NECO, GCE, Post-UTME, mock tests and admission guidance.',
+    tint:const Color(0xFFEAF5ED),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const UniversityEntranceExamHubScreen())),
+   ),
+   const SizedBox(height:11),
+   _AcademicFeatureCard(
+    icon:Icons.account_balance_rounded,number:'02',title:'University & Tertiary',
+    detail:'Find verified institutions, faculties, departments, programmes and courses.',
+    tint:const Color(0xFFFFF6D9),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const TertiaryInstitutionHubScreen())),
+   ),
+   const SizedBox(height:21),
+   const Text('YOUR STUDENT TOOLKIT',style:TextStyle(color:_academicGreen,fontSize:10,fontWeight:FontWeight.w900,letterSpacing:1.3)),
+   const SizedBox(height:11),
+   GridView.count(
+    crossAxisCount:2,shrinkWrap:true,physics:const NeverScrollableScrollPhysics(),
+    mainAxisSpacing:10,crossAxisSpacing:10,childAspectRatio:1.45,
+    children:[
+     _AcademicToolTile(icon:Icons.dashboard_rounded,title:'My dashboard',detail:'Tasks & activity',onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const student.AcademicOverviewScreen()))),
+     _AcademicToolTile(icon:Icons.badge_outlined,title:'Academic profile',detail:'Your institution',onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const AcademicStudentProfileScreen()))),
+     _AcademicToolTile(icon:Icons.menu_book_outlined,title:'Study resources',detail:'Notes & materials',onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const student.AcademicOverviewScreen()))),
+     _AcademicToolTile(icon:Icons.groups_2_outlined,title:'Class groups',detail:'Learn together',onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const student.AcademicOverviewScreen()))),
+    ],
+   ),
+   const SizedBox(height:16),
+   Card(color:_academicPanel,elevation:0,shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(17),side:const BorderSide(color:Color(0xFFE1EAE4))),child:ListTile(
+    contentPadding:const EdgeInsets.symmetric(horizontal:16,vertical:8),
+    leading:CircleAvatar(backgroundColor:_academicGreen.withValues(alpha:.12),child:const Icon(Icons.person_outline_rounded,color:_academicGreen)),
+    title:const Text('My University Academic Profile',style:TextStyle(fontWeight:FontWeight.w800)),
+    subtitle:const Text('Set your institution, programme and current level.',style:TextStyle(color:_academicMuted,fontSize:12)),
+    trailing:const Icon(Icons.chevron_right,color:_academicGreen),
+    onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const AcademicStudentProfileScreen())),
+   )),
+   if(_academicDb.auth.currentUser!=null) FutureBuilder<dynamic>(
+    future:_academicDb.from('profiles').select('role').eq('id',_academicDb.auth.currentUser!.id).maybeSingle(),
+    builder:(context,s){final role=(s.data is Map?s.data['role']:'').toString();if(s.connectionState!=ConnectionState.done||!['admin','super_admin'].contains(role))return const SizedBox.shrink();return Padding(padding:const EdgeInsets.only(top:12),child:_AcademicFeatureCard(icon:Icons.admin_panel_settings_outlined,number:'ADMIN',title:'Academic administration',detail:'Manage verified catalogues, assessments and study communities.',tint:const Color(0xFFEAF5ED),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const AcademicAdminHubScreen()))));}),
+  ],
+ );
+}
+class _AcademicTag extends StatelessWidget {
+ final IconData icon;final String label;
+ const _AcademicTag({required this.icon,required this.label});
+ @override Widget build(BuildContext context)=>Container(padding:const EdgeInsets.symmetric(horizontal:10,vertical:7),decoration:BoxDecoration(color:Colors.white.withValues(alpha:.13),borderRadius:BorderRadius.circular(30),border:Border.all(color:Colors.white.withValues(alpha:.18))),child:Row(mainAxisSize:MainAxisSize.min,children:[Icon(icon,size:13,color:_academicGold),const SizedBox(width:5),Text(label,style:const TextStyle(color:Colors.white,fontSize:9,fontWeight:FontWeight.w800,letterSpacing:.6))]));
+}
+class _AcademicFeatureCard extends StatelessWidget {
+ final IconData icon;final String number,title,detail;final Color tint;final VoidCallback onTap;
+ const _AcademicFeatureCard({required this.icon,required this.number,required this.title,required this.detail,required this.tint,required this.onTap});
+ @override Widget build(BuildContext context)=>Material(color:_academicPanel,borderRadius:BorderRadius.circular(18),child:InkWell(borderRadius:BorderRadius.circular(18),onTap:onTap,child:Container(padding:const EdgeInsets.all(16),decoration:BoxDecoration(borderRadius:BorderRadius.circular(18),border:Border.all(color:const Color(0xFFE0E9E3))),child:Row(children:[
+  Container(width:52,height:58,decoration:BoxDecoration(color:tint,borderRadius:BorderRadius.circular(15)),child:Icon(icon,color:_academicGreen,size:26)),
+  const SizedBox(width:13),
+  Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+   Text(number,style:const TextStyle(color:_academicGold,fontSize:9,fontWeight:FontWeight.w900,letterSpacing:1)),
+   const SizedBox(height:4),Text(title,style:const TextStyle(fontWeight:FontWeight.w900,fontSize:15,color:Color(0xFF17251F))),
+   const SizedBox(height:5),Text(detail,style:const TextStyle(color:Color(0xFF68776F),fontSize:11,height:1.45)),
+   const SizedBox(height:8),const Text('EXPLORE  →',style:TextStyle(color:_academicGreen,fontSize:10,fontWeight:FontWeight.w900,letterSpacing:.5)),
+  ])),
+ ]))));
+}
+class _AcademicToolTile extends StatelessWidget {
+ final IconData icon;final String title,detail;final VoidCallback onTap;
+ const _AcademicToolTile({required this.icon,required this.title,required this.detail,required this.onTap});
+ @override Widget build(BuildContext context)=>Material(color:_academicPanel,borderRadius:BorderRadius.circular(15),child:InkWell(onTap:onTap,borderRadius:BorderRadius.circular(15),child:Container(padding:const EdgeInsets.all(13),decoration:BoxDecoration(borderRadius:BorderRadius.circular(15),border:Border.all(color:const Color(0xFFE1EAE4))),child:Column(crossAxisAlignment:CrossAxisAlignment.start,mainAxisAlignment:MainAxisAlignment.center,children:[
+  Icon(icon,color:_academicGreen,size:21),const SizedBox(height:9),
+  Text(title,style:const TextStyle(fontWeight:FontWeight.w900,fontSize:12,color:Color(0xFF17251F))),
+  const SizedBox(height:3),Text(detail,style:const TextStyle(color:Color(0xFF68776F),fontSize:10)),
+ ]))));
 }
 class AcademicPathwaysScreen extends StatelessWidget {
  const AcademicPathwaysScreen({super.key});
