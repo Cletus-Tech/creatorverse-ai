@@ -74,12 +74,93 @@ class PreVarsityPortalScreen extends StatelessWidget {
    ])Card(color:Colors.white,elevation:0,shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(15),side:const BorderSide(color:Color(0xFFE2EAE4))),child:ListTile(leading:Container(width:42,height:42,decoration:BoxDecoration(color:const Color(0xFFEAF4ED),borderRadius:BorderRadius.circular(12)),child:Icon(e[2] as IconData,color:const Color(0xFF046A38))),title:Text(e[0] as String,style:const TextStyle(color:Color(0xFF1D2B23),fontWeight:FontWeight.w900)),subtitle:Text(e[1] as String,style:const TextStyle(color:Color(0xFF718078),fontSize:11)),trailing:const Icon(Icons.chevron_right,color:Color(0xFF046A38)),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const UniversityEntranceExamHubScreen())))),
    const SizedBox(height:18),const Text('LEARN & CONNECT',style:TextStyle(color:Color(0xFF046A38),fontSize:10,fontWeight:FontWeight.w900,letterSpacing:1.1)),
    const SizedBox(height:9),
+   _AcademicFeatureCard(icon:Icons.newspaper_rounded,number:'ADMISSION & EXAM NEWS',title:'Latest verified updates',detail:'JAMB, WAEC, NECO, scholarship and university admission notices from official sources.',tint:const Color(0xFFE8F3EC),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const AcademicNewsFeedScreen()))),
+   const SizedBox(height:9),
    _AcademicFeatureCard(icon:Icons.play_circle_outline_rounded,number:'CLASSROOM',title:'Video lessons & reading materials',detail:'Browse published lessons, study notes and resources by examination body and subject.',tint:const Color(0xFFE8F3EC),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const student.AcademicLibraryScreen()))),
    const SizedBox(height:9),
    _AcademicFeatureCard(icon:Icons.groups_2_outlined,number:'ASPIRANT COMMUNITY',title:'Ask, discuss & find your people',detail:'Share examination experiences, ask about institutions and connect with aspirants.',tint:const Color(0xFFFFF4D2),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const student.AcademicGroupsScreen()))),
    const SizedBox(height:9),
    _AcademicFeatureCard(icon:Icons.quiz_outlined,number:'PRACTICE CENTRE',title:'JAMB & entrance CBT practice',detail:'Timed practice, question navigation, saved attempts and performance history.',tint:const Color(0xFFE8F3EC),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const AcademicAssessmentsScreen()))),
   ]),
+ );
+}
+
+class AcademicNewsFeedScreen extends StatefulWidget {
+ const AcademicNewsFeedScreen({super.key});
+ @override State<AcademicNewsFeedScreen> createState()=>_AcademicNewsFeedScreenState();
+}
+class _AcademicNewsFeedScreenState extends State<AcademicNewsFeedScreen>{
+ final search=TextEditingController();late Future<List<Map<String,dynamic>>> news;String category='all';
+ @override void initState(){super.initState();news=_load();}
+ @override void dispose(){search.dispose();super.dispose();}
+ Future<List<Map<String,dynamic>>> _load() async {
+  final rows=await _academicDb.from('academic_news')
+   .select('id,title,summary,body,news_type,audience,source_name,source_url,image_url,tags,published_at,is_pinned,academic_institutions(name),academic_exam_boards(name)')
+   .eq('published',true).eq('verification_status','verified')
+   .or('audience.eq.all,audience.eq.prevarsity')
+   .order('is_pinned',ascending:false).order('published_at',ascending:false).limit(40);
+  return List<Map<String,dynamic>>.from(rows);
+ }
+ String _label(String value)=>({'admission':'ADMISSIONS','exam_update':'EXAM UPDATE','institution_news':'UNIVERSITY NEWS','scholarship':'SCHOLARSHIP','deadline':'DEADLINE','general':'ACADEMIC NEWS'}[value]??'ACADEMIC NEWS');
+ String _date(dynamic value){final d=DateTime.tryParse((value??'').toString());if(d==null)return '';final x=d.toLocal();return '${x.day.toString().padLeft(2,'0')}/${x.month.toString().padLeft(2,'0')}/${x.year}';}
+ Future<void> _open(Map<String,dynamic> item) async {
+  await showModalBottomSheet<void>(context:context,isScrollControlled:true,backgroundColor:Colors.transparent,builder:(ctx)=>Container(
+   constraints:BoxConstraints(maxHeight:MediaQuery.of(ctx).size.height*.88),
+   decoration:const BoxDecoration(color:Colors.white,borderRadius:BorderRadius.vertical(top:Radius.circular(22))),
+   child:SafeArea(child:SingleChildScrollView(padding:const EdgeInsets.fromLTRB(20,14,20,24),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+    Center(child:Container(width:42,height:4,decoration:BoxDecoration(color:const Color(0xFFD8E2DB),borderRadius:BorderRadius.circular(9)))),
+    const SizedBox(height:18),Text(_label((item['news_type']??'general').toString()),style:const TextStyle(color:_academicGreen,fontSize:10,fontWeight:FontWeight.w900,letterSpacing:1)),
+    const SizedBox(height:8),Text(item['title']??'Academic update',style:const TextStyle(fontSize:22,fontWeight:FontWeight.w900,color:Color(0xFF17251F))),
+    const SizedBox(height:8),Text(item['summary']??'',style:const TextStyle(fontSize:13,color:Color(0xFF53645A),height:1.5)),
+    if((item['body']??'').toString().trim().isNotEmpty)Padding(padding:const EdgeInsets.only(top:15),child:Text(item['body'].toString(),style:const TextStyle(fontSize:13,color:Color(0xFF26362D),height:1.65))),
+    const SizedBox(height:14),Text('SOURCE: ${(item['source_name']??'Official source').toString()}',style:const TextStyle(color:Color(0xFF718078),fontSize:10,fontWeight:FontWeight.w800)),
+    if((item['source_url']??'').toString().isNotEmpty)Padding(padding:const EdgeInsets.only(top:12),child:FilledButton.icon(
+     onPressed:()async{final uri=Uri.tryParse(item['source_url'].toString());if(uri!=null&&(uri.scheme=='https'||uri.scheme=='http'))await launchUrl(uri,mode:LaunchMode.externalApplication);},
+     icon:const Icon(Icons.open_in_new),label:const Text('Open official source'),style:FilledButton.styleFrom(backgroundColor:_academicGreen,foregroundColor:Colors.white),
+    )),
+   ]))),
+  ));
+ }
+ @override Widget build(BuildContext context)=>Scaffold(
+  backgroundColor:const Color(0xFFF5F8F6),appBar:AppBar(title:const Text('Academic news & updates')),
+  body:FutureBuilder<List<Map<String,dynamic>>>(future:news,builder:(context,s){
+   if(s.connectionState!=ConnectionState.done)return const Center(child:CircularProgressIndicator(color:_academicGreen));
+   if(s.hasError)return const _AcademicEmpty(title:'News feed unavailable',detail:'CreatorVerse could not load verified academic updates. Please refresh and try again.');
+   final all=s.data??[];final term=search.text.trim().toLowerCase();
+   final rows=all.where((r){
+    final kind=(r['news_type']??'general').toString();
+    final tags=(r['tags'] is List?(r['tags'] as List).join(' '):'');
+    final institution=(r['academic_institutions'] is Map?(r['academic_institutions'] as Map)['name']??'':'').toString();
+    final board=(r['academic_exam_boards'] is Map?(r['academic_exam_boards'] as Map)['name']??'':'').toString();
+    final matches=term.isEmpty||['title','summary','body','source_name','state_region'].any((k)=>(r[k]??'').toString().toLowerCase().contains(term))||tags.toLowerCase().contains(term)||institution.toLowerCase().contains(term)||board.toLowerCase().contains(term);
+    return (category=='all'||kind==category)&&matches;
+   }).toList();
+   return RefreshIndicator(color:_academicGreen,onRefresh:()async{setState(()=>news=_load());await news;},child:ListView(padding:const EdgeInsets.fromLTRB(16,14,16,28),children:[
+    Container(padding:const EdgeInsets.all(18),decoration:BoxDecoration(borderRadius:BorderRadius.circular(18),gradient:const LinearGradient(colors:[Color(0xFF046A38),Color(0xFF0B8750)])),child:const Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+     Text('VERIFIED ACADEMIC INTELLIGENCE',style:TextStyle(color:Color(0xFFFFD95A),fontSize:9,fontWeight:FontWeight.w900,letterSpacing:1.1)),
+     SizedBox(height:8),Text('Know what is happening.\nNever miss an important date.',style:TextStyle(color:Colors.white,fontSize:21,fontWeight:FontWeight.w900,height:1.15)),
+     SizedBox(height:6),Text('Admission notices, examination updates, scholarships and official university announcements.',style:TextStyle(color:Color(0xFFE5F2E9),fontSize:11,height:1.5)),
+    ])),
+    const SizedBox(height:14),
+    TextField(controller:search,onChanged:(_)=>setState((){}),decoration:InputDecoration(prefixIcon:const Icon(Icons.search,color:_academicGreen),hintText:'Search admission, JAMB, university…',filled:true,fillColor:Colors.white,border:OutlineInputBorder(borderRadius:BorderRadius.circular(13),borderSide:const BorderSide(color:Color(0xFFE1EAE4))),enabledBorder:OutlineInputBorder(borderRadius:BorderRadius.circular(13),borderSide:const BorderSide(color:Color(0xFFE1EAE4))))),
+    const SizedBox(height:11),
+    Wrap(spacing:7,runSpacing:7,children:[
+     ['all','All'],['admission','Admissions'],['exam_update','Exams'],['institution_news','Universities'],['scholarship','Scholarships'],['deadline','Deadlines']
+    ].map((f)=>ChoiceChip(label:Text(f[1]),selected:category==f[0],selectedColor:const Color(0xFFFFE9A5),backgroundColor:Colors.white,labelStyle:TextStyle(color:category==f[0]?const Color(0xFF16452D):const Color(0xFF5C6B62),fontWeight:FontWeight.w800,fontSize:10),side:const BorderSide(color:Color(0xFFE1EAE4)),onSelected:(_)=>setState(()=>category=f[0]))).toList()),
+    const SizedBox(height:15),
+    Row(mainAxisAlignment:MainAxisAlignment.spaceBetween,children:[const Text('LATEST UPDATES',style:TextStyle(color:_academicGreen,fontSize:10,fontWeight:FontWeight.w900,letterSpacing:1.1)),Text('${rows.length} updates',style:const TextStyle(color:_academicMuted,fontSize:10))]),
+    const SizedBox(height:9),
+    if(rows.isEmpty)_AcademicEmpty(title:all.isEmpty?'No verified updates published yet':'No matching updates',detail:all.isEmpty?'The academic news service is connected. Updates will appear here after an administrator verifies and publishes an official notice.':'Try another search or category.'),
+    for(final item in rows)Container(margin:const EdgeInsets.only(bottom:10),decoration:BoxDecoration(color:Colors.white,borderRadius:BorderRadius.circular(16),border:Border.all(color:const Color(0xFFE1EAE4))),child:InkWell(borderRadius:BorderRadius.circular(16),onTap:()=>_open(item),child:Padding(padding:const EdgeInsets.all(13),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+     if((item['image_url']??'').toString().isNotEmpty)ClipRRect(borderRadius:BorderRadius.circular(11),child:Image.network(item['image_url'],height:142,width:double.infinity,fit:BoxFit.cover,errorBuilder:(_,__,___)=>const SizedBox.shrink())),
+     if((item['image_url']??'').toString().isNotEmpty)const SizedBox(height:10),
+     Row(children:[Container(padding:const EdgeInsets.symmetric(horizontal:8,vertical:5),decoration:BoxDecoration(color:const Color(0xFFEAF4ED),borderRadius:BorderRadius.circular(20)),child:Text(_label((item['news_type']??'general').toString()),style:const TextStyle(color:_academicGreen,fontSize:8,fontWeight:FontWeight.w900))),if(item['is_pinned']==true)...[const SizedBox(width:7),const Icon(Icons.push_pin,color:Color(0xFFCB9A13),size:13)],const Spacer(),Text(_date(item['published_at']),style:const TextStyle(color:_academicMuted,fontSize:9))]),
+     const SizedBox(height:8),Text(item['title']??'Academic update',style:const TextStyle(color:Color(0xFF17251F),fontSize:15,fontWeight:FontWeight.w900)),
+     const SizedBox(height:5),Text(item['summary']??'',maxLines:3,overflow:TextOverflow.ellipsis,style:const TextStyle(color:Color(0xFF68776F),fontSize:11,height:1.5)),
+     const SizedBox(height:8),Row(children:[Expanded(child:Text((item['source_name']??'Official source').toString(),maxLines:1,overflow:TextOverflow.ellipsis,style:const TextStyle(color:Color(0xFF718078),fontSize:9,fontWeight:FontWeight.w700))),const Text('READ UPDATE  →',style:TextStyle(color:_academicGreen,fontSize:9,fontWeight:FontWeight.w900))]),
+    ])))),
+   ]));
+  }),
  );
 }
 
