@@ -57,12 +57,17 @@ class _AcademicOverviewScreenState extends State<AcademicOverviewScreen> {
     final recordRows = await _studentDb.from('academic_semester_records').select('id').eq('user_id', user.id);
     final groupRows = await _studentDb.from('academic_class_group_members')
       .select('id').eq('user_id', user.id).eq('membership_status', 'active');
+    final lectureRows = await _studentDb.from('academic_timetable_events')
+      .select('id,title,event_type,starts_at,ends_at,venue,room,academic_courses(course_code,title)')
+      .eq('published', true).gte('ends_at', DateTime.now().toUtc().toIso8601String())
+      .order('starts_at').limit(5);
     return {
       'tasks': List<Map<String, dynamic>>.from(taskRows)
         .where((row) => row['completed_at'] == null).take(6).toList(),
       'attempts': List<Map<String, dynamic>>.from(attemptRows),
       'records': recordRows.length,
       'groups': groupRows.length,
+      'lectures': List<Map<String,dynamic>>.from(lectureRows),
     };
   }
   @override
@@ -75,6 +80,7 @@ class _AcademicOverviewScreenState extends State<AcademicOverviewScreen> {
       final result=snapshot.data!;
       final tasks=result['tasks'] as List<Map<String,dynamic>>;
       final attempts=result['attempts'] as List<Map<String,dynamic>>;
+      final lectures=result['lectures'] as List<Map<String,dynamic>>;
       Widget stat(String value,String label,IconData icon)=>Container(
         padding:const EdgeInsets.all(14),
         decoration:BoxDecoration(color:Colors.white,borderRadius:BorderRadius.circular(16),border:Border.all(color:const Color(0xFFE1EAE4))),
@@ -128,6 +134,18 @@ class _AcademicOverviewScreenState extends State<AcademicOverviewScreen> {
                 ])),
               ]),
             )).toList()),
+          ),
+          section('Upcoming lectures & events','Your published university schedule',
+            lectures.isEmpty?const Text('No upcoming lectures have been published for your verified academic profile yet.',style:TextStyle(color:Color(0xFF68776F),fontSize:12)):
+            Column(children:lectures.map((event){
+              final date=DateTime.tryParse((event['starts_at']??'').toString())?.toLocal();
+              final course=event['academic_courses'] is Map?((event['academic_courses'] as Map)['course_code']?.toString()??''):'';
+              return ListTile(contentPadding:EdgeInsets.zero,leading:const CircleAvatar(backgroundColor:Color(0xFFEAF5ED),child:Icon(Icons.event_available_outlined,color:Color(0xFF087443))),
+                title:Text(event['title']??'Academic event',style:const TextStyle(fontSize:12,fontWeight:FontWeight.w800,color:Color(0xFF17251F))),
+                subtitle:Text('${(event['event_type']??'lecture').toString()} · ${date==null?'Time pending':date.toString().substring(0,16)} · ${event['venue']??event['room']??'Venue pending'}',style:const TextStyle(fontSize:10,color:Color(0xFF68776F))),
+                trailing:course.isEmpty?null:Text(course,style:const TextStyle(fontSize:9,color:Color(0xFF087443),fontWeight:FontWeight.w800)),
+              );
+            }).toList()),
           ),
           section('Recent assessments','Your latest practice and examination activity',
             attempts.isEmpty?const Text('Your assessment results will appear here after an attempt.',style:TextStyle(color:Color(0xFF68776F),fontSize:12)):
