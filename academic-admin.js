@@ -61,7 +61,10 @@ function mount(root,db,user,role){
     if(spec.table==='academic_class_groups'&&!editingId)payload.creator_id=user.id;
     if(spec.table==='academic_class_group_posts'&&!editingId)payload.author_id=user.id;
     if(spec.table==='academic_class_group_members'){if(payload.membership_status==='active'&&!editingId)payload.joined_at=new Date().toISOString();if(payload.membership_status!=='active')payload.joined_at=null;}
-    if(spec.table==='academic_aspirant_groups'){payload.tags=String(payload.tags||'').split(',').map(x=>x.trim()).filter(Boolean);payload.updated_by=user.id;}\n    if(spec.table==='academic_aspirant_group_invites'){payload.updated_by=user.id;}\n    if(spec.table==='academic_aspirant_group_requests'&&['approved','declined','cancelled'].includes(payload.status)){payload.reviewed_by=user.id;payload.reviewed_at=new Date().toISOString();}\n    if(spec.table==='academic_student_profiles'){
+    if(spec.table==='academic_aspirant_groups'){payload.tags=String(payload.tags||'').split(',').map(x=>x.trim()).filter(Boolean);payload.updated_by=user.id;}
+    if(spec.table==='academic_aspirant_group_invites'){payload.updated_by=user.id;}
+    if(spec.table==='academic_aspirant_group_requests'&&['approved','declined','cancelled'].includes(payload.status)){payload.reviewed_by=user.id;payload.reviewed_at=new Date().toISOString();}
+    if(spec.table==='academic_student_profiles'){
       if(payload.verification_status==='verified'){payload.verified_by=user.id;payload.verified_at=new Date().toISOString();}
       else{payload.verified_by=null;payload.verified_at=null;}
       payload.updated_at=new Date().toISOString();
