@@ -1,10 +1,10 @@
 (function(){
 'use strict';
-var host=document.getElementById('assessmentState'),db=null,user=null,assessmentId=new URLSearchParams(location.search).get('id'),attempt=null,assessment=null,questions=[],timer=null,submitted=false,started=false,away=false,saveTimers={},saveStatus=null;
+var host=document.getElementById('assessmentState'),db=null,user=null,timerNode=null,assessmentId=new URLSearchParams(location.search).get('id'),attempt=null,assessment=null,questions=[],timer=null,submitted=false,started=false,away=false,saveTimers={},saveStatus=null;
 function el(t,c,x){var n=document.createElement(t);if(c)n.className=c;if(x!==undefined)n.textContent=x;return n;}
 function showError(t){host.textContent='';host.appendChild(el('div','assess-error',t));}
 function answerFor(q){var id=q.id;if(q.question_type==='multiple_choice')return Array.from(host.querySelectorAll('input[data-q="'+id+'"]:checked')).map(x=>x.value);if(q.question_type==='short_text'){var v=host.querySelector('input[data-q="'+id+'"]');return v&&v.value.trim()?v.value.trim():null;}var v=host.querySelector('input[data-q="'+id+'"]:checked');return v?v.value:null;}
-function answerValues(){var out={};questions.forEach(function(q){var a=answerFor(q);if(a!==null&&(Array.isArray(a)?a.length>0:true))out[q.id]=a;});return out;}
+function answerValues(){var out={};questions.forEach(function(q){out[q.id]=answerFor(q);});return out;}
 function queueSave(q){if(!attempt||submitted)return;clearTimeout(saveTimers[q.id]);if(saveStatus)saveStatus.textContent='Saving answer…';saveTimers[q.id]=setTimeout(async function(){try{var r=await db.rpc('save_academic_assessment_answer',{p_attempt_id:attempt.attempt_id,p_question_id:q.id,p_answer:answerFor(q)});if(r.error)throw r.error;if(saveStatus)saveStatus.textContent=r.data&&r.data.status==='saved'?'All answers saved securely':'Time expired';}catch(e){if(saveStatus)saveStatus.textContent='Answer not synced · check your connection';}},450);}
 function recordEvent(type,details){if(!attempt||submitted||!assessment||assessment.proctoring_mode==='none')return;db.rpc('record_academic_assessment_proctoring_event',{p_attempt_id:attempt.attempt_id,p_event_type:type,p_details:details||{}}).then(function(r){if(r.error)throw r.error;if(r.data&&r.data.status==='flagged'){submitted=true;clearInterval(timer);showResult({status:'flagged',message:'This attempt has been flagged for administrator review.'});}}).catch(function(e){console.warn('Proctoring event could not be recorded',e);});}
 function focusChange(isAway,source){if(away===isAway)return;away=isAway;recordEvent(isAway?'focus_lost':'focus_returned',{source:source||'browser'});}
@@ -13,6 +13,7 @@ window.addEventListener('blur',function(){focusChange(true,'window_blur');});
 window.addEventListener('focus',function(){focusChange(false,'window_focus');});
 window.addEventListener('beforeunload',function(e){if(attempt&&!submitted){focusChange(true,'page_exit');e.preventDefault();e.returnValue='';}});
 function showResult(v){host.textContent='';var box=el('div','assess-result');var flagged=v.status==='flagged';box.appendChild(el('span','',flagged?'FLAGGED FOR REVIEW':v.status==='expired'?'TIME EXPIRED':'ASSESSMENT SUBMITTED'));box.appendChild(el('strong','',flagged?'Review pending':(v.percentage??0)+'%'));if(!flagged)box.appendChild(el('p','',(v.score??0)+' / '+(v.max_score??0)+' points'));box.appendChild(el('p','',v.message||(flagged?'Your attempt has been sent to the academic administrator for review.':'Your result has been saved to your account.')));host.appendChild(box);}
+function tickTimer(){if(!timerNode||!attempt||submitted)return;var remain=Math.max(0,Math.floor((new Date(attempt.expires_at).getTime()-Date.now())/1000)),m=Math.floor(remain/60),sec=remain%60;timerNode.textContent='Time remaining: '+String(m).padStart(2,'0')+':'+String(sec).padStart(2,'0');if(remain<=0){clearInterval(timer);submit(true);}}
 function renderQuestions(){
  host.textContent='';host.appendChild(el('h1','',assessment.title||'Assessment'));host.appendChild(el('p','',assessment.description||'Read each question carefully and submit before time expires.'));
  if(assessment.proctoring_mode!=='none')host.appendChild(el('div','assess-monitor-note',assessment.proctoring_mode==='focus_only'?'Focus monitoring is active. Leaving this exam tab may be recorded.':'This exam requires the CreatorVerse mobile app for camera-based face-presence monitoring.'));
@@ -33,8 +34,7 @@ function renderQuestions(){
   list.appendChild(card);
  });host.appendChild(list);
  var btn=el('button','assess-submit','Submit answers');btn.type='button';btn.addEventListener('click',function(){submit(false)});host.appendChild(btn);
- function tick(){var remain=Math.max(0,Math.floor((new Date(attempt.expires_at).getTime()-Date.now())/1000)),m=Math.floor(remain/60),sec=remain%60;clock.textContent='Time remaining: '+String(m).padStart(2,'0')+':'+String(sec).padStart(2,'0');if(remain<=0){clearInterval(timer);submit(true);}}
- tick();timer=setInterval(tick,1000);
+ timerNode=clock;tickTimer();timer=setInterval(tickTimer,1000);
 }
 async function submit(automatic){
  if(submitted)return;
@@ -42,7 +42,7 @@ async function submit(automatic){
  submitted=true;clearInterval(timer);Object.keys(saveTimers).forEach(function(k){clearTimeout(saveTimers[k])});
  var answers=answerValues();host.querySelectorAll('input,button').forEach(function(x){x.disabled=true});
  try{var r=await db.rpc('submit_academic_assessment',{p_attempt_id:attempt.attempt_id,p_answers:answers});if(r.error)throw r.error;showResult(r.data||{});}
- catch(e){submitted=false;host.querySelectorAll('input,button').forEach(function(x){x.disabled=false});if(saveStatus)saveStatus.textContent='Submission failed · check your connection and retry';else showError(e.message||'Could not submit your assessment.');}
+ catch(e){submitted=false;host.querySelectorAll('input,button').forEach(function(x){x.disabled=false});if(saveStatus)saveStatus.textContent='Submission failed · check your connection and retry';else showError(e.message||'Could not submit your assessment.');timer=setInterval(tickTimer,1000);}
 }
 async function start(){
  if(started)return;started=true;
