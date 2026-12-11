@@ -1,5 +1,8 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:camera/camera.dart';
+import 'package:google_mlkit_face_detection/google_mlkit_face_detection.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'academic_student_screens.dart' as student;
@@ -1224,28 +1227,247 @@ class _AcademicAssessmentsScreenState extends State<AcademicAssessmentsScreen>{
   ]);
  }));
 }
-class AssessmentRunnerScreen extends StatefulWidget {final String assessmentId;const AssessmentRunnerScreen({super.key,required this.assessmentId});@override State<AssessmentRunnerScreen> createState()=>_AssessmentRunnerScreenState();}
-class _AssessmentRunnerScreenState extends State<AssessmentRunnerScreen>{
- bool loading=true,submitting=false;String? error;Map<String,dynamic>? attempt,assessment,result;List<Map<String,dynamic>> questions=[];final Map<String,dynamic> answers={};final Map<String,TextEditingController> textControllers={};Timer? timer;int secondsLeft=0;
- @override void initState(){super.initState();_start();}
- @override void dispose(){timer?.cancel();for(final c in textControllers.values){c.dispose();}super.dispose();}
- Future<void> _start() async {try{if(_academicDb.auth.currentUser==null)throw Exception('Sign in to take this assessment.');final a=await _academicDb.rpc('start_academic_assessment',params:{'p_assessment_id':widget.assessmentId});attempt=Map<String,dynamic>.from(a);final meta=await _academicDb.from('academic_assessments').select('title,description').eq('id',widget.assessmentId).single();assessment=Map<String,dynamic>.from(meta);final q=await _academicDb.from('academic_assessment_questions').select('id,prompt,question_type,options,points,sort_order').eq('assessment_id',widget.assessmentId).eq('published',true).order('sort_order');questions=List<Map<String,dynamic>>.from(q);final end=DateTime.parse(attempt!['expires_at']).toLocal();secondsLeft=end.difference(DateTime.now()).inSeconds.clamp(0,1<<30).toInt();timer=Timer.periodic(const Duration(seconds:1),(_){if(!mounted)return;setState(()=>secondsLeft=(secondsLeft-1).clamp(0,1<<30).toInt());if(secondsLeft<=0){timer?.cancel();_submit();}});if(mounted)setState(()=>loading=false);}catch(e){if(mounted)setState((){error=e.toString().replaceFirst('Exception: ','');loading=false;});}}
- String get _clock=>'${(secondsLeft~/60).toString().padLeft(2,'0')}:${(secondsLeft%60).toString().padLeft(2,'0')}';
- Future<void> _submit() async {if(submitting||result!=null)return;timer?.cancel();setState(()=>submitting=true);try{for(final q in questions){final id=q['id'].toString();if(q['question_type']=='short_text'){final v=textControllers[id]?.text.trim()??'';if(v.isNotEmpty)answers[id]=v;}}final r=await _academicDb.rpc('submit_academic_assessment',params:{'p_attempt_id':attempt!['attempt_id'],'p_answers':answers});result=Map<String,dynamic>.from(r);if(mounted)setState(()=>submitting=false);}catch(e){if(mounted){setState(()=>submitting=false);ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('Could not submit assessment: $e')));}}}
- Widget _question(Map<String,dynamic> q,int index){
+class AssessmentRunnerScreen extends StatefulWidget {
+ final String assessmentId;
+ const AssessmentRunnerScreen({super.key,required this.assessmentId});
+ @override State<AssessmentRunnerScreen> createState()=>_AssessmentRunnerScreenState();
+}
+class _AssessmentRunnerScreenState extends State<AssessmentRunnerScreen> with WidgetsBindingObserver {
+ bool loading=true,submitting=false,fullscreenActive=false,_takingPicture=false,_isInBackground=false;
+ String? error,saveStatus;String faceStatus='Waiting for first face check';
+ Map<String,dynamic>? attempt,assessment,result;
+ List<Map<String,dynamic>> questions=[];
+ final Map<String,dynamic> answers={};
+ final Map<String,TextEditingController> textControllers={};
+ final Map<String,Timer> saveTimers={};
+ final Set<String> markedForReview={};
+ Timer? timer,faceTimer;
+ CameraController? cameraController;
+ FaceDetector? faceDetector;
+ int secondsLeft=0,currentQuestion=0,missingFaceChecks=0;
+ int? lastFaceCount;DateTime? lastLookAwayEvent;
+
+ @override void initState(){super.initState();WidgetsBinding.instance.addObserver(this);_start();}
+ @override void dispose(){
+  WidgetsBinding.instance.removeObserver(this);timer?.cancel();faceTimer?.cancel();
+  for(final t in saveTimers.values){t.cancel();}
+  for(final c in textControllers.values){c.dispose();}
+  final cam=cameraController;if(cam!=null)unawaited(cam.dispose());
+  final detector=faceDetector;if(detector!=null)unawaited(detector.close());
+  if(fullscreenActive)unawaited(SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge));
+  super.dispose();
+ }
+ @override void didChangeAppLifecycleState(AppLifecycleState state){
+  if(attempt==null||result!=null||assessment==null||(assessment!['proctoring_mode']??'none')=='none')return;
+  if(state==AppLifecycleState.inactive||state==AppLifecycleState.paused||state==AppLifecycleState.detached){
+   if(!_isInBackground){_isInBackground=true;unawaited(_record('focus_lost',{'lifecycle_state':state.name}));}
+  }else if(state==AppLifecycleState.resumed&&_isInBackground){_isInBackground=false;unawaited(_record('focus_returned',{'lifecycle_state':state.name}));}
+ }
+ Future<bool> _consent() async {
+  final mode=(assessment?['proctoring_mode']??'none').toString();
+  if(mode=='none')return true;
+  final cameraRequired=assessment?['require_camera']==true;
+  final fullscreen=assessment?['require_fullscreen']==true;
+  final message=[
+   if(cameraRequired)'This exam uses the front camera and on-device face-presence checks. Face images are processed locally and deleted after each check; images are not uploaded.',
+   'The app records monitoring events such as a missing face, multiple faces or leaving the exam screen. These event records may be reviewed by an administrator.',
+   if(fullscreen)'The exam uses immersive full-screen mode. This is not device-owner kiosk lockdown; leaving the app can still be possible and may be recorded.',
+   'This feature checks face presence only. It does not identify you or perform biometric identity matching.'
+  ].join('\n\n');
+  return await showDialog<bool>(context:context,barrierDismissible:false,builder:(ctx)=>AlertDialog(
+   title:const Text('Examination monitoring & consent'),
+   content:SingleChildScrollView(child:Text(message,style:const TextStyle(height:1.45,fontSize:13))),
+   actions:[
+    TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Decline')),
+    FilledButton(onPressed:()=>Navigator.pop(ctx,true),style:FilledButton.styleFrom(backgroundColor:_academicGreen),child:const Text('I agree & continue')),
+   ],
+  ))??false;
+ }
+ Future<void> _initCamera() async {
+  final cameras=await availableCameras();
+  if(cameras.isEmpty)throw StateError('No camera is available on this device.');
+  final front=cameras.where((c)=>c.lensDirection==CameraLensDirection.front).toList();
+  cameraController=CameraController(front.isNotEmpty?front.first:cameras.first,ResolutionPreset.medium,enableAudio:false);
+  try{
+   await cameraController!.initialize();
+   faceDetector=FaceDetector(options:FaceDetectorOptions(performanceMode:FaceDetectorMode.fast,enableContours:false,enableLandmarks:false,enableClassification:false,minFaceSize:.12));
+  }catch(e){final cam=cameraController;cameraController=null;if(cam!=null)await cam.dispose();rethrow;}
+ }
+ Future<void> _start() async {
+  try{
+   if(_academicDb.auth.currentUser==null)throw StateError('Sign in to take this assessment.');
+   final meta=await _academicDb.from('academic_assessments')
+    .select('title,description,audience,proctoring_mode,require_camera,require_fullscreen,max_focus_losses,max_proctoring_violations,auto_submit_on_violation')
+    .eq('id',widget.assessmentId).single();
+   assessment=Map<String,dynamic>.from(meta);
+   if(assessment!['audience']=='university'){
+    final user=_academicDb.auth.currentUser!;
+    final profile=await _academicDb.from('academic_student_profiles').select('verification_status,profile_completed,student_status').eq('user_id',user.id).maybeSingle();
+    if(profile==null||profile['verification_status']!='verified'||profile['profile_completed']!=true||profile['student_status']!='current')throw StateError('A verified current university student profile is required for this examination.');
+   }
+   if(!await _consent())throw StateError('You must agree to the examination monitoring requirements before starting.');
+   if(assessment!['require_camera']==true)await _initCamera();
+   if(assessment!['require_fullscreen']==true){await SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);fullscreenActive=true;}
+   final started=await _academicDb.rpc('start_academic_assessment',params:{'p_assessment_id':widget.assessmentId});
+   attempt=Map<String,dynamic>.from(started);
+   final q=await _academicDb.rpc('get_academic_assessment_questions',params:{'p_attempt_id':attempt!['attempt_id']});
+   questions=List<Map<String,dynamic>>.from(q as List);
+   if(questions.isEmpty)throw StateError('No reviewed questions are available for this attempt.');
+   final saved=attempt!['answers'];if(saved is Map){answers.addAll(Map<String,dynamic>.from(saved));}
+   for(final question in questions){if(question['question_type']=='short_text'){final id=question['id'].toString();textControllers[id]=TextEditingController(text:answers[id]?.toString()??'');}}
+   final end=DateTime.parse(attempt!['expires_at']).toLocal();
+   secondsLeft=end.difference(DateTime.now()).inSeconds.clamp(0,1<<30).toInt();
+   if(cameraController!=null){await _record('camera_started',{'camera':'front','face_detection':'on_device'});faceTimer=Timer.periodic(const Duration(seconds:12),(_)=>_checkFace());}
+   if(assessment!['require_fullscreen']==true)await _record('fullscreen_restored',{'mode':'immersive_sticky'});
+   timer=Timer.periodic(const Duration(seconds:1),(_){if(!mounted||result!=null)return;setState(()=>secondsLeft=(secondsLeft-1).clamp(0,1<<30).toInt());if(secondsLeft<=0){timer?.cancel();_submit(automatic:true);}});
+   if(mounted)setState(()=>loading=false);
+  }catch(e){
+   final cam=cameraController;cameraController=null;if(cam!=null)unawaited(cam.dispose());
+   if(fullscreenActive){fullscreenActive=false;unawaited(SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge));}
+   if(mounted)setState(()=>{error=e.toString().replaceFirst('Bad state: ','').replaceFirst('Exception: ',''),loading=false});
+  }
+ }
+ Future<void> _record(String event,Map<String,dynamic> details) async {
+  if(attempt==null||result!=null)return;
+  try{
+   final raw=await _academicDb.rpc('record_academic_assessment_proctoring_event',params:{'p_attempt_id':attempt!['attempt_id'],'p_event_type':event,'p_details':details});
+   final data=Map<String,dynamic>.from(raw);
+   if(data['status']=='flagged'&&mounted){timer?.cancel();faceTimer?.cancel();setState(()=>result={'status':'flagged','message':'Your attempt reached the configured monitoring threshold and has been flagged for administrator review.'});}
+   if(data['status']=='expired'&&mounted){timer?.cancel();faceTimer?.cancel();setState(()=>result={'status':'expired','message':'The assessment time expired.'});}
+   if(data['proctoring_status']!=null&&mounted)setState(()=>saveStatus='Monitoring: ${data['proctoring_status']} · ${data['violation_count']??0} flags');
+  }catch(e){if(mounted)setState(()=>saveStatus='Monitoring event could not be recorded');}
+ }
+ Future<void> _checkFace() async {
+  final cam=cameraController,detector=faceDetector;
+  if(cam==null||detector==null||!cam.value.isInitialized||_takingPicture||result!=null)return;
+  _takingPicture=true;XFile? shot;
+  try{
+   shot=await cam.takePicture();
+   final faces=await detector.processImage(InputImage.fromFilePath(shot.path));
+   if(faces.isEmpty){
+    missingFaceChecks++;
+    if(lastFaceCount!=0||missingFaceChecks%3==1)await _record('face_missing',{'face_count':0,'check':missingFaceChecks});
+    faceStatus='No face detected';
+   }else if(faces.length>1){
+    missingFaceChecks=0;
+    if(lastFaceCount!=faces.length||missingFaceChecks%3==0)await _record('multiple_faces',{'face_count':faces.length});
+    faceStatus='${faces.length} faces detected';
+   }else{
+    missingFaceChecks=0;
+    if(lastFaceCount!=1)await _record('face_present',{'face_count':1});
+    final yaw=faces.first.headEulerAngleY;
+    if(yaw!=null&&yaw.abs()>35&&(lastLookAwayEvent==null||DateTime.now().difference(lastLookAwayEvent!)>const Duration(seconds:30))){lastLookAwayEvent=DateTime.now();await _record('face_looking_away',{'head_yaw_degrees':yaw});}
+    faceStatus='One face detected';
+   }
+   lastFaceCount=faces.length;
+  }catch(e){faceStatus='Camera check unavailable';await _record('camera_error',{'message':e.toString()});}
+  finally{if(shot!=null){try{await shot.delete();}catch(_){}}_takingPicture=false;if(mounted)setState((){});}
+ }
+ void _queueSave(String id,dynamic answer){
+  saveTimers[id]?.cancel();saveStatus='Saving answer…';
+  saveTimers[id]=Timer(const Duration(milliseconds:450),()=>_persistAnswer(id,answer));
+  if(mounted)setState((){});
+ }
+ Future<void> _persistAnswer(String id,dynamic answer) async {
+  if(attempt==null||result!=null)return;
+  try{
+   final r=await _academicDb.rpc('save_academic_assessment_answer',params:{'p_attempt_id':attempt!['attempt_id'],'p_question_id':id,'p_answer':answer});
+   final data=Map<String,dynamic>.from(r);
+   if(mounted)setState(()=>saveStatus=data['status']=='saved'?'All answers saved securely':data['status']=='expired'?'Time expired':'Answer save pending');
+  }catch(e){if(mounted)setState(()=>saveStatus='Answer not synced · check your connection');}
+ }
+ String get _clock=>' ${(secondsLeft~/60).toString().padLeft(2,'0')}:${(secondsLeft%60).toString().padLeft(2,'0')}';
+ bool _answered(Map<String,dynamic> q){
+  final id=q['id'].toString();
+  if(q['question_type']=='short_text')return (textControllers[id]?.text??answers[id]?.toString()??'').trim().isNotEmpty;
+  if(q['question_type']=='multiple_choice')return (answers[id] as List? ?? []).isNotEmpty;
+  return answers[id]!=null;
+ }
+ Future<void> _submit({bool automatic=false}) async {
+  if(submitting||result!=null||attempt==null)return;
+  if(!automatic){
+   final unanswered=questions.where((q)=>!_answered(q)).length;
+   final confirmed=await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(
+    title:const Text('Submit examination?'),
+    content:Text(unanswered==0?'You have answered all questions. Submit your attempt now?':'You still have $unanswered unanswered question(s). You can return to them before submitting. Submit anyway?'),
+    actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Continue exam')),FilledButton(onPressed:()=>Navigator.pop(ctx,true),style:FilledButton.styleFrom(backgroundColor:_academicGreen),child:const Text('Submit exam'))],
+   ));
+   if(confirmed!=true)return;
+  }
+  timer?.cancel();faceTimer?.cancel();for(final t in saveTimers.values){t.cancel();}saveTimers.clear();
+  for(final q in questions){if(q['question_type']=='short_text'){final id=q['id'].toString();final v=textControllers[id]?.text.trim()??'';if(v.isNotEmpty)answers[id]=v;else answers.remove(id);}}
+  setState(()=>submitting=true);
+  try{
+   final r=await _academicDb.rpc('submit_academic_assessment',params:{'p_attempt_id':attempt!['attempt_id'],'p_answers':answers});
+   result=Map<String,dynamic>.from(r);
+   if(fullscreenActive){fullscreenActive=false;await SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);}
+   if(mounted)setState(()=>submitting=false);
+  }catch(e){if(mounted){setState(()=>submitting=false);ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('Could not submit assessment: $e')));}}
+ }
+ Widget _cameraPanel(){
+  if((assessment?['proctoring_mode']??'none')=='none')return const SizedBox.shrink();
+  final cam=cameraController;
+  return Container(margin:const EdgeInsets.fromLTRB(12,8,12,4),padding:const EdgeInsets.all(9),decoration:BoxDecoration(color:const Color(0xFFEAF4ED),borderRadius:BorderRadius.circular(13)),child:Row(children:[
+   Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+    const Text('EXAM MONITORING',style:TextStyle(color:_academicGreen,fontSize:9,fontWeight:FontWeight.w900,letterSpacing:.8)),
+    const SizedBox(height:4),Text(cam!=null?faceStatus:'App focus monitoring active',style:const TextStyle(color:Color(0xFF24513A),fontSize:11,fontWeight:FontWeight.w800)),
+    const SizedBox(height:3),Text(saveStatus??'Answers sync automatically',style:const TextStyle(color:_academicMuted,fontSize:9)),
+    const SizedBox(height:3),const Text('Face presence only · no face images uploaded',style:TextStyle(color:_academicMuted,fontSize:8)),
+   ])),
+   if(cam!=null&&cam.value.isInitialized)ClipRRect(borderRadius:BorderRadius.circular(9),child:SizedBox(width:86,height:92,child:CameraPreview(cam)))
+  ]));
+ }
+ Widget _questionCard(Map<String,dynamic> q,int index){
   final id=q['id'].toString(),type=q['question_type'];
   final options=(q['options'] as List?)?.map((x)=>Map<String,dynamic>.from(x as Map)).toList()??[];
-  final children=<Widget>[Text('${index+1}. ${q['prompt']}',style:const TextStyle(fontWeight:FontWeight.w800,height:1.5)),const SizedBox(height:8)];
+  final children=<Widget>[
+   Row(children:[Text('QUESTION ${index+1} OF ${questions.length}',style:const TextStyle(color:_academicGreen,fontSize:9,fontWeight:FontWeight.w900,letterSpacing:.8)),const Spacer(),Text('${q['points']??1} point(s)',style:const TextStyle(color:_academicMuted,fontSize:9))]),
+   const SizedBox(height:10),Text(q['prompt']??'',style:const TextStyle(fontWeight:FontWeight.w800,height:1.5,fontSize:14,color:Color(0xFF17251F))),const SizedBox(height:10),
+  ];
   if(type=='short_text'){
-   children.add(TextField(controller:textControllers.putIfAbsent(id,()=>TextEditingController()),decoration:const InputDecoration(hintText:'Type your answer')));
+   children.add(TextField(controller:textControllers.putIfAbsent(id,()=>TextEditingController(text:answers[id]?.toString()??'')),minLines:2,maxLines:4,onChanged:(v){answers[id]=v;_queueSave(id,v);},decoration:const InputDecoration(hintText:'Type your answer',border:OutlineInputBorder())));
   }else if(type=='multiple_choice'){
-   for(final o in options){children.add(CheckboxListTile(contentPadding:EdgeInsets.zero,dense:true,value:(answers[id] as List? ?? []).contains(o['id']),title:Text(o['text']?.toString()??o['id'].toString()),onChanged:(v){setState((){final picked=List<String>.from((answers[id] as List? ?? []).map((x)=>x.toString()));if(v==true&&!picked.contains(o['id'].toString()))picked.add(o['id'].toString());if(v==false)picked.remove(o['id'].toString());answers[id]=picked;});}));}
+   for(final o in options){children.add(CheckboxListTile(contentPadding:EdgeInsets.zero,dense:true,value:(answers[id] as List? ?? []).contains(o['id']),title:Text(o['text']?.toString()??o['id'].toString()),onChanged:(v){List<String> picked=List<String>.from((answers[id] as List? ?? []).map((x)=>x.toString()));if(v==true&&!picked.contains(o['id'].toString()))picked.add(o['id'].toString());if(v==false)picked.remove(o['id'].toString());setState(()=>answers[id]=picked);_queueSave(id,picked);}));}
   }else{
-   children.add(RadioGroup<String>(groupValue:answers[id]?.toString(),onChanged:(v){if(v!=null)setState(()=>answers[id]=v);},child:Column(mainAxisSize:MainAxisSize.min,children:[for(final o in options)RadioListTile<String>(contentPadding:EdgeInsets.zero,dense:true,value:o['id'].toString(),title:Text(o['text']?.toString()??o['id'].toString()))])));
+   children.add(RadioGroup<String>(groupValue:answers[id]?.toString(),onChanged:(v){if(v!=null){setState(()=>answers[id]=v);_queueSave(id,v);}},child:Column(mainAxisSize:MainAxisSize.min,children:[for(final o in options)RadioListTile<String>(contentPadding:EdgeInsets.zero,dense:true,value:o['id'].toString(),title:Text(o['text']?.toString()??o['id'].toString()))])));
   }
-  return Card(color:_academicPanel,child:Padding(padding:const EdgeInsets.all(12),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:children)));
+  return Card(color:_academicPanel,child:Padding(padding:const EdgeInsets.all(14),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:children)));
  }
- @override Widget build(BuildContext context){if(loading)return Scaffold(appBar:AppBar(title:const Text('Assessment')),body:error!=null?_AcademicEmpty(title:'Cannot start assessment',detail:error!):const Center(child:CircularProgressIndicator(color:_academicGreen)));if(error!=null)return Scaffold(appBar:AppBar(title:const Text('Assessment')),body:_AcademicEmpty(title:'Cannot start assessment',detail:error!));if(result!=null)return Scaffold(appBar:AppBar(title:const Text('Assessment result')),body:Center(child:Padding(padding:const EdgeInsets.all(24),child:Column(mainAxisSize:MainAxisSize.min,children:[const Icon(Icons.verified_outlined,color:_academicGreen,size:52),const SizedBox(height:12),Text(result!['status']=='expired'?'Time expired':'${result!['percentage']??0}%',style:const TextStyle(fontSize:38,fontWeight:FontWeight.w900,color:_academicGreen)),Text('${result!['score']??0} / ${result!['max_score']??0} points',style:const TextStyle(color:_academicMuted)),const SizedBox(height:12),const Text('Your result has been scored and saved securely.',textAlign:TextAlign.center,style:TextStyle(color:_academicMuted))]))));return Scaffold(appBar:AppBar(title:Text(assessment?['title']??'Assessment')),body:Column(children:[Container(width:double.infinity,padding:const EdgeInsets.all(14),color:const Color(0xFF103128),child:Row(mainAxisAlignment:MainAxisAlignment.spaceBetween,children:[const Text('TIME REMAINING',style:TextStyle(color:_academicMuted,fontSize:10,fontWeight:FontWeight.w800)),Text(_clock,style:const TextStyle(color:Color(0xFFA5F0D6),fontSize:20,fontWeight:FontWeight.w900))])),Expanded(child:ListView(padding:const EdgeInsets.all(14),children:[if((assessment?['description']??'').toString().isNotEmpty)Text(assessment!['description'],style:const TextStyle(color:_academicMuted)),for(var i=0;i<questions.length;i++)_question(questions[i],i)])),Padding(padding:const EdgeInsets.all(14),child:FilledButton(onPressed:submitting?null:_submit,style:FilledButton.styleFrom(backgroundColor:_academicGreen,minimumSize:const Size.fromHeight(48)),child:Text(submitting?'Submitting…':'Submit answers')))]));}
+ @override Widget build(BuildContext context){
+  if(loading)return Scaffold(appBar:AppBar(title:const Text('Assessment')),body:error!=null?_AcademicEmpty(title:'Cannot start assessment',detail:error!):const Center(child:CircularProgressIndicator(color:_academicGreen)));
+  if(error!=null)return Scaffold(appBar:AppBar(title:const Text('Assessment')),body:_AcademicEmpty(title:'Cannot start assessment',detail:error!));
+  if(result!=null)return Scaffold(appBar:AppBar(title:const Text('Assessment result')),body:Center(child:Padding(padding:const EdgeInsets.all(24),child:Column(mainAxisSize:MainAxisSize.min,children:[
+   Icon(result!['status']=='flagged'?Icons.flag_circle_outlined:Icons.verified_outlined,color:result!['status']=='flagged'?Colors.orange:_academicGreen,size:52),const SizedBox(height:12),
+   Text(result!['status']=='flagged'?'Flagged for review':result!['status']=='expired'?'Time expired':'${result!['percentage']??0}%',style:const TextStyle(fontSize:34,fontWeight:FontWeight.w900,color:_academicGreen),textAlign:TextAlign.center),
+   if(result!['status']!='flagged')Text('${result!['score']??0} / ${result!['max_score']??0} points',style:const TextStyle(color:_academicMuted)),
+   const SizedBox(height:12),Text(result!['message']??(result!['status']=='flagged'?'Your attempt has been sent to the academic administrator for review.':result!['status']=='expired'?'Your saved answers were scored when time expired.':'Your result has been scored and saved securely.'),textAlign:TextAlign.center,style:const TextStyle(color:_academicMuted,height:1.45)),
+  ]))));
+  if(questions.isEmpty)return Scaffold(appBar:AppBar(title:const Text('Assessment')),body:const _AcademicEmpty(title:'No questions loaded',detail:'The assessment could not load its reviewed questions.'));
+  final q=questions[currentQuestion];
+  return PopScope(canPop:false,onPopInvokedWithResult:(didPop,popResult){if(!didPop&&mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Submit the assessment before leaving this screen.')));},
+   child:Scaffold(appBar:AppBar(title:Text(assessment?['title']??'Assessment')),body:Column(children:[
+    Container(width:double.infinity,padding:const EdgeInsets.symmetric(horizontal:14,vertical:12),color:const Color(0xFF103128),child:Row(mainAxisAlignment:MainAxisAlignment.spaceBetween,children:[
+     Column(crossAxisAlignment:CrossAxisAlignment.start,children:[const Text('TIME REMAINING',style:TextStyle(color:_academicMuted,fontSize:9,fontWeight:FontWeight.w800)),Text(_clock.trim(),style:TextStyle(color:secondsLeft<60?Colors.redAccent:const Color(0xFFFFD95A),fontSize:22,fontWeight:FontWeight.w900))]),
+     Column(crossAxisAlignment:CrossAxisAlignment.end,children:[Text('${questions.where(_answered).length} / ${questions.length} answered',style:const TextStyle(color:Colors.white,fontSize:10,fontWeight:FontWeight.w800)),Text((assessment?['proctoring_mode']??'none').toString().toUpperCase(),style:const TextStyle(color:Color(0xFFA5F0D6),fontSize:8,fontWeight:FontWeight.w900))])
+    ])),
+    _cameraPanel(),
+    Expanded(child:SingleChildScrollView(padding:const EdgeInsets.fromLTRB(13,8,13,12),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+     _questionCard(q,currentQuestion),
+     const SizedBox(height:8),Row(children:[TextButton.icon(onPressed:()=>setState(()=>markedForReview.contains(q['id'].toString())?markedForReview.remove(q['id'].toString()):markedForReview.add(q['id'].toString())),icon:Icon(markedForReview.contains(q['id'].toString())?Icons.bookmark:Icons.bookmark_border,size:16),label:Text(markedForReview.contains(q['id'].toString())?'Marked for review':'Mark for review',style:const TextStyle(fontSize:10)) ),const Spacer(),Text(saveStatus??'Autosave enabled',style:const TextStyle(color:_academicMuted,fontSize:9))]),
+     const SizedBox(height:8),const Text('QUESTION NAVIGATOR',style:TextStyle(color:_academicGreen,fontSize:9,fontWeight:FontWeight.w900,letterSpacing:.8)),const SizedBox(height:8),
+     Wrap(spacing:7,runSpacing:7,children:[for(var i=0;i<questions.length;i++)InkWell(onTap:()=>setState(()=>currentQuestion=i),borderRadius:BorderRadius.circular(7),child:Container(width:34,height:34,alignment:Alignment.center,decoration:BoxDecoration(color:i==currentQuestion?_academicGreen:markedForReview.contains(questions[i]['id'].toString())?const Color(0xFFFFE9A5):_answered(questions[i])?const Color(0xFFD8F0E1):const Color(0xFFE7ECE8),borderRadius:BorderRadius.circular(7),border:Border.all(color:i==currentQuestion?_academicGreen:const Color(0xFFD6E0D9))),child:Text('${i+1}',style:TextStyle(color:i==currentQuestion?Colors.white:const Color(0xFF254336),fontWeight:FontWeight.w900,fontSize:10))))]),
+     const SizedBox(height:8),Wrap(spacing:12,runSpacing:5,children:[_legend(const Color(0xFFD8F0E1),'Answered'),_legend(const Color(0xFFFFE9A5),'Review'),_legend(const Color(0xFFE7ECE8),'Unanswered')]),
+    ]))),
+    Padding(padding:const EdgeInsets.fromLTRB(12,8,12,12),child:Row(children:[
+     Expanded(child:OutlinedButton(onPressed:currentQuestion>0?()=>setState(()=>currentQuestion--):null,child:const Text('Previous'))),
+     const SizedBox(width:7),
+     Expanded(child:FilledButton(onPressed:currentQuestion<questions.length-1?()=>setState(()=>currentQuestion++):null,style:FilledButton.styleFrom(backgroundColor:_academicGreen),child:const Text('Next question'))),
+     const SizedBox(width:7),
+     Expanded(child:FilledButton(onPressed:submitting?null:()=>_submit(),style:FilledButton.styleFrom(backgroundColor:_academicGold,foregroundColor:const Color(0xFF173B28)),child:Text(submitting?'Submitting…':'Submit exam'))),
+    ])),
+   ])));
+ }
+ Widget _legend(Color color,String label)=>Row(mainAxisSize:MainAxisSize.min,children:[Container(width:9,height:9,decoration:BoxDecoration(color:color,borderRadius:BorderRadius.circular(2))),const SizedBox(width:4),Text(label,style:const TextStyle(color:_academicMuted,fontSize:8))]);
 }
 
 class _AcademicEmpty extends StatelessWidget {final String title,detail;const _AcademicEmpty({required this.title,required this.detail});@override Widget build(BuildContext context)=>Center(child:Padding(padding:const EdgeInsets.all(28),child:Column(mainAxisSize:MainAxisSize.min,children:[const Icon(Icons.menu_book_outlined,size:48,color:_academicGreen),const SizedBox(height:14),Text(title,textAlign:TextAlign.center,style:const TextStyle(fontSize:18,fontWeight:FontWeight.w900)),const SizedBox(height:8),Text(detail,textAlign:TextAlign.center,style:const TextStyle(color:_academicMuted,height:1.5))])));}
