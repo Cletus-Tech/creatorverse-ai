@@ -42,7 +42,7 @@ async function submit(automatic){
  submitted=true;clearInterval(timer);Object.keys(saveTimers).forEach(function(k){clearTimeout(saveTimers[k])});
  var answers=answerValues();host.querySelectorAll('input,button').forEach(function(x){x.disabled=true});
  try{var r=await db.rpc('submit_academic_assessment',{p_attempt_id:attempt.attempt_id,p_answers:answers});if(r.error)throw r.error;showResult(r.data||{});}
- catch(e){submitted=false;host.querySelectorAll('input,button').forEach(function(x){x.disabled=false});if(saveStatus)saveStatus.textContent='Submission failed · check your connection and retry';else showError(e.message||'Could not submit your assessment.');timer=setInterval(tickTimer,1000);}
+ catch(e){submitted=false;host.querySelectorAll('input,button').forEach(function(x){x.disabled=false});if(saveStatus)saveStatus.textContent='Submission failed · check your connection and retry';else showError(e.message||'Could not submit your assessment.');if(new Date(attempt.expires_at).getTime()>Date.now())timer=setInterval(tickTimer,1000);}
 }
 async function start(){
  if(started)return;started=true;
