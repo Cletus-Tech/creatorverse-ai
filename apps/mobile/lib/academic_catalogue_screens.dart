@@ -404,7 +404,9 @@ class UniversityStudentPortalScreen extends StatelessWidget {
    const SizedBox(height:9),
    _AcademicFeatureCard(icon:Icons.dashboard_outlined,number:'STUDENT DASHBOARD',title:'My university dashboard',detail:'Academic activity, course progress, study tasks and assessment history.',tint:const Color(0xFFE8F3EC),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const student.AcademicOverviewScreen()))),
    const SizedBox(height:9),
-   _AcademicFeatureCard(icon:Icons.calendar_month_outlined,number:'TIMETABLE & COURSES',title:'Courses and academic schedule',detail:'Explore your published programme courses and learning materials.',tint:const Color(0xFFFFF4D2),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const TertiaryInstitutionHubScreen()))),
+   _AcademicFeatureCard(icon:Icons.fact_check_outlined,number:'COURSE REGISTRATION',title:'Register your courses',detail:'Select published courses for your verified programme and academic term.',tint:const Color(0xFFFFF4D2),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const AcademicCourseRegistrationScreen()))),
+   const SizedBox(height:9),
+   _AcademicFeatureCard(icon:Icons.calendar_month_outlined,number:'LECTURE TIMETABLE',title:'My timetable',detail:'See upcoming lectures, tutorials, laboratory sessions and examination dates.',tint:const Color(0xFFE8F3EC),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const AcademicTimetableScreen()))),
    const SizedBox(height:9),
    _AcademicFeatureCard(icon:Icons.quiz_outlined,number:'ASSESSMENT CENTRE',title:'University CBT & assessments',detail:'Secure timed assessments with answer navigation and saved results.',tint:const Color(0xFFE8F3EC),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const AcademicAssessmentsScreen()))),
    const SizedBox(height:9),
@@ -672,6 +674,115 @@ class _ExamResourcesScreen extends StatelessWidget {
  @override Widget build(BuildContext context)=>Scaffold(appBar:AppBar(title:Text(title)),body:FutureBuilder<List<Map<String,dynamic>>>(future:_load(),builder:(context,s){if(s.connectionState!=ConnectionState.done)return const Center(child:CircularProgressIndicator(color:_academicGreen));if(s.hasError)return const _AcademicEmpty(title:'Could not load materials',detail:'Please try again.');final rows=s.data??[];if(rows.isEmpty)return const _AcademicEmpty(title:'Learning materials coming soon',detail:'This topic has no published lesson or resource yet.');return ListView(padding:const EdgeInsets.all(18),children:[for(final r in rows)Card(color:_academicPanel,child:ListTile(leading:const Icon(Icons.menu_book,color:_academicGreen),title:Text(r['title']??'Learning resource'),subtitle:Text(r['description']??r['resource_type']??'',style:const TextStyle(color:_academicMuted)),trailing:const Icon(Icons.open_in_new),onTap:()=>_openResource(context,r['external_url']?.toString(),r['storage_path']?.toString())))]);}));
  Future<void> _openResource(BuildContext context,String? url,String? path) async {try{if((url==null||url.isEmpty)&&path!=null&&path.isNotEmpty){final signed=await _academicDb.storage.from('academic-resources').createSignedUrl(path,3600);if(!context.mounted)return;url=signed;}if(url==null||url.isEmpty){ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('This resource is not currently available.')));return;}final uri=Uri.tryParse(url);if(uri==null||!await launchUrl(uri,mode:LaunchMode.externalApplication)){if(context.mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Could not open this resource.')));}}catch(e){if(context.mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('Could not access this resource: $e')));}}
 }
+class AcademicCourseRegistrationScreen extends StatefulWidget {
+ const AcademicCourseRegistrationScreen({super.key});
+ @override State<AcademicCourseRegistrationScreen> createState()=>_AcademicCourseRegistrationScreenState();
+}
+class _AcademicCourseRegistrationScreenState extends State<AcademicCourseRegistrationScreen>{
+ Map<String,dynamic>? profile;List<Map<String,dynamic>> courses=[],enrolments=[];Set<String> selected={};bool loading=true,saving=false;String? error,notice;
+ @override void initState(){super.initState();_load();}
+ Future<void> _load() async {
+  try{
+   final user=_academicDb.auth.currentUser;if(user==null)throw StateError('Sign in to register courses.');
+   final p=await _academicDb.from('academic_student_profiles').select('institution_id,faculty_id,department_id,programme_id,programme_level_id,academic_term_id,academic_year,semester,verification_status,profile_completed').eq('user_id',user.id).maybeSingle();
+   if(p==null){if(mounted)setState((){profile=null;courses=[];enrolments=[];selected={};loading=false;});return;}
+   profile=Map<String,dynamic>.from(p);
+   if(p['verification_status']!='verified'||p['profile_completed']!=true){if(mounted)setState((){courses=[];enrolments=[];selected={};loading=false;});return;}
+   final term=p['academic_term_id'];
+   final courseRows=await _academicDb.from('academic_courses').select('id,course_code,title,description,credit_units,department_id,programme_id,programme_level_id,term_id').eq('institution_id',p['institution_id']).eq('term_id',term).eq('published',true).eq('status','published').order('course_code');
+   final valid=List<Map<String,dynamic>>.from(courseRows).where((c)=>(c['department_id']==null||c['department_id']==p['department_id'])&&(c['programme_id']==null||c['programme_id']==p['programme_id'])&&(c['programme_level_id']==null||c['programme_level_id']==p['programme_level_id'])).toList();
+   final enrolRows=await _academicDb.from('academic_course_enrolments').select('id,course_id,status').eq('user_id',user.id).eq('term_id',term);
+   courses=valid;enrolments=List<Map<String,dynamic>>.from(enrolRows);selected=enrolments.where((e)=>e['status']=='registered').map((e)=>e['course_id'].toString()).toSet();
+  }catch(e){error=e.toString();}
+  if(mounted)setState(()=>loading=false);
+ }
+ Future<void> _save() async {
+  final user=_academicDb.auth.currentUser;if(user==null||profile==null)return;
+  setState(()=>saving=true);error=null;notice=null;
+  try{
+   final term=profile!['academic_term_id'];
+   for(final c in courses){
+    final id=c['id'].toString(),existing=enrolments.where((e)=>e['course_id'].toString()==id).toList();
+    final registered=existing.isNotEmpty&&existing.first['status']=='registered';
+    if(selected.contains(id)&&!registered){
+     if(existing.isNotEmpty){await _academicDb.from('academic_course_enrolments').update({'status':'registered'}).eq('id',existing.first['id']);}
+     else{await _academicDb.from('academic_course_enrolments').insert({'user_id':user.id,'course_id':c['id'],'term_id':term,'status':'registered'});}
+    }else if(!selected.contains(id)&&registered){
+     await _academicDb.from('academic_course_enrolments').update({'status':'dropped'}).eq('id',existing.first['id']);
+    }
+   }
+   notice='Your course registration has been saved.';
+   await _load();
+  }catch(e){error='Could not save course registration: $e';}
+  if(mounted)setState(()=>saving=false);
+ }
+ @override Widget build(BuildContext context)=>Scaffold(
+  backgroundColor:const Color(0xFFF5F8F6),appBar:AppBar(title:const Text('Course registration')),
+  body:loading?const Center(child:CircularProgressIndicator(color:_academicGreen)):profile==null
+   ?const _AcademicEmpty(title:'Academic profile required',detail:'Set up your university academic profile before registering courses.')
+   :profile!['verification_status']!='verified'||profile!['profile_completed']!=true
+    ?const _AcademicEmpty(title:'Verification required',detail:'Complete your academic profile and wait for an administrator to verify your institution, programme, level and academic term before registering official courses.')
+    :courses.isEmpty
+     ?const _AcademicEmpty(title:'No courses published for this term',detail:'Your university administrator has not published course offerings for your programme and academic term yet.')
+     :ListView(padding:const EdgeInsets.fromLTRB(16,14,16,28),children:[
+      Container(padding:const EdgeInsets.all(16),decoration:BoxDecoration(borderRadius:BorderRadius.circular(16),gradient:const LinearGradient(colors:[Color(0xFF046A38),Color(0xFF0B8750)])),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+       const Text('OFFICIAL COURSE REGISTRATION',style:TextStyle(color:Color(0xFFFFD95A),fontSize:9,fontWeight:FontWeight.w900,letterSpacing:1)),
+       const SizedBox(height:7),Text('${profile!['academic_year']??''} · ${profile!['semester']??''}',style:const TextStyle(color:Colors.white,fontSize:17,fontWeight:FontWeight.w900)),
+       const SizedBox(height:4),Text('${selected.length} selected · ${courses.where((c)=>selected.contains(c['id'].toString())).fold<num>(0,(sum,c)=>sum+((c['credit_units'] as num?)??0))} credit units',style:const TextStyle(color:Color(0xFFE5F2E9),fontSize:11)),
+      ])),
+      if(error!=null)Padding(padding:const EdgeInsets.only(top:10),child:Text(error!,style:const TextStyle(color:Colors.red))),
+      if(notice!=null)Padding(padding:const EdgeInsets.only(top:10),child:Text(notice!,style:const TextStyle(color:_academicGreen,fontWeight:FontWeight.w800))),
+      const SizedBox(height:12),
+      for(final c in courses)Container(margin:const EdgeInsets.only(bottom:8),decoration:BoxDecoration(color:Colors.white,borderRadius:BorderRadius.circular(14),border:Border.all(color:const Color(0xFFE1EAE4))),child:CheckboxListTile(value:selected.contains(c['id'].toString()),activeColor:_academicGreen,controlAffinity:ListTileControlAffinity.leading,onChanged:(v)=>setState(()=>v==true?selected.add(c['id'].toString()):selected.remove(c['id'].toString())),title:Text('${c['course_code']} · ${c['title']}',style:const TextStyle(fontWeight:FontWeight.w900,fontSize:12,color:Color(0xFF17251F))),subtitle:Text('${c['credit_units']??'—'} credit units · ${c['description']??''}',maxLines:2,overflow:TextOverflow.ellipsis,style:const TextStyle(color:_academicMuted,fontSize:10)))),
+      const SizedBox(height:8),FilledButton.icon(onPressed:saving?null:_save,icon:saving?const SizedBox(width:17,height:17,child:CircularProgressIndicator(strokeWidth:2,color:Colors.white)):const Icon(Icons.save_outlined),label:Text(saving?'Saving registration…':'Save course registration'),style:FilledButton.styleFrom(backgroundColor:_academicGreen,foregroundColor:Colors.white,padding:const EdgeInsets.symmetric(vertical:14))),
+     ]),
+ );
+
+}
+
+class AcademicTimetableScreen extends StatefulWidget {
+ const AcademicTimetableScreen({super.key});
+ @override State<AcademicTimetableScreen> createState()=>_AcademicTimetableScreenState();
+}
+class _AcademicTimetableScreenState extends State<AcademicTimetableScreen>{
+ late Future<List<Map<String,dynamic>>> events;
+ @override void initState(){super.initState();events=_load();}
+ Future<List<Map<String,dynamic>>> _load() async {
+  final user=_academicDb.auth.currentUser;if(user==null)throw StateError('Sign in to view your timetable.');
+  final rows=await _academicDb.from('academic_timetable_events').select('id,title,description,event_type,starts_at,ends_at,venue,room,lecturer_name,meeting_url,academic_courses(course_code,title)').eq('published',true).gte('ends_at',DateTime.now().toUtc().toIso8601String()).order('starts_at').limit(100);
+  return List<Map<String,dynamic>>.from(rows);
+ }
+ String _date(dynamic value){final d=DateTime.tryParse((value??'').toString());if(d==null)return 'Date to be confirmed';final x=d.toLocal();return '${x.weekday==1?'Mon':x.weekday==2?'Tue':x.weekday==3?'Wed':x.weekday==4?'Thu':x.weekday==5?'Fri':x.weekday==6?'Sat':'Sun'} · ${x.day.toString().padLeft(2,'0')}/${x.month.toString().padLeft(2,'0')}/${x.year}';}
+ String _time(dynamic value){final d=DateTime.tryParse((value??'').toString());if(d==null)return '';return TimeOfDay.fromDateTime(d.toLocal()).format(context);}
+ Future<void> _openMeeting(String? value) async {if(value==null||value.isEmpty)return;final u=Uri.tryParse(value);if(u!=null&&(u.scheme=='https'||u.scheme=='http'))await launchUrl(u,mode:LaunchMode.externalApplication);}
+ @override Widget build(BuildContext context)=>Scaffold(
+  backgroundColor:const Color(0xFFF5F8F6),appBar:AppBar(title:const Text('My timetable')),
+  body:FutureBuilder<List<Map<String,dynamic>>>(future:events,builder:(context,s){
+   if(s.connectionState!=ConnectionState.done)return const Center(child:CircularProgressIndicator(color:_academicGreen));
+   if(s.hasError)return _AcademicEmpty(title:'Timetable unavailable',detail:s.error.toString());
+   final rows=s.data??[];
+   return RefreshIndicator(color:_academicGreen,onRefresh:()async{setState(()=>events=_load());await events;},child:ListView(padding:const EdgeInsets.fromLTRB(16,14,16,28),children:[
+    Container(padding:const EdgeInsets.all(17),decoration:BoxDecoration(borderRadius:BorderRadius.circular(17),gradient:const LinearGradient(colors:[Color(0xFF046A38),Color(0xFF0B8750)])),child:const Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+     Text('YOUR UNIVERSITY SCHEDULE',style:TextStyle(color:Color(0xFFFFD95A),fontSize:9,fontWeight:FontWeight.w900,letterSpacing:1)),
+     SizedBox(height:7),Text('Every lecture, in one timeline.',style:TextStyle(color:Colors.white,fontSize:20,fontWeight:FontWeight.w900)),
+     SizedBox(height:5),Text('Published lectures, tutorials, laboratory sessions, examinations and deadlines for your verified academic profile.',style:TextStyle(color:Color(0xFFE5F2E9),fontSize:11,height:1.45)),
+    ])),
+    const SizedBox(height:14),
+    if(rows.isEmpty)const _AcademicEmpty(title:'No upcoming events',detail:'Your timetable is connected. Upcoming events will appear when your university administrator publishes your schedule.'),
+    for(final e in rows)Container(margin:const EdgeInsets.only(bottom:9),padding:const EdgeInsets.all(14),decoration:BoxDecoration(color:Colors.white,borderRadius:BorderRadius.circular(15),border:Border.all(color:const Color(0xFFE1EAE4))),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+     Row(children:[Container(padding:const EdgeInsets.symmetric(horizontal:8,vertical:5),decoration:BoxDecoration(color:const Color(0xFFEAF4ED),borderRadius:BorderRadius.circular(20)),child:Text((e['event_type']??'lecture').toString().toUpperCase(),style:const TextStyle(color:_academicGreen,fontSize:8,fontWeight:FontWeight.w900))),const Spacer(),Text(_date(e['starts_at']),style:const TextStyle(color:_academicMuted,fontSize:9))]),
+     const SizedBox(height:8),Text(e['title']??'Academic event',style:const TextStyle(color:Color(0xFF17251F),fontWeight:FontWeight.w900,fontSize:14)),
+     if(e['academic_courses'] is Map)Padding(padding:const EdgeInsets.only(top:3),child:Text('${(e['academic_courses'] as Map)['course_code']??''} · ${(e['academic_courses'] as Map)['title']??''}',style:const TextStyle(color:_academicGreen,fontSize:10,fontWeight:FontWeight.w800))),
+     const SizedBox(height:6),Text('${_time(e['starts_at'])} – ${_time(e['ends_at'])} · ${[e['venue'],e['room']].where((x)=>x!=null&&x.toString().isNotEmpty).join(' · ')}',style:const TextStyle(color:_academicMuted,fontSize:10)),
+     if((e['lecturer_name']??'').toString().isNotEmpty)Padding(padding:const EdgeInsets.only(top:4),child:Text('Lecturer: ${e['lecturer_name']}',style:const TextStyle(color:_academicMuted,fontSize:10))),
+     if((e['description']??'').toString().isNotEmpty)Padding(padding:const EdgeInsets.only(top:6),child:Text(e['description'],style:const TextStyle(color:Color(0xFF52645A),fontSize:11,height:1.4))),
+     if((e['meeting_url']??'').toString().isNotEmpty)Align(alignment:Alignment.centerRight,child:TextButton.icon(onPressed:()=>_openMeeting(e['meeting_url']?.toString()),icon:const Icon(Icons.video_call_outlined,size:16),label:const Text('Join online session'))),
+    ])),
+   ]));
+  }),
+ );
+}
+
 class AcademicStudentProfileScreen extends StatefulWidget {
  const AcademicStudentProfileScreen({super.key});
  @override State<AcademicStudentProfileScreen> createState()=>_AcademicStudentProfileScreenState();
