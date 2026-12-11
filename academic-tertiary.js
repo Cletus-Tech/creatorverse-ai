@@ -5,7 +5,9 @@ var search=document.getElementById('institutionSearch');
 var clear=document.getElementById('clearInstitutionSearch');
 var status=document.getElementById('catalogueStatus');
 var filters=[].slice.call(document.querySelectorAll('.tertiary-filters button'));
-var type='all',ownership='all',db=null,trail=[],request=0;\nvar ownershipFilters=document.getElementById('ownershipFilters');\nvar ownershipButtons=[].slice.call(document.querySelectorAll('.tertiary-ownership-filters button'));
+var type='all',ownership='all',db=null,trail=[],request=0;
+var ownershipFilters=document.getElementById('ownershipFilters');
+var ownershipButtons=[].slice.call(document.querySelectorAll('.tertiary-ownership-filters button'));
 function el(tag,cls,txt){var n=document.createElement(tag);if(cls)n.className=cls;if(txt!==undefined)n.textContent=txt;return n;}
 function node(title,description,detail){root.textContent='';var box=el('div','catalogue-empty');box.appendChild(el('b','','CV'));box.appendChild(el('h3','',title));box.appendChild(el('p','',description));if(detail)box.appendChild(el('small','',detail));root.appendChild(box);}
 function crumbs(){var bar=el('div','academic-crumbs');var home=el('button','academic-crumb','Institutions');home.type='button';home.addEventListener('click',function(){trail=[];renderInstitutions();});bar.appendChild(home);trail.forEach(function(item,i){bar.appendChild(el('span','academic-crumb-sep','/'));var b=el('button','academic-crumb',item.label);b.type='button';b.addEventListener('click',function(){trail=trail.slice(0,i+1);loadLevel();});bar.appendChild(b);});root.appendChild(bar);}
