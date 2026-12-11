@@ -1327,12 +1327,20 @@ class _AssessmentRunnerScreenState extends State<AssessmentRunnerScreen> with Wi
    if(mounted)setState((){error=e.toString().replaceFirst('Bad state: ','').replaceFirst('Exception: ','');loading=false;});
   }
  }
+ Future<void> _releaseCamera() async {
+  faceTimer?.cancel();
+  final cam=cameraController;cameraController=null;
+  if(cam!=null){try{await cam.dispose();}catch(_){}}
+  final detector=faceDetector;faceDetector=null;
+  if(detector!=null){try{await detector.close();}catch(_){}}
+  if(fullscreenActive){fullscreenActive=false;try{await SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);}catch(_){}}
+ }
  Future<void> _record(String event,Map<String,dynamic> details) async {
   if(attempt==null||result!=null)return;
   try{
    final raw=await _academicDb.rpc('record_academic_assessment_proctoring_event',params:{'p_attempt_id':attempt!['attempt_id'],'p_event_type':event,'p_details':details});
    final data=Map<String,dynamic>.from(raw);
-   if(data['status']=='flagged'&&mounted){timer?.cancel();faceTimer?.cancel();setState(()=>result={'status':'flagged','message':'Your attempt reached the configured monitoring threshold and has been flagged for administrator review.'});}
+   if(data['status']=='flagged'&&mounted){timer?.cancel();faceTimer?.cancel();setState(()=>result={'status':'flagged','message':'Your attempt reached the configured monitoring threshold and has been flagged for administrator review.'});unawaited(_releaseCamera());}
    if(data['status']=='expired'&&mounted){timer?.cancel();faceTimer?.cancel();setState(()=>result={'status':'expired','message':'The assessment time expired.'});}
    if(data['proctoring_status']!=null&&mounted)setState(()=>saveStatus='Monitoring: ${data['proctoring_status']} · ${data['violation_count']??0} flags');
   }catch(e){if(mounted)setState(()=>saveStatus='Monitoring event could not be recorded');}
@@ -1406,7 +1414,7 @@ class _AssessmentRunnerScreenState extends State<AssessmentRunnerScreen> with Wi
   try{
    final r=await _academicDb.rpc('submit_academic_assessment',params:{'p_attempt_id':attempt!['attempt_id'],'p_answers':answers});
    result=Map<String,dynamic>.from(r);
-   if(fullscreenActive){fullscreenActive=false;await SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);}
+   await _releaseCamera();
    if(mounted)setState(()=>submitting=false);
   }catch(e){if(mounted){setState(()=>submitting=false);if(secondsLeft>0)_startTimers();ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('Could not submit assessment: $e')));}}
  }
