@@ -20,7 +20,9 @@ var specs=[
  {title:'Assessment answer keys','table':'academic_assessment_answer_keys',fields:[field('Question','question_id','select',true,'academic_assessment_questions'),field('Correct answer JSON','correct_answer','textarea',true),field('Explanation','explanation','textarea')]},
  {title:'Class groups',table:'academic_class_groups',fields:[field('Group name','name','text',true),field('Description','description','textarea'),field('Institution','institution_id','select',false,'academic_institutions'),field('Course','course_id','select',false,'academic_courses'),field('Visibility','visibility','select',true,['public','private']),field('Status','status','select',true,['active','archived'])]},
  {title:'Group memberships',table:'academic_class_group_members',fields:[field('Class group','group_id','select',true,'academic_class_groups'),field('Student account','user_id','select',true,'profiles'),field('Member role','member_role','select',true,['member','moderator']),field('Membership status','membership_status','select',true,['pending','active','declined'])]},
- {title:'Group discussions',table:'academic_class_group_posts',fields:[field('Class group','group_id','select',true,'academic_class_groups'),field('Post type','post_type','select',true,['discussion','announcement']),field('Post content','body','textarea',true)]}
+ {title:'Group discussions',table:'academic_class_group_posts',fields:[field('Class group','group_id','select',true,'academic_class_groups'),field('Post type','post_type','select',true,['discussion','announcement']),field('Post content','body','textarea',true)]},
+ {title:'News & admission updates',table:'academic_news',fields:[field('Headline','title','text',true),field('URL slug','slug'),field('Short summary','summary','textarea',true),field('Full update','body','textarea'),field('Update type','news_type','select',true,['admission','exam_update','institution_news','scholarship','deadline','general']),field('Audience','audience','select',true,['all','prevarsity','tertiary']),field('Related institution','institution_id','select',false,'academic_institutions'),field('Examination body','exam_board_id','select',false,'academic_exam_boards'),field('State / region','state_region'),field('Source / issuing body','source_name'),field('Official source URL','source_url','url'),field('Image URL','image_url','url'),field('Tags (comma separated)','tags'),field('Verification status','verification_status','select',true,['draft','pending','verified','rejected']),field('Publish update','published','checkbox'),field('Pin to top','is_pinned','checkbox'),field('Publish at','published_at','datetime-local'),field('Expires at','expires_at','datetime-local')]}
+
 ];
 function labelFor(row){return row.name||row.title||row.prompt||row.label||row.course_code||row.full_name||row.username||row.email||row.slug||row.id;}
 function mount(root,db,user,role){
@@ -46,6 +48,17 @@ function mount(root,db,user,role){
     if(spec.table==='academic_class_groups'&&!editingId)payload.creator_id=user.id;
     if(spec.table==='academic_class_group_posts'&&!editingId)payload.author_id=user.id;
     if(spec.table==='academic_class_group_members'){if(payload.membership_status==='active'&&!editingId)payload.joined_at=new Date().toISOString();if(payload.membership_status!=='active')payload.joined_at=null;}
+    if(spec.table==='academic_news'){
+      payload.tags=String(payload.tags||'').split(',').map(x=>x.trim()).filter(Boolean);
+      if(payload.published){
+        if(payload.verification_status!=='verified')throw Error('Verify this update before publishing it.');
+        if(!payload.source_url||!/^https?:\\/\\//i.test(payload.source_url))throw Error('Add a valid official source URL before publishing.');
+        if(!payload.published_at)payload.published_at=new Date().toISOString();
+      }
+      if(payload.published_at)payload.published_at=new Date(payload.published_at).toISOString();
+      if(payload.expires_at)payload.expires_at=new Date(payload.expires_at).toISOString();
+      payload.updated_by=user.id;payload.updated_at=new Date().toISOString();
+    }
     var selectedFile=controls.resource_file&&controls.resource_file.files&&controls.resource_file.files[0];
     if(selectedFile){var allowed={'application/pdf':1,'application/vnd.ms-powerpoint':1,'application/vnd.openxmlformats-officedocument.presentationml.presentation':1,'application/msword':1,'application/vnd.openxmlformats-officedocument.wordprocessingml.document':1,'text/plain':1,'video/mp4':1,'image/jpeg':1,'image/png':1,'image/webp':1};if(!allowed[selectedFile.type])throw Error('This file type is not allowed. Upload PDF, Office, TXT, MP4 or supported images.');if(selectedFile.size>52428800)throw Error('Maximum academic resource file size is 50 MB.');var safeName=selectedFile.name.replace(/[^a-zA-Z0-9._-]/g,'_');var storagePath='academic/'+user.id+'/'+Date.now()+'_'+safeName;var upload=await db.storage.from('academic-resources').upload(storagePath,selectedFile,{contentType:selectedFile.type,upsert:false});if(upload.error)throw upload.error;payload.storage_path=storagePath;if(spec.table==='academic_course_resources')payload.file_name=selectedFile.name;}
     if((spec.table==='academic_course_resources'||spec.table==='academic_exam_resources')&&!payload.external_url&&!payload.storage_path)throw Error('Upload a resource file or provide an external URL.');
@@ -57,7 +70,7 @@ function mount(root,db,user,role){
     if(spec.table==='academic_courses'&&payload.published&&payload.status!=='published')throw Error('Set course status to published before publishing it.');
     if(spec.table==='academic_exam_topics'&&payload.parent_topic_id){if(payload.parent_topic_id===editingId)throw Error('A syllabus topic cannot be its own parent.');var parentTopic=await db.from('academic_exam_topics').select('subject_id,parent_topic_id').eq('id',payload.parent_topic_id).single();if(parentTopic.error)throw parentTopic.error;if(parentTopic.data.subject_id!==payload.subject_id)throw Error('A parent topic must belong to the same examination subject.');var ancestor=parentTopic.data.parent_topic_id,seen={};while(ancestor){if(ancestor===editingId)throw Error('This change would create a circular syllabus hierarchy.');if(seen[ancestor])break;seen[ancestor]=true;var next=await db.from('academic_exam_topics').select('parent_topic_id').eq('id',ancestor).single();if(next.error)throw next.error;ancestor=next.data.parent_topic_id;}}
     if(spec.table==='academic_programmes'&&!payload.institution_id){var dept=await db.from('academic_departments').select('institution_id').eq('id',payload.department_id).single();if(dept.error)throw dept.error;payload.institution_id=dept.data.institution_id;}
-    if(!editingId&&['academic_institutions','academic_assessments'].includes(spec.table))payload.created_by=user.id;if(!editingId&&['academic_course_resources'].includes(spec.table))payload.uploaded_by=user.id;Object.keys(payload).forEach(k=>payload[k]===undefined&&delete payload[k]);
+    if(!editingId&&['academic_institutions','academic_assessments','academic_news'].includes(spec.table))payload.created_by=user.id;if(!editingId&&['academic_course_resources'].includes(spec.table))payload.uploaded_by=user.id;Object.keys(payload).forEach(k=>payload[k]===undefined&&delete payload[k]);
     var res=editingId?await db.from(spec.table).update(payload).eq('id',editingId):await db.from(spec.table).insert(payload);if(res.error)throw res.error;
     editingId=null;form.reset();save.textContent='Save '+spec.title.slice(0,-1);panel.querySelector('.academic-admin-feedback')?.remove();panel.appendChild(el('p','academic-admin-feedback','Saved successfully.'));await refreshList(spec,panel);
   }catch(err){panel.querySelector('.academic-admin-feedback')?.remove();panel.appendChild(el('p','academic-admin-feedback error',err.message||'Could not save this record.'));}finally{save.disabled=false;save.textContent='Save '+spec.title.slice(0,-1);}});
@@ -76,6 +89,7 @@ function mount(root,db,user,role){
   {label:'Examinations & syllabus',items:['Examination boards','Examination subjects','Syllabus topics']},
   {label:'Learning content',items:['Tertiary course resources','Examination learning resources']},
   {label:'Assessments & CBT',items:['Assessments / CBT','Assessment questions','Assessment answer keys']},
+  {label:'News & admissions',items:['News & admission updates']},
   {label:'Community moderation',items:['Class groups','Group memberships','Group discussions']}
  ];
  groups.forEach(function(g){var og=el('optgroup');og.label=g.label;g.items.forEach(function(title){var op=el('option','',title);op.value=title;og.appendChild(op);});picker.appendChild(og);});
