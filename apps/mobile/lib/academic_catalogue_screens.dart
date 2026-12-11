@@ -66,8 +66,8 @@ class AcademicHubScreen extends StatelessWidget {
     children:[
      _AcademicToolTile(icon:Icons.dashboard_rounded,title:'My dashboard',detail:'Tasks & activity',onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const student.AcademicOverviewScreen()))),
      _AcademicToolTile(icon:Icons.badge_outlined,title:'Academic profile',detail:'Your institution',onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const AcademicStudentProfileScreen()))),
-     _AcademicToolTile(icon:Icons.menu_book_outlined,title:'Study resources',detail:'Notes & materials',onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const student.AcademicOverviewScreen()))),
-     _AcademicToolTile(icon:Icons.groups_2_outlined,title:'Class groups',detail:'Learn together',onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const student.AcademicOverviewScreen()))),
+     _AcademicToolTile(icon:Icons.calculate_outlined,title:'GPA calculator',detail:'Estimate your grades',onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const GpaCalculatorScreen()))),
+     _AcademicToolTile(icon:Icons.event_note_outlined,title:'Study planner',detail:'Tasks & deadlines',onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const StudyPlannerScreen()))),
     ],
    ),
    const SizedBox(height:16),
