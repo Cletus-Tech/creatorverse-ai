@@ -1,29 +1,466 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:camera/camera.dart';
+import 'package:google_mlkit_face_detection/google_mlkit_face_detection.dart';
+import 'package:video_player/video_player.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'academic_student_screens.dart' as student;
 export 'academic_student_screens.dart';
 
-const _academicPanel = Color(0xFF102329), _academicGreen = Color(0xFF18A878), _academicGold = Color(0xFFE6BC55), _academicMuted = Color(0xFF9BAEAA);
+const _academicPanel = Color(0xFFFFFFFF), _academicGreen = Color(0xFF046A38), _academicGold = Color(0xFFFFC72C), _academicMuted = Color(0xFF718078);
 final _academicDb = Supabase.instance.client;
 
 class AcademicHubScreen extends StatelessWidget {
  const AcademicHubScreen({super.key});
- @override Widget build(BuildContext context)=>ListView(padding:const EdgeInsets.all(18),children:[
-  const Text('CREATORVERSE · ACADEMIC',style:TextStyle(color:_academicGold,fontSize:10,letterSpacing:1.3,fontWeight:FontWeight.w900)),
-  const SizedBox(height:10),const Text('Choose your academic environment',style:TextStyle(fontSize:27,fontWeight:FontWeight.w900)),
-  const SizedBox(height:7),const Text('University study and university-entry examination preparation.',style:TextStyle(color:_academicMuted,height:1.5)),
-  const SizedBox(height:18),
-  _AcademicEntry(icon:Icons.school_outlined,title:'University Entrance & Examinations',detail:'JAMB/UTME, WAEC, NECO, GCE, Post-UTME and university admission preparation.',onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const UniversityEntranceExamHubScreen()))),
-  _AcademicEntry(icon:Icons.account_balance_outlined,title:'University & Tertiary Education',detail:'Institutions, faculties, departments, programmes and courses.',onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const TertiaryInstitutionHubScreen()))),
-  _AcademicEntry(icon:Icons.badge_outlined,title:'My University Academic Profile',detail:'Set your university, faculty, department, programme, level, matriculation details and current semester.',onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const AcademicStudentProfileScreen()))),
-  const SizedBox(height:12),
-  Align(alignment:Alignment.centerLeft,child:TextButton.icon(onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const student.AcademicOverviewScreen())),icon:const Icon(Icons.dashboard_outlined),label:const Text('My learning dashboard'))),
-  if(_academicDb.auth.currentUser!=null) FutureBuilder<dynamic>(
-   future:_academicDb.from('profiles').select('role').eq('id',_academicDb.auth.currentUser!.id).maybeSingle(),
-   builder:(context,s){final role=(s.data is Map?s.data['role']:'').toString();if(s.connectionState!=ConnectionState.done||!['admin','super_admin'].contains(role))return const SizedBox.shrink();return _AcademicEntry(icon:Icons.admin_panel_settings_outlined,title:'Academic administration',detail:'Manage curriculum, institutions, assessments and learning communities.',onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const AcademicAdminHubScreen())));}),
- ]);
+ @override Widget build(BuildContext context)=>Scaffold(
+  backgroundColor:const Color(0xFFF5F8F6),
+  body:SafeArea(child:ListView(padding:const EdgeInsets.fromLTRB(16,12,16,30),children:[
+   Row(children:[
+    Container(width:42,height:42,decoration:BoxDecoration(color:const Color(0xFF046A38),borderRadius:BorderRadius.circular(13)),child:const Icon(Icons.school_rounded,color:Color(0xFFFFC72C))),
+    const SizedBox(width:10),const Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+     Text('CREATORVERSE',style:TextStyle(fontWeight:FontWeight.w900,fontSize:15,color:Color(0xFF046A38),letterSpacing:.3)),
+     Text('ACADEMIC PORTAL',style:TextStyle(fontWeight:FontWeight.w800,fontSize:9,color:Color(0xFF738178),letterSpacing:1.1)),
+    ])),
+    IconButton(onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const student.AcademicOverviewScreen())),icon:const Icon(Icons.notifications_none_rounded,color:Color(0xFF046A38))),
+   ]),
+   const SizedBox(height:16),
+   Container(padding:const EdgeInsets.all(19),decoration:BoxDecoration(borderRadius:BorderRadius.circular(22),gradient:const LinearGradient(begin:Alignment.topLeft,end:Alignment.bottomRight,colors:[Color(0xFF034D2B),Color(0xFF087B46)])),
+    child:Stack(children:[
+     Positioned(right:-25,top:-36,child:Container(width:140,height:140,decoration:BoxDecoration(shape:BoxShape.circle,border:Border.all(color:const Color(0xFFFFC72C).withValues(alpha:.18),width:22)))),
+     Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+      const Text('LEARN • PREPARE • PROGRESS',style:TextStyle(color:Color(0xFFFFD95A),fontWeight:FontWeight.w900,fontSize:9,letterSpacing:1.2)),
+      const SizedBox(height:11),const Text('Your academic journey\nstarts here.',style:TextStyle(color:Colors.white,fontWeight:FontWeight.w900,fontSize:25,height:1.12)),
+      const SizedBox(height:8),const Text('Prepare for your next examination, discover your university and manage your student life — all in one place.',style:TextStyle(color:Color(0xFFE5F2E9),fontSize:12,height:1.5)),
+      const SizedBox(height:16),FilledButton(onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const PreVarsityPortalScreen())),style:FilledButton.styleFrom(backgroundColor:const Color(0xFFFFC72C),foregroundColor:const Color(0xFF153B27)),child:const Text('Explore learning portal',style:TextStyle(fontWeight:FontWeight.w900))),
+     ]),
+    ]),
+   ),
+   const SizedBox(height:18),
+   const Text('YOUR ACADEMIC SPACES',style:TextStyle(color:Color(0xFF046A38),fontSize:10,fontWeight:FontWeight.w900,letterSpacing:1.2)),
+   const SizedBox(height:9),
+   _AcademicFeatureCard(icon:Icons.auto_stories_rounded,number:'01 · PRE-VARSITY',title:'Exam preparation & admission',detail:'JAMB UTME, WAEC, NECO, GCE, JUPEB, Pre-degree, tutorials, news and aspirant community.',tint:const Color(0xFFE8F3EC),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const PreVarsityPortalScreen()))),
+   const SizedBox(height:11),
+   _AcademicFeatureCard(icon:Icons.account_balance_rounded,number:'02 · UNIVERSITY',title:'University & student portal',detail:'Find institutions, explore faculties and departments, register your courses and manage academic life.',tint:const Color(0xFFFFF4D2),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const UniversityStudentPortalScreen()))),
+   const SizedBox(height:19),
+   const Text('STUDENT TOOLKIT',style:TextStyle(color:Color(0xFF046A38),fontSize:10,fontWeight:FontWeight.w900,letterSpacing:1.2)),
+   const SizedBox(height:10),
+   GridView.count(shrinkWrap:true,physics:const NeverScrollableScrollPhysics(),crossAxisCount:2,mainAxisSpacing:10,crossAxisSpacing:10,childAspectRatio:1.55,children:[
+    _AcademicToolTile(icon:Icons.dashboard_rounded,title:'My dashboard',detail:'Activity & progress',onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const student.AcademicOverviewScreen()))),
+    _AcademicToolTile(icon:Icons.account_circle_outlined,title:'Academic profile',detail:'Institution & programme',onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const AcademicStudentProfileScreen()))),
+    _AcademicToolTile(icon:Icons.calculate_outlined,title:'GPA calculator',detail:'Estimate your grades',onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const GpaCalculatorScreen()))),
+    _AcademicToolTile(icon:Icons.event_note_outlined,title:'Study planner',detail:'Tasks & deadlines',onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const StudyPlannerScreen()))),
+   ]),
+  ])),
+ );
+}
+
+class PreVarsityPortalScreen extends StatefulWidget {
+ const PreVarsityPortalScreen({super.key});
+ @override State<PreVarsityPortalScreen> createState()=>_PreVarsityPortalScreenState();
+}
+class _PreVarsityPortalScreenState extends State<PreVarsityPortalScreen>{
+ String previousBillboardPage='learning';
+ @override void initState(){super.initState();previousBillboardPage=student.cvBillboardActivePage.value;student.cvBillboardActivePage.value='academic';}
+ @override void dispose(){if(student.cvBillboardActivePage.value=='academic')student.cvBillboardActivePage.value=previousBillboardPage;super.dispose();}
+ @override Widget build(BuildContext context)=>Scaffold(
+  backgroundColor:const Color(0xFFF5F8F6),appBar:AppBar(title:const Text('Pre-varsity portal')),
+  body:ListView(padding:const EdgeInsets.all(16),children:[
+   Container(padding:const EdgeInsets.all(19),decoration:BoxDecoration(borderRadius:BorderRadius.circular(20),gradient:const LinearGradient(colors:[Color(0xFF046A38),Color(0xFF0B8750)])),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+    const Text('YOUR NEXT CHAPTER BEGINS NOW',style:TextStyle(color:Color(0xFFFFD95A),fontSize:9,fontWeight:FontWeight.w900,letterSpacing:1)),
+    const SizedBox(height:9),const Text('Prepare with confidence.',style:TextStyle(color:Colors.white,fontSize:23,fontWeight:FontWeight.w900)),
+    const SizedBox(height:6),const Text('Lessons, past questions, admission intelligence and a community of aspirants.',style:TextStyle(color:Color(0xFFE5F2E9),fontSize:12,height:1.5)),
+    const SizedBox(height:14),student.CreatorVerseBillboard(placement:'academic'),
+   ]),
+   const SizedBox(height:19),const Text('EXPLORE EXAMINATION PATHWAYS',style:TextStyle(color:Color(0xFF046A38),fontSize:10,fontWeight:FontWeight.w900,letterSpacing:1.1)),
+   const SizedBox(height:9),
+   for(final e in [
+    ['JAMB UTME','CBT practice, syllabus, past questions and tutorials',Icons.edit_note_rounded],
+    ['WAEC','Classroom lessons, reading materials and practice',Icons.menu_book_rounded],
+    ['NECO','Subject guides, revision and examination practice',Icons.school_outlined],
+    ['GCE','General Certificate Examination preparation',Icons.assignment_outlined],
+    ['JUPEB & Pre-degree','Alternative university-entry pathways',Icons.account_balance_outlined],
+   ])Card(color:Colors.white,elevation:0,shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(15),side:const BorderSide(color:Color(0xFFE2EAE4))),child:ListTile(leading:Container(width:42,height:42,decoration:BoxDecoration(color:const Color(0xFFEAF4ED),borderRadius:BorderRadius.circular(12)),child:Icon(e[2] as IconData,color:const Color(0xFF046A38))),title:Text(e[0] as String,style:const TextStyle(color:Color(0xFF1D2B23),fontWeight:FontWeight.w900)),subtitle:Text(e[1] as String,style:const TextStyle(color:Color(0xFF718078),fontSize:11)),trailing:const Icon(Icons.chevron_right,color:Color(0xFF046A38)),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const UniversityEntranceExamHubScreen())))),
+   const SizedBox(height:18),const Text('LEARN & CONNECT',style:TextStyle(color:Color(0xFF046A38),fontSize:10,fontWeight:FontWeight.w900,letterSpacing:1.1)),
+   const SizedBox(height:9),
+   _AcademicFeatureCard(icon:Icons.newspaper_rounded,number:'ADMISSION & EXAM NEWS',title:'Latest verified updates',detail:'JAMB, WAEC, NECO, scholarship and university admission notices from official sources.',tint:const Color(0xFFE8F3EC),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const AcademicNewsFeedScreen()))),
+   const SizedBox(height:9),
+   _AcademicFeatureCard(icon:Icons.play_circle_outline_rounded,number:'CLASSROOM',title:'Video lessons & reading materials',detail:'Browse published lessons, study notes and resources by examination body and subject.',tint:const Color(0xFFE8F3EC),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const student.AcademicLibraryScreen()))),
+   const SizedBox(height:9),
+   _AcademicFeatureCard(icon:Icons.groups_2_outlined,number:'ASPIRANT COMMUNITY',title:'Ask, discuss & find your people',detail:'Post questions, share admission experiences and reply to fellow aspirants.',tint:const Color(0xFFFFF4D2),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const AcademicAspirantCommunityScreen()))),
+   const SizedBox(height:9),
+   _AcademicFeatureCard(icon:Icons.forum_outlined,number:'WHATSAPP & STUDY GROUPS',title:'Find your school community',detail:'Request access to verified university-aspirant and examination study groups.',tint:const Color(0xFFE8F3EC),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const AcademicAspirantGroupsScreen()))),
+   const SizedBox(height:9),
+   _AcademicFeatureCard(icon:Icons.quiz_outlined,number:'PRACTICE CENTRE',title:'JAMB & entrance CBT practice',detail:'Timed practice, question navigation, saved attempts and performance history.',tint:const Color(0xFFE8F3EC),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const AcademicAssessmentsScreen()))),
+  ]),
+ );
+}
+
+class AcademicAspirantGroupsScreen extends StatefulWidget {
+ const AcademicAspirantGroupsScreen({super.key});
+ @override State<AcademicAspirantGroupsScreen> createState()=>_AcademicAspirantGroupsScreenState();
+}
+class _AcademicAspirantGroupsScreenState extends State<AcademicAspirantGroupsScreen>{
+ final search=TextEditingController();String kind='all';late Future<List<Map<String,dynamic>>> groups;bool busy=false;
+ @override void initState(){super.initState();groups=_load();}
+ @override void dispose(){search.dispose();super.dispose();}
+ Future<List<Map<String,dynamic>>> _load() async {
+  final raw=await _academicDb.from('academic_aspirant_groups')
+   .select('id,name,description,group_type,institution_id,exam_board_id,state_region,tags,is_official,request_required,academic_institutions(name),academic_exam_boards(name)')
+   .eq('published',true).eq('verification_status','verified').order('name').limit(100);
+  final rows=List<Map<String,dynamic>>.from(raw),user=_academicDb.auth.currentUser;
+  if(user==null)return rows;
+  final reqRaw=await _academicDb.from('academic_aspirant_group_requests').select('id,group_id,status,requested_at').eq('user_id',user.id).order('requested_at',ascending:false);
+  final requests=<String,Map<String,dynamic>>{};
+  for(final r in List<Map<String,dynamic>>.from(reqRaw)){requests.putIfAbsent(r['group_id'].toString(),()=>r);}
+  final inviteIds=rows.where((g)=>g['request_required']!=true||requests[g['id'].toString()]?['status']=='approved').map((g)=>g['id'].toString()).toList();
+  final invites=<String,String>{};
+  if(inviteIds.isNotEmpty){
+   final inv=await _academicDb.from('academic_aspirant_group_invites').select('group_id,invite_url').inFilter('group_id',inviteIds);
+   for(final x in List<Map<String,dynamic>>.from(inv)){invites[x['group_id'].toString()]=x['invite_url'].toString();}
+  }
+  for(final g in rows){g['request']=requests[g['id'].toString()];g['invite_url']=invites[g['id'].toString()];}
+  return rows;
+ }
+ Future<void> _refresh() async {if(!mounted)return;final next=_load();setState(()=>groups=next);await next;}
+ String _type(String raw)=>({'whatsapp':'WhatsApp group','study_circle':'Study circle','exam_prep':'Exam preparation','school_aspirants':'School aspirants'}[raw]??'Aspirant group');
+ Future<void> _request(Map<String,dynamic> group) async {
+  final user=_academicDb.auth.currentUser;
+  if(user==null){ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Sign in to request a group invite.')));return;}
+  final req=group['request'] as Map?;
+  if(req?['status']=='pending'){
+   final yes=await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(title:const Text('Cancel request?'),content:Text('Cancel your request to join ${group['name']}?'),actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Keep request')),FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('Cancel request'))]));
+   if(yes!=true)return;
+   try{await _academicDb.from('academic_aspirant_group_requests').update({'status':'cancelled'}).eq('id',req!['id']).eq('user_id',user.id);await _refresh();}
+   catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('Could not cancel request: $e')));}
+   return;
+  }
+  if(group['request_required']!=true){
+   final url=(group['invite_url']??'').toString();final uri=Uri.tryParse(url);
+   if(uri!=null&&uri.scheme=='https'){await launchUrl(uri,mode:LaunchMode.externalApplication);return;}
+   ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('The group invite is not available. Please contact support.')));return;
+  }
+  if(req?['status']=='approved'){final uri=Uri.tryParse((group['invite_url']??'').toString());if(uri!=null&&uri.scheme=='https')await launchUrl(uri,mode:LaunchMode.externalApplication);return;}
+  setState(()=>busy=true);
+  try{await _academicDb.from('academic_aspirant_group_requests').insert({'group_id':group['id'],'user_id':user.id,'message':''});await _refresh();if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Your request has been sent for admin review.')));}
+  catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('Could not send request: $e')));}
+  if(mounted)setState(()=>busy=false);
+ }
+ @override Widget build(BuildContext context)=>Scaffold(
+  backgroundColor:const Color(0xFFF5F8F6),appBar:AppBar(title:const Text('Aspirant WhatsApp groups')),
+  body:FutureBuilder<List<Map<String,dynamic>>>(future:groups,builder:(context,s){
+   if(s.connectionState!=ConnectionState.done)return const Center(child:CircularProgressIndicator(color:_academicGreen));
+   if(s.hasError)return const _AcademicEmpty(title:'Group directory unavailable',detail:'Please check your connection and try again.');
+   final all=s.data??[],term=search.text.trim().toLowerCase();
+   final rows=all.where((g){
+    final t=(g['group_type']??'').toString(),tags=(g['tags'] is List?(g['tags'] as List).join(' '):'');
+    final school=(g['academic_institutions'] is Map?(g['academic_institutions'] as Map)['name']??'':'').toString();
+    final exam=(g['academic_exam_boards'] is Map?(g['academic_exam_boards'] as Map)['name']??'':'').toString();
+    return (kind=='all'||kind==t)&& (term.isEmpty||['name','description','state_region'].any((k)=>(g[k]??'').toString().toLowerCase().contains(term))||school.toLowerCase().contains(term)||exam.toLowerCase().contains(term)||tags.toLowerCase().contains(term));
+   }).toList();
+   Widget chip(String value,String label)=>Padding(padding:const EdgeInsets.only(right:7),child:ChoiceChip(label:Text(label),selected:kind==value,selectedColor:const Color(0xFFFFE9A5),backgroundColor:Colors.white,labelStyle:TextStyle(color:kind==value?const Color(0xFF16452D):const Color(0xFF5C6B62),fontSize:10,fontWeight:FontWeight.w800),side:const BorderSide(color:Color(0xFFE1EAE4)),onSelected:(_)=>setState(()=>kind=value)));
+   return RefreshIndicator(color:_academicGreen,onRefresh:_refresh,child:ListView(padding:const EdgeInsets.fromLTRB(16,14,16,28),children:[
+    Container(padding:const EdgeInsets.all(18),decoration:BoxDecoration(borderRadius:BorderRadius.circular(18),gradient:const LinearGradient(colors:[Color(0xFF046A38),Color(0xFF0B8750)])),child:const Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+     Text('VERIFIED ASPIRANT GROUPS',style:TextStyle(color:Color(0xFFFFD95A),fontSize:9,fontWeight:FontWeight.w900,letterSpacing:1.1)),
+     SizedBox(height:8),Text('Find your school community.',style:TextStyle(color:Colors.white,fontSize:21,fontWeight:FontWeight.w900)),
+     SizedBox(height:6),Text('Discover exam-preparation circles and school-specific WhatsApp groups. Request access and track approval securely inside CreatorVerse.',style:TextStyle(color:Color(0xFFE5F2E9),fontSize:11,height:1.5)),
+    ])),
+    const SizedBox(height:13),TextField(controller:search,onChanged:(_)=>setState((){}),decoration:InputDecoration(prefixIcon:const Icon(Icons.search,color:_academicGreen),hintText:'Search school, examination or state…',filled:true,fillColor:Colors.white,border:OutlineInputBorder(borderRadius:BorderRadius.circular(13),borderSide:const BorderSide(color:Color(0xFFE1EAE4))))),
+    const SizedBox(height:10),SingleChildScrollView(scrollDirection:Axis.horizontal,child:Row(children:[chip('all','All groups'),chip('whatsapp','WhatsApp'),chip('study_circle','Study circles'),chip('exam_prep','Exam prep'),chip('school_aspirants','School aspirants')])),
+    const SizedBox(height:15),Row(mainAxisAlignment:MainAxisAlignment.spaceBetween,children:[const Text('AVAILABLE GROUPS',style:TextStyle(color:_academicGreen,fontSize:10,fontWeight:FontWeight.w900,letterSpacing:1.1)),Text('${rows.length} groups',style:const TextStyle(color:_academicMuted,fontSize:10))]),
+    const SizedBox(height:9),
+    if(rows.isEmpty)_AcademicEmpty(title:all.isEmpty?'No verified groups published yet':'No matching groups',detail:all.isEmpty?'The admin team will publish verified school and examination groups here.':'Try another school, examination or group type.'),
+    for(final g in rows)Container(margin:const EdgeInsets.only(bottom:10),padding:const EdgeInsets.all(14),decoration:BoxDecoration(color:Colors.white,borderRadius:BorderRadius.circular(15),border:Border.all(color:const Color(0xFFE1EAE4))),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+     Row(children:[Expanded(child:Text(g['name']??'Aspirant group',style:const TextStyle(color:Color(0xFF17251F),fontSize:14,fontWeight:FontWeight.w900))),if(g['is_official']==true)const Icon(Icons.verified,color:_academicGreen,size:16)]),
+     const SizedBox(height:5),Wrap(spacing:6,runSpacing:6,children:[Container(padding:const EdgeInsets.symmetric(horizontal:8,vertical:4),decoration:BoxDecoration(color:const Color(0xFFEAF4ED),borderRadius:BorderRadius.circular(20)),child:Text(_type((g['group_type']??'').toString()),style:const TextStyle(color:_academicGreen,fontSize:9,fontWeight:FontWeight.w900))),if((g['state_region']??'').toString().isNotEmpty)Text(g['state_region'],style:const TextStyle(color:_academicMuted,fontSize:10))]),
+     const SizedBox(height:7),if((g['academic_institutions'] is Map?(g['academic_institutions'] as Map)['name']??'':'').toString().isNotEmpty)Text((g['academic_institutions'] as Map)['name'].toString(),style:const TextStyle(color:Color(0xFF47584E),fontSize:11,fontWeight:FontWeight.w800)),
+     if((g['academic_exam_boards'] is Map?(g['academic_exam_boards'] as Map)['name']??'':'').toString().isNotEmpty)Text((g['academic_exam_boards'] as Map)['name'].toString(),style:const TextStyle(color:Color(0xFF47584E),fontSize:11,fontWeight:FontWeight.w800)),
+     if((g['description']??'').toString().isNotEmpty)Padding(padding:const EdgeInsets.only(top:6),child:Text(g['description'],style:const TextStyle(color:Color(0xFF68776F),fontSize:11,height:1.45))),
+     const SizedBox(height:11),SizedBox(width:double.infinity,child:FilledButton(onPressed:busy?null:()=>_request(g),style:FilledButton.styleFrom(backgroundColor:g['request_required']==true&&((g['request'] as Map?)?['status']=='pending')?const Color(0xFFFFE9A5):_academicGreen,foregroundColor:g['request_required']==true&&((g['request'] as Map?)?['status']=='pending')?const Color(0xFF5D4711):Colors.white),child:Text(
+      g['request_required']!=true?'Join group':((g['request'] as Map?)?['status']=='pending'?'Request pending · Cancel':((g['request'] as Map?)?['status']=='approved'?'Open approved invite':((g['request'] as Map?)?['status']=='declined'?'Request again':'Request to join'))),
+      style:const TextStyle(fontWeight:FontWeight.w900,fontSize:11),
+     ))),
+    ])),
+   ]));
+  }),
+ );
+}
+
+class AcademicAspirantCommunityScreen extends StatefulWidget {
+ const AcademicAspirantCommunityScreen({super.key});
+ @override State<AcademicAspirantCommunityScreen> createState()=>_AcademicAspirantCommunityScreenState();
+}
+class _AcademicAspirantCommunityScreenState extends State<AcademicAspirantCommunityScreen>{
+ final search=TextEditingController(),postTitle=TextEditingController(),postBody=TextEditingController();
+ String tag='JAMB';bool sending=false;late Future<List<Map<String,dynamic>>> posts;RealtimeChannel? channel;
+ static const tags=['JAMB','UTME','WAEC','NECO','GCE','Post-UTME','Admissions','University'];
+ @override void initState(){super.initState();posts=_load();channel=_academicDb.channel('academic-aspirant-community-feed').onPostgresChanges(event:PostgresChangeEvent.all,schema:'public',table:'community_posts',callback:(_)=>_refresh()).onPostgresChanges(event:PostgresChangeEvent.all,schema:'public',table:'community_comments',callback:(_)=>_refresh()).subscribe();}
+ @override void dispose(){search.dispose();postTitle.dispose();postBody.dispose();final c=channel;if(c!=null)unawaited(c.unsubscribe());super.dispose();}
+ Future<void> _refresh() async {if(!mounted)return;final next=_load();setState(()=>posts=next);await next;}
+ Future<List<Map<String,dynamic>>> _load() async {
+  final raw=await _academicDb.from('community_posts').select('id,user_id,title,description,category,tags,created_at').eq('category','Education').eq('status','published').order('created_at',ascending:false).limit(50);
+  final rows=List<Map<String,dynamic>>.from(raw);if(rows.isEmpty)return rows;
+  final ids=rows.map((r)=>r['id'].toString()).toList(),users=rows.map((r)=>r['user_id'].toString()).toSet().toList();
+  final result=await Future.wait<dynamic>([
+   _academicDb.from('public_profiles').select('id,full_name,username,avatar_url').inFilter('id',users),
+   _academicDb.from('community_reactions').select('post_id,user_id,reaction_type').inFilter('post_id',ids).limit(2500),
+   _academicDb.from('community_comments').select('post_id').inFilter('post_id',ids).limit(2500),
+  ]);
+  final profiles={for(final p in List<Map<String,dynamic>>.from(result[0]))p['id'].toString():p};
+  final reactions=List<Map<String,dynamic>>.from(result[1]),comments=List<Map<String,dynamic>>.from(result[2]),me=_academicDb.auth.currentUser?.id;
+  for(final row in rows){
+   final id=row['id'].toString(),mine=reactions.where((r)=>r['post_id'].toString()==id).toList();
+   row['author']=profiles[row['user_id'].toString()]??<String,dynamic>{};
+   row['like_count']=mine.length;row['liked']=mine.any((r)=>r['user_id']==me);
+   row['comment_count']=comments.where((c)=>c['post_id'].toString()==id).length;
+  }
+  return rows;
+ }
+ Future<void> _createPost() async {
+  final user=_academicDb.auth.currentUser;
+  if(user==null){ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Sign in to join the aspirant community.')));return;}
+  final title=postTitle.text.trim(),body=postBody.text.trim();
+  if(title.length<5||body.length<5){ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Add a clear title and a little more detail.')));return;}
+  setState(()=>sending=true);
+  try{
+   await _academicDb.from('community_posts').insert({'user_id':user.id,'title':title,'description':body,'category':'Education','tags':[tag],'status':'published','media_type':'none'});
+   postTitle.clear();postBody.clear();await _refresh();
+   if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Your post is now in the aspirant community.')));
+  }catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('Could not publish your post: $e')));}
+  if(mounted)setState(()=>sending=false);
+ }
+ Future<void> _toggleLike(Map<String,dynamic> post) async {
+  final user=_academicDb.auth.currentUser;
+  if(user==null){ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Sign in to react to a post.')));return;}
+  try{
+   if(post['liked']==true){await _academicDb.from('community_reactions').delete().eq('post_id',post['id']).eq('user_id',user.id);}
+   else{await _academicDb.from('community_reactions').insert({'post_id':post['id'],'user_id':user.id,'reaction_type':'like'});}
+   await _refresh();
+  }catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('Reaction failed: $e')));}
+ }
+ String _when(dynamic raw){final d=DateTime.tryParse((raw??'').toString());if(d==null)return '';final diff=DateTime.now().difference(d.toLocal());if(diff.inMinutes<1)return 'Just now';if(diff.inHours<1)return '${diff.inMinutes}m ago';if(diff.inDays<1)return '${diff.inHours}h ago';return '${diff.inDays}d ago';}
+ @override Widget build(BuildContext context)=>Scaffold(
+  backgroundColor:const Color(0xFFF5F8F6),appBar:AppBar(title:const Text('Pre-varsity community')),
+  body:FutureBuilder<List<Map<String,dynamic>>>(future:posts,builder:(context,s){
+   if(s.connectionState!=ConnectionState.done)return const Center(child:CircularProgressIndicator(color:_academicGreen));
+   if(s.hasError)return const _AcademicEmpty(title:'Community unavailable',detail:'Please check your connection and try again.');
+   final all=s.data??[],term=search.text.trim().toLowerCase();
+   final rows=all.where((r)=>term.isEmpty||['title','description'].any((k)=>(r[k]??'').toString().toLowerCase().contains(term))||((r['tags'] is List?(r['tags'] as List).join(' '):'').toLowerCase().contains(term))).toList();
+   return RefreshIndicator(color:_academicGreen,onRefresh:_refresh,child:ListView(padding:const EdgeInsets.fromLTRB(16,14,16,28),children:[
+    Container(padding:const EdgeInsets.all(18),decoration:BoxDecoration(borderRadius:BorderRadius.circular(18),gradient:const LinearGradient(colors:[Color(0xFF046A38),Color(0xFF0B8750)])),child:const Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+     Text('ASPIRANTS · DISCUSS · CONNECT',style:TextStyle(color:Color(0xFFFFD95A),fontSize:9,fontWeight:FontWeight.w900,letterSpacing:1.1)),
+     SizedBox(height:8),Text('Your next chapter starts with a conversation.',style:TextStyle(color:Colors.white,fontSize:21,fontWeight:FontWeight.w900,height:1.15)),
+     SizedBox(height:6),Text('Ask about JAMB, share examination experiences, discuss admission updates and connect with people applying to the same institutions.',style:TextStyle(color:Color(0xFFE5F2E9),fontSize:11,height:1.5)),
+    ])),
+    const SizedBox(height:14),
+    Container(padding:const EdgeInsets.all(14),decoration:BoxDecoration(color:Colors.white,borderRadius:BorderRadius.circular(16),border:Border.all(color:const Color(0xFFE1EAE4))),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+     const Text('START A DISCUSSION',style:TextStyle(color:_academicGreen,fontSize:10,fontWeight:FontWeight.w900,letterSpacing:1)),
+     const SizedBox(height:9),TextField(controller:postTitle,maxLength:100,decoration:const InputDecoration(labelText:'Discussion title',hintText:'e.g. Who has received their Post-UTME screening date?',border:OutlineInputBorder())),
+     const SizedBox(height:9),TextField(controller:postBody,minLines:2,maxLines:4,maxLength:1200,decoration:const InputDecoration(labelText:'Your question or update',hintText:'Share the details so other aspirants can help…',border:OutlineInputBorder())),
+     const SizedBox(height:8),Wrap(spacing:7,runSpacing:7,children:[for(final t in tags)ChoiceChip(label:Text(t),selected:tag==t,selectedColor:const Color(0xFFFFE9A5),backgroundColor:const Color(0xFFF5F8F6),labelStyle:TextStyle(color:tag==t?const Color(0xFF16452D):const Color(0xFF5C6B62),fontSize:10,fontWeight:FontWeight.w800),onSelected:(_)=>setState(()=>tag=t))]),
+     const SizedBox(height:10),SizedBox(width:double.infinity,child:FilledButton.icon(onPressed:sending?null:_createPost,icon:sending?const SizedBox(width:16,height:16,child:CircularProgressIndicator(strokeWidth:2)):const Icon(Icons.send_rounded),label:Text(sending?'Publishing…':'Publish discussion'),style:FilledButton.styleFrom(backgroundColor:_academicGreen,foregroundColor:Colors.white))),
+    ])),
+    const SizedBox(height:16),
+    TextField(controller:search,onChanged:(_)=>setState((){}),decoration:InputDecoration(prefixIcon:const Icon(Icons.search,color:_academicGreen),hintText:'Search questions, JAMB, schools…',filled:true,fillColor:Colors.white,border:OutlineInputBorder(borderRadius:BorderRadius.circular(13),borderSide:const BorderSide(color:Color(0xFFE1EAE4))))),
+    const SizedBox(height:14),Row(mainAxisAlignment:MainAxisAlignment.spaceBetween,children:[const Text('ASPIRANT DISCUSSIONS',style:TextStyle(color:_academicGreen,fontSize:10,fontWeight:FontWeight.w900,letterSpacing:1.1)),Text('${rows.length} posts',style:const TextStyle(color:_academicMuted,fontSize:10))]),
+    const SizedBox(height:9),
+    if(rows.isEmpty)_AcademicEmpty(title:all.isEmpty?'Be the first to start a discussion':'No matching discussions',detail:all.isEmpty?'Ask a question about an examination or university admission. Your post will be visible to other aspirants and moderated by CreatorVerse community rules.':'Try another search term.'),
+    for(final post in rows)Container(margin:const EdgeInsets.only(bottom:10),padding:const EdgeInsets.all(14),decoration:BoxDecoration(color:Colors.white,borderRadius:BorderRadius.circular(15),border:Border.all(color:const Color(0xFFE1EAE4))),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+     Row(children:[CircleAvatar(radius:16,backgroundColor:const Color(0xFFEAF4ED),child:Text((((post['author'] as Map?)?['full_name']??'A').toString().trim().isNotEmpty?((post['author'] as Map?)?['full_name']??'A').toString().trim()[0]:'A').toUpperCase(),style:const TextStyle(color:_academicGreen,fontWeight:FontWeight.w900))),const SizedBox(width:8),Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text((post['author'] as Map?)?['full_name']??'CreatorVerse member',style:const TextStyle(fontSize:11,fontWeight:FontWeight.w900)),Text(_when(post['created_at']),style:const TextStyle(color:_academicMuted,fontSize:9))])),Container(padding:const EdgeInsets.symmetric(horizontal:8,vertical:4),decoration:BoxDecoration(color:const Color(0xFFFFF4D2),borderRadius:BorderRadius.circular(20)),child:Text(((post['tags'] is List&&(post['tags'] as List).isNotEmpty)?(post['tags'] as List).first:'Education').toString(),style:const TextStyle(color:Color(0xFF7A5A12),fontSize:8,fontWeight:FontWeight.w900)))]),
+     const SizedBox(height:10),Text(post['title']??'',style:const TextStyle(color:Color(0xFF17251F),fontSize:14,fontWeight:FontWeight.w900)),const SizedBox(height:5),Text(post['description']??'',style:const TextStyle(color:Color(0xFF52645A),fontSize:12,height:1.5)),
+     const SizedBox(height:11),Row(children:[
+      TextButton.icon(onPressed:()=>_toggleLike(post),icon:Icon(post['liked']==true?Icons.thumb_up:Icons.thumb_up_outlined,size:16,color:post['liked']==true?_academicGreen:_academicMuted),label:Text('Helpful · ${post['like_count']??0}',style:const TextStyle(fontSize:10))),
+      const Spacer(),TextButton.icon(onPressed:()=>showModalBottomSheet<void>(context:context,isScrollControlled:true,backgroundColor:Colors.transparent,builder:(_)=>AcademicAspirantCommentsSheet(postId:post['id'].toString(),postTitle:post['title'].toString())),icon:const Icon(Icons.chat_bubble_outline,size:16,color:_academicGreen),label:Text('Reply · ${post['comment_count']??0}',style:const TextStyle(fontSize:10,color:_academicGreen))),
+     ]),
+    ])),
+   ]));
+  }),
+ );
+}
+
+class AcademicAspirantCommentsSheet extends StatefulWidget {
+ final String postId,postTitle;
+ const AcademicAspirantCommentsSheet({super.key,required this.postId,required this.postTitle});
+ @override State<AcademicAspirantCommentsSheet> createState()=>_AcademicAspirantCommentsSheetState();
+}
+class _AcademicAspirantCommentsSheetState extends State<AcademicAspirantCommentsSheet>{
+ final input=TextEditingController();String? replyingTo;String replyName='';bool sending=false;late Future<List<Map<String,dynamic>>> comments;
+ @override void initState(){super.initState();comments=_load();}
+ @override void dispose(){input.dispose();super.dispose();}
+ Future<List<Map<String,dynamic>>> _load() async {
+  final raw=await _academicDb.from('community_comments').select('id,user_id,body,created_at,parent_id').eq('post_id',widget.postId).order('created_at');
+  final rows=List<Map<String,dynamic>>.from(raw);if(rows.isEmpty)return rows;
+  final ids=rows.map((r)=>r['user_id'].toString()).toSet().toList();
+  final prof=await _academicDb.from('public_profiles').select('id,full_name,username,avatar_url').inFilter('id',ids);
+  final profiles={for(final p in List<Map<String,dynamic>>.from(prof))p['id'].toString():p};
+  for(final r in rows){r['author']=profiles[r['user_id'].toString()]??<String,dynamic>{};}
+  return rows;
+ }
+ Future<void> _send() async {
+  final user=_academicDb.auth.currentUser,body=input.text.trim();if(user==null){ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Sign in to reply.')));return;}if(body.isEmpty||sending)return;
+  setState(()=>sending=true);
+  try{await _academicDb.from('community_comments').insert({'post_id':widget.postId,'user_id':user.id,'body':body,'parent_id':replyingTo});input.clear();replyingTo=null;replyName='';final next=_load();setState(()=>comments=next);await next;}
+  catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('Reply failed: $e')));}
+  if(mounted)setState(()=>sending=false);
+ }
+ @override Widget build(BuildContext context)=>Container(
+  height:MediaQuery.of(context).size.height*.82,decoration:const BoxDecoration(color:Colors.white,borderRadius:BorderRadius.vertical(top:Radius.circular(22))),
+  child:SafeArea(child:Column(children:[
+   Padding(padding:const EdgeInsets.fromLTRB(18,14,18,10),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+    Center(child:Container(width:40,height:4,decoration:BoxDecoration(color:const Color(0xFFD8E2DB),borderRadius:BorderRadius.circular(9)))),
+    const SizedBox(height:14),Text('Discussion replies',style:const TextStyle(fontSize:19,fontWeight:FontWeight.w900,color:Color(0xFF17251F))),
+    const SizedBox(height:3),Text(widget.postTitle,maxLines:2,overflow:TextOverflow.ellipsis,style:const TextStyle(color:_academicMuted,fontSize:11)),
+   ])),
+   Expanded(child:FutureBuilder<List<Map<String,dynamic>>>(future:comments,builder:(context,s){if(s.connectionState!=ConnectionState.done)return const Center(child:CircularProgressIndicator(color:_academicGreen));if(s.hasError)return const _AcademicEmpty(title:'Replies unavailable',detail:'Please try again.');final rows=s.data??[];if(rows.isEmpty)return const _AcademicEmpty(title:'No replies yet',detail:'Be the first to help this aspirant.');return ListView(padding:const EdgeInsets.symmetric(horizontal:16),children:[for(final r in rows)Container(margin:const EdgeInsets.only(bottom:8),padding:const EdgeInsets.all(11),decoration:BoxDecoration(color:const Color(0xFFF5F8F6),borderRadius:BorderRadius.circular(12)),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text((r['author'] as Map?)?['full_name']??'Aspirant',style:const TextStyle(fontSize:10,fontWeight:FontWeight.w900)),const SizedBox(height:4),Text(r['body']??'',style:const TextStyle(fontSize:12,height:1.45)),Align(alignment:Alignment.centerRight,child:TextButton(onPressed:()=>setState((){replyingTo=r['id'].toString();replyName=((r['author'] as Map?)?['full_name']??'Aspirant').toString();}),child:const Text('Reply',style:TextStyle(fontSize:10,color:_academicGreen))))]))]);})),
+   if(replyingTo!=null)Padding(padding:const EdgeInsets.fromLTRB(14,0,14,5),child:Row(children:[Expanded(child:Text('Replying to $replyName',style:const TextStyle(color:_academicGreen,fontSize:10,fontWeight:FontWeight.w800))),TextButton(onPressed:()=>setState((){replyingTo=null;replyName='';}),child:const Text('Cancel'))])),
+   Padding(padding:const EdgeInsets.fromLTRB(12,6,12,12),child:Row(children:[Expanded(child:TextField(controller:input,minLines:1,maxLines:3,maxLength:1000,decoration:InputDecoration(hintText:'Write a reply…',filled:true,fillColor:const Color(0xFFF5F8F6),border:OutlineInputBorder(borderRadius:BorderRadius.circular(20),borderSide:BorderSide.none)))),const SizedBox(width:8),IconButton.filled(onPressed:sending?null:_send,style:IconButton.styleFrom(backgroundColor:_academicGreen),icon:sending?const SizedBox(width:16,height:16,child:CircularProgressIndicator(strokeWidth:2,color:Colors.white)):const Icon(Icons.send_rounded))])),
+  ])),
+ );
+}
+class AcademicNewsFeedScreen extends StatefulWidget {
+ const AcademicNewsFeedScreen({super.key});
+ @override State<AcademicNewsFeedScreen> createState()=>_AcademicNewsFeedScreenState();
+}
+class _AcademicNewsFeedScreenState extends State<AcademicNewsFeedScreen>{
+ final search=TextEditingController();late Future<List<Map<String,dynamic>>> news;String category='all';RealtimeChannel? channel;
+ @override void initState(){super.initState();news=_load();channel=_academicDb.channel('academic-news-feed').onPostgresChanges(event:PostgresChangeEvent.all,schema:'public',table:'academic_news',callback:(_){if(mounted)setState(()=>news=_load());}).subscribe();}
+ @override void dispose(){search.dispose();final c=channel;if(c!=null)unawaited(c.unsubscribe());super.dispose();}
+ Future<List<Map<String,dynamic>>> _load() async {
+  var universityVerified=false;final user=_academicDb.auth.currentUser;if(user!=null){final p=await _academicDb.from('academic_student_profiles').select('verification_status,profile_completed,student_status').eq('user_id',user.id).maybeSingle();universityVerified=p!=null&&p['verification_status']=='verified'&&p['profile_completed']==true&&p['student_status']=='current';}
+  final audienceFilter=universityVerified?'audience.eq.all,audience.eq.prevarsity,audience.eq.university':'audience.eq.all,audience.eq.prevarsity';
+  final rows=await _academicDb.from('academic_news')
+   .select('id,title,summary,body,news_type,audience,source_name,source_url,image_url,tags,published_at,is_pinned,academic_institutions(name),academic_exam_boards(name)')
+   .eq('published',true).eq('verification_status','verified')
+   .or(audienceFilter)
+   .order('is_pinned',ascending:false).order('published_at',ascending:false).limit(40);
+  return List<Map<String,dynamic>>.from(rows);
+ }
+ String _label(String value)=>({'admission':'ADMISSIONS','exam_update':'EXAM UPDATE','institution_news':'UNIVERSITY NEWS','scholarship':'SCHOLARSHIP','deadline':'DEADLINE','general':'ACADEMIC NEWS'}[value]??'ACADEMIC NEWS');
+ String _date(dynamic value){final d=DateTime.tryParse((value??'').toString());if(d==null)return '';final x=d.toLocal();return '${x.day.toString().padLeft(2,'0')}/${x.month.toString().padLeft(2,'0')}/${x.year}';}
+ Future<void> _open(Map<String,dynamic> item) async {
+  await showModalBottomSheet<void>(context:context,isScrollControlled:true,backgroundColor:Colors.transparent,builder:(ctx)=>Container(
+   constraints:BoxConstraints(maxHeight:MediaQuery.of(ctx).size.height*.88),
+   decoration:const BoxDecoration(color:Colors.white,borderRadius:BorderRadius.vertical(top:Radius.circular(22))),
+   child:SafeArea(child:SingleChildScrollView(padding:const EdgeInsets.fromLTRB(20,14,20,24),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+    Center(child:Container(width:42,height:4,decoration:BoxDecoration(color:const Color(0xFFD8E2DB),borderRadius:BorderRadius.circular(9)))),
+    const SizedBox(height:18),Text(_label((item['news_type']??'general').toString()),style:const TextStyle(color:_academicGreen,fontSize:10,fontWeight:FontWeight.w900,letterSpacing:1)),
+    const SizedBox(height:8),Text(item['title']??'Academic update',style:const TextStyle(fontSize:22,fontWeight:FontWeight.w900,color:Color(0xFF17251F))),
+    const SizedBox(height:8),Text(item['summary']??'',style:const TextStyle(fontSize:13,color:Color(0xFF53645A),height:1.5)),
+    if((item['body']??'').toString().trim().isNotEmpty)Padding(padding:const EdgeInsets.only(top:15),child:Text(item['body'].toString(),style:const TextStyle(fontSize:13,color:Color(0xFF26362D),height:1.65))),
+    const SizedBox(height:14),Text('SOURCE: ${(item['source_name']??'Official source').toString()}',style:const TextStyle(color:Color(0xFF718078),fontSize:10,fontWeight:FontWeight.w800)),
+    if((item['source_url']??'').toString().isNotEmpty)Padding(padding:const EdgeInsets.only(top:12),child:FilledButton.icon(
+     onPressed:()async{final uri=Uri.tryParse(item['source_url'].toString());if(uri!=null&&(uri.scheme=='https'||uri.scheme=='http'))await launchUrl(uri,mode:LaunchMode.externalApplication);},
+     icon:const Icon(Icons.open_in_new),label:const Text('Open official source'),style:FilledButton.styleFrom(backgroundColor:_academicGreen,foregroundColor:Colors.white),
+    )),
+   ]))),
+  ));
+ }
+ @override Widget build(BuildContext context)=>Scaffold(
+  backgroundColor:const Color(0xFFF5F8F6),appBar:AppBar(title:const Text('Academic news & updates')),
+  body:FutureBuilder<List<Map<String,dynamic>>>(future:news,builder:(context,s){
+   if(s.connectionState!=ConnectionState.done)return const Center(child:CircularProgressIndicator(color:_academicGreen));
+   if(s.hasError)return const _AcademicEmpty(title:'News feed unavailable',detail:'CreatorVerse could not load verified academic updates. Please refresh and try again.');
+   final all=s.data??[];final term=search.text.trim().toLowerCase();
+   final rows=all.where((r){
+    final kind=(r['news_type']??'general').toString();
+    final tags=(r['tags'] is List?(r['tags'] as List).join(' '):'');
+    final institution=(r['academic_institutions'] is Map?(r['academic_institutions'] as Map)['name']??'':'').toString();
+    final board=(r['academic_exam_boards'] is Map?(r['academic_exam_boards'] as Map)['name']??'':'').toString();
+    final matches=term.isEmpty||['title','summary','body','source_name','state_region'].any((k)=>(r[k]??'').toString().toLowerCase().contains(term))||tags.toLowerCase().contains(term)||institution.toLowerCase().contains(term)||board.toLowerCase().contains(term);
+    return (category=='all'||kind==category)&&matches;
+   }).toList();
+   return RefreshIndicator(color:_academicGreen,onRefresh:()async{setState(()=>news=_load());await news;},child:ListView(padding:const EdgeInsets.fromLTRB(16,14,16,28),children:[
+    Container(padding:const EdgeInsets.all(18),decoration:BoxDecoration(borderRadius:BorderRadius.circular(18),gradient:const LinearGradient(colors:[Color(0xFF046A38),Color(0xFF0B8750)])),child:const Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+     Text('VERIFIED ACADEMIC INTELLIGENCE',style:TextStyle(color:Color(0xFFFFD95A),fontSize:9,fontWeight:FontWeight.w900,letterSpacing:1.1)),
+     SizedBox(height:8),Text('Know what is happening.\nNever miss an important date.',style:TextStyle(color:Colors.white,fontSize:21,fontWeight:FontWeight.w900,height:1.15)),
+     SizedBox(height:6),Text('Admission notices, examination updates, scholarships and official university announcements.',style:TextStyle(color:Color(0xFFE5F2E9),fontSize:11,height:1.5)),
+    ])),
+    const SizedBox(height:14),
+    TextField(controller:search,onChanged:(_)=>setState((){}),decoration:InputDecoration(prefixIcon:const Icon(Icons.search,color:_academicGreen),hintText:'Search admission, JAMB, university…',filled:true,fillColor:Colors.white,border:OutlineInputBorder(borderRadius:BorderRadius.circular(13),borderSide:const BorderSide(color:Color(0xFFE1EAE4))),enabledBorder:OutlineInputBorder(borderRadius:BorderRadius.circular(13),borderSide:const BorderSide(color:Color(0xFFE1EAE4))))),
+    const SizedBox(height:11),
+    Wrap(spacing:7,runSpacing:7,children:[
+     ['all','All'],['admission','Admissions'],['exam_update','Exams'],['institution_news','Universities'],['scholarship','Scholarships'],['deadline','Deadlines']
+    ].map((f)=>ChoiceChip(label:Text(f[1]),selected:category==f[0],selectedColor:const Color(0xFFFFE9A5),backgroundColor:Colors.white,labelStyle:TextStyle(color:category==f[0]?const Color(0xFF16452D):const Color(0xFF5C6B62),fontWeight:FontWeight.w800,fontSize:10),side:const BorderSide(color:Color(0xFFE1EAE4)),onSelected:(_)=>setState(()=>category=f[0]))).toList()),
+    const SizedBox(height:15),
+    Row(mainAxisAlignment:MainAxisAlignment.spaceBetween,children:[const Text('LATEST UPDATES',style:TextStyle(color:_academicGreen,fontSize:10,fontWeight:FontWeight.w900,letterSpacing:1.1)),Text('${rows.length} updates',style:const TextStyle(color:_academicMuted,fontSize:10))]),
+    const SizedBox(height:9),
+    if(rows.isEmpty)_AcademicEmpty(title:all.isEmpty?'No verified updates published yet':'No matching updates',detail:all.isEmpty?'The academic news service is connected. Updates will appear here after an administrator verifies and publishes an official notice.':'Try another search or category.'),
+    for(final item in rows)Container(margin:const EdgeInsets.only(bottom:10),decoration:BoxDecoration(color:Colors.white,borderRadius:BorderRadius.circular(16),border:Border.all(color:const Color(0xFFE1EAE4))),child:InkWell(borderRadius:BorderRadius.circular(16),onTap:()=>_open(item),child:Padding(padding:const EdgeInsets.all(13),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+     if((item['image_url']??'').toString().isNotEmpty)ClipRRect(borderRadius:BorderRadius.circular(11),child:Image.network(item['image_url'],height:142,width:double.infinity,fit:BoxFit.cover,errorBuilder:(_,__,___)=>const SizedBox.shrink())),
+     if((item['image_url']??'').toString().isNotEmpty)const SizedBox(height:10),
+     Row(children:[Container(padding:const EdgeInsets.symmetric(horizontal:8,vertical:5),decoration:BoxDecoration(color:const Color(0xFFEAF4ED),borderRadius:BorderRadius.circular(20)),child:Text(_label((item['news_type']??'general').toString()),style:const TextStyle(color:_academicGreen,fontSize:8,fontWeight:FontWeight.w900))),if(item['is_pinned']==true)...[const SizedBox(width:7),const Icon(Icons.push_pin,color:Color(0xFFCB9A13),size:13)],const Spacer(),Text(_date(item['published_at']),style:const TextStyle(color:_academicMuted,fontSize:9))]),
+     const SizedBox(height:8),Text(item['title']??'Academic update',style:const TextStyle(color:Color(0xFF17251F),fontSize:15,fontWeight:FontWeight.w900)),
+     const SizedBox(height:5),Text(item['summary']??'',maxLines:3,overflow:TextOverflow.ellipsis,style:const TextStyle(color:Color(0xFF68776F),fontSize:11,height:1.5)),
+     const SizedBox(height:8),Row(children:[Expanded(child:Text((item['source_name']??'Official source').toString(),maxLines:1,overflow:TextOverflow.ellipsis,style:const TextStyle(color:Color(0xFF718078),fontSize:9,fontWeight:FontWeight.w700))),const Text('READ UPDATE  →',style:TextStyle(color:_academicGreen,fontSize:9,fontWeight:FontWeight.w900))]),
+    ])))),
+   ]));
+  }),
+ );
+}
+
+class UniversityStudentPortalScreen extends StatefulWidget {
+ const UniversityStudentPortalScreen({super.key});
+ @override State<UniversityStudentPortalScreen> createState()=>_UniversityStudentPortalScreenState();
+}
+class _UniversityStudentPortalScreenState extends State<UniversityStudentPortalScreen>{
+ String previousBillboardPage='learning';
+ @override void initState(){super.initState();previousBillboardPage=student.cvBillboardActivePage.value;student.cvBillboardActivePage.value='academic';}
+ @override void dispose(){if(student.cvBillboardActivePage.value=='academic')student.cvBillboardActivePage.value=previousBillboardPage;super.dispose();}
+ @override Widget build(BuildContext context)=>Scaffold(
+  backgroundColor:const Color(0xFFF5F8F6),appBar:AppBar(title:const Text('University portal')),
+  body:ListView(padding:const EdgeInsets.all(16),children:[
+   Container(padding:const EdgeInsets.all(19),decoration:BoxDecoration(borderRadius:BorderRadius.circular(20),gradient:const LinearGradient(colors:[Color(0xFF046A38),Color(0xFF0B8750)])),child:const Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+    Text('YOUR UNIVERSITY, ONE SPACE',style:TextStyle(color:Color(0xFFFFD95A),fontSize:9,fontWeight:FontWeight.w900,letterSpacing:1)),
+    SizedBox(height:9),Text('Stay in control of your academic life.',style:TextStyle(color:Colors.white,fontSize:22,fontWeight:FontWeight.w900,height:1.15)),
+    SizedBox(height:7),Text('Set up your institution, faculty, department, programme and level to organise your courses and academic activity.',style:TextStyle(color:Color(0xFFE5F2E9),fontSize:12,height:1.5)),
+   ])),
+   const SizedBox(height:14),student.CreatorVerseBillboard(placement:'academic'),
+   const SizedBox(height:16),
+   _AcademicFeatureCard(icon:Icons.search_rounded,number:'INSTITUTION DIRECTORY',title:'Find your university',detail:'Browse verified universities, polytechnics and colleges by type and location.',tint:const Color(0xFFE8F3EC),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const TertiaryInstitutionHubScreen()))),
+   const SizedBox(height:9),
+   _AcademicFeatureCard(icon:Icons.badge_outlined,number:'STUDENT SETUP',title:'Set up your academic profile',detail:'Select institution → faculty → department → programme → level.',tint:const Color(0xFFFFF4D2),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const AcademicStudentProfileScreen()))),
+   const SizedBox(height:9),
+   _AcademicFeatureCard(icon:Icons.dashboard_outlined,number:'STUDENT DASHBOARD',title:'My university dashboard',detail:'Academic activity, course progress, study tasks and assessment history.',tint:const Color(0xFFE8F3EC),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const student.AcademicOverviewScreen()))),
+   const SizedBox(height:9),
+   _AcademicFeatureCard(icon:Icons.fact_check_outlined,number:'COURSE REGISTRATION',title:'Register your courses',detail:'Select published courses for your verified programme and academic term.',tint:const Color(0xFFFFF4D2),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const AcademicCourseRegistrationScreen()))),
+   const SizedBox(height:9),
+   _AcademicFeatureCard(icon:Icons.calendar_month_outlined,number:'LECTURE TIMETABLE',title:'My timetable',detail:'See upcoming lectures, tutorials, laboratory sessions and examination dates.',tint:const Color(0xFFE8F3EC),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const AcademicTimetableScreen()))),
+   const SizedBox(height:9),
+   _AcademicFeatureCard(icon:Icons.quiz_outlined,number:'ASSESSMENT CENTRE',title:'University CBT & assessments',detail:'Secure timed assessments with answer navigation and saved results.',tint:const Color(0xFFE8F3EC),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const AcademicAssessmentsScreen()))),
+   const SizedBox(height:9),
+   _AcademicFeatureCard(icon:Icons.calculate_outlined,number:'ACADEMIC RECORDS',title:'GPA, CGPA & study planner',detail:'Manage semester records, calculate GPA and track deadlines.',tint:const Color(0xFFFFF4D2),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const AcademicProgressScreen()))),
+  ]),
+ );
+}
+
+class _AcademicTag extends StatelessWidget {
+ final IconData icon;final String label;
+ const _AcademicTag({required this.icon,required this.label});
+ @override Widget build(BuildContext context)=>Container(padding:const EdgeInsets.symmetric(horizontal:10,vertical:7),decoration:BoxDecoration(color:Colors.white.withValues(alpha:.13),borderRadius:BorderRadius.circular(30),border:Border.all(color:Colors.white.withValues(alpha:.18))),child:Row(mainAxisSize:MainAxisSize.min,children:[Icon(icon,size:13,color:_academicGold),const SizedBox(width:5),Text(label,style:const TextStyle(color:Colors.white,fontSize:9,fontWeight:FontWeight.w800,letterSpacing:.6))]));
+}
+class _AcademicFeatureCard extends StatelessWidget {
+ final IconData icon;final String number,title,detail;final Color tint;final VoidCallback onTap;
+ const _AcademicFeatureCard({required this.icon,required this.number,required this.title,required this.detail,required this.tint,required this.onTap});
+ @override Widget build(BuildContext context)=>Material(color:_academicPanel,borderRadius:BorderRadius.circular(18),child:InkWell(borderRadius:BorderRadius.circular(18),onTap:onTap,child:Container(padding:const EdgeInsets.all(16),decoration:BoxDecoration(borderRadius:BorderRadius.circular(18),border:Border.all(color:const Color(0xFFE0E9E3))),child:Row(children:[
+  Container(width:52,height:58,decoration:BoxDecoration(color:tint,borderRadius:BorderRadius.circular(15)),child:Icon(icon,color:_academicGreen,size:26)),
+  const SizedBox(width:13),
+  Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+   Text(number,style:const TextStyle(color:_academicGold,fontSize:9,fontWeight:FontWeight.w900,letterSpacing:1)),
+   const SizedBox(height:4),Text(title,style:const TextStyle(fontWeight:FontWeight.w900,fontSize:15,color:Color(0xFF17251F))),
+   const SizedBox(height:5),Text(detail,style:const TextStyle(color:Color(0xFF68776F),fontSize:11,height:1.45)),
+   const SizedBox(height:8),const Text('EXPLORE  →',style:TextStyle(color:_academicGreen,fontSize:10,fontWeight:FontWeight.w900,letterSpacing:.5)),
+  ])),
+ ]))));
+}
+class _AcademicToolTile extends StatelessWidget {
+ final IconData icon;final String title,detail;final VoidCallback onTap;
+ const _AcademicToolTile({required this.icon,required this.title,required this.detail,required this.onTap});
+ @override Widget build(BuildContext context)=>Material(color:_academicPanel,borderRadius:BorderRadius.circular(15),child:InkWell(onTap:onTap,borderRadius:BorderRadius.circular(15),child:Container(padding:const EdgeInsets.all(13),decoration:BoxDecoration(borderRadius:BorderRadius.circular(15),border:Border.all(color:const Color(0xFFE1EAE4))),child:Column(crossAxisAlignment:CrossAxisAlignment.start,mainAxisAlignment:MainAxisAlignment.center,children:[
+  Icon(icon,color:_academicGreen,size:21),const SizedBox(height:9),
+  Text(title,style:const TextStyle(fontWeight:FontWeight.w900,fontSize:12,color:Color(0xFF17251F))),
+  const SizedBox(height:3),Text(detail,style:const TextStyle(color:Color(0xFF68776F),fontSize:10)),
+ ]))));
 }
 class AcademicPathwaysScreen extends StatelessWidget {
  const AcademicPathwaysScreen({super.key});
@@ -159,32 +596,50 @@ class _AcademicAdminTableScreenState extends State<AcademicAdminTableScreen>{
  );
 }
 
-class UniversityEntranceExamHubScreen extends StatelessWidget {
+class UniversityEntranceExamHubScreen extends StatefulWidget {
  const UniversityEntranceExamHubScreen({super.key});
+ @override State<UniversityEntranceExamHubScreen> createState()=>_UniversityEntranceExamHubScreenState();
+}
+class _UniversityEntranceExamHubScreenState extends State<UniversityEntranceExamHubScreen>{
+ final search=TextEditingController();late Future<List<Map<String,dynamic>>> boards;
+ @override void initState(){super.initState();boards=_boards();}
+ @override void dispose(){search.dispose();super.dispose();}
  Future<List<Map<String,dynamic>>> _boards() async {
   final rows=await _academicDb.from('academic_exam_boards').select('id,slug,name,description,official_website,official_portal_url,logo_url').eq('published',true).order('sort_order');
   return List<Map<String,dynamic>>.from(rows);
  }
- @override Widget build(BuildContext context)=>Scaffold(appBar:AppBar(title:const Text('University Entrance Examinations')),body:FutureBuilder<List<Map<String,dynamic>>>(future:_boards(),builder:(context,s){
-  if(s.connectionState!=ConnectionState.done)return const Center(child:CircularProgressIndicator(color:_academicGreen));
-  if(s.hasError)return const _AcademicEmpty(title:'Examination directory unavailable',detail:'Please check your connection and try again.');
-  final rows=s.data??[];
-  if(rows.isEmpty)return const _AcademicEmpty(title:'Examination bodies are being prepared',detail:'Verified examination bodies will appear here when their official details and portal links are published.');
-  return ListView(padding:const EdgeInsets.all(18),children:[
-   const Text('University-entry examination centre',style:TextStyle(fontSize:23,fontWeight:FontWeight.w900)),
-   const SizedBox(height:8),
-   const Text('Choose an official examination body for its dedicated portal, syllabus, tutorials and practice resources.',style:TextStyle(color:_academicMuted,height:1.5)),
-   const SizedBox(height:14),
-   for(final e in rows)Card(color:_academicPanel,child:ListTile(
-    leading:e['logo_url']!=null&&e['logo_url'].toString().isNotEmpty?SizedBox(width:46,height:46,child:Image.network(e['logo_url'],fit:BoxFit.contain,errorBuilder:(_,__,___)=>const Icon(Icons.assignment_outlined,color:_academicGreen))):CircleAvatar(backgroundColor:_academicGreen.withValues(alpha:.14),child:Text(e['name'].toString().substring(0,1),style:const TextStyle(color:_academicGreen,fontWeight:FontWeight.w900))),
-    title:Text(e['name']??'Examination body',style:const TextStyle(fontWeight:FontWeight.w800)),
-    subtitle:Text(e['description']??'Official portal, syllabus and examination preparation',style:const TextStyle(color:_academicMuted)),
-    trailing:const Icon(Icons.chevron_right),
-    onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>SecondaryExamPathwayScreen(code:e['slug'],name:e['name'],officialUrl:(e['official_portal_url']??e['official_website'])?.toString(),logoUrl:e['logo_url']?.toString()))),
-   )),
-  ]);
- }));
+ @override Widget build(BuildContext context)=>Scaffold(
+  backgroundColor:const Color(0xFFF5F8F6),appBar:AppBar(title:const Text('Pre-varsity exam centre')),
+  body:FutureBuilder<List<Map<String,dynamic>>>(future:boards,builder:(context,s){
+   if(s.connectionState!=ConnectionState.done)return const Center(child:CircularProgressIndicator(color:_academicGreen));
+   if(s.hasError)return const _AcademicEmpty(title:'Examination directory unavailable',detail:'Please check your connection and try again.');
+   final all=s.data??[];final term=search.text.trim().toLowerCase();
+   final rows=all.where((r)=>term.isEmpty||['name','description','slug'].any((k)=>(r[k]??'').toString().toLowerCase().contains(term))).toList();
+   return ListView(padding:const EdgeInsets.fromLTRB(16,14,16,28),children:[
+    Container(padding:const EdgeInsets.all(18),decoration:BoxDecoration(borderRadius:BorderRadius.circular(19),gradient:const LinearGradient(colors:[Color(0xFF046A38),Color(0xFF0B8750)])),child:const Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+     Text('PREPARE FOR YOUR NEXT STEP',style:TextStyle(color:Color(0xFFFFD95A),fontSize:9,fontWeight:FontWeight.w900,letterSpacing:1.1)),
+     SizedBox(height:8),Text('One place for every\nuniversity-entry exam.',style:TextStyle(color:Colors.white,fontSize:23,fontWeight:FontWeight.w900,height:1.12)),
+     SizedBox(height:7),Text('Explore verified exam pathways, syllabus topics, tutorials and practice resources.',style:TextStyle(color:Color(0xFFE5F2E9),fontSize:12,height:1.45)),
+    ])),
+    const SizedBox(height:16),
+    TextField(controller:search,onChanged:(_)=>setState((){}),decoration:InputDecoration(prefixIcon:const Icon(Icons.search,color:Color(0xFF046A38)),hintText:'Search JAMB, WAEC, NECO, JUPEB…',filled:true,fillColor:Colors.white,border:OutlineInputBorder(borderRadius:BorderRadius.circular(14),borderSide:const BorderSide(color:Color(0xFFE0E9E3))),enabledBorder:OutlineInputBorder(borderRadius:BorderRadius.circular(14),borderSide:const BorderSide(color:Color(0xFFE0E9E3))))),
+    const SizedBox(height:17),
+    Row(mainAxisAlignment:MainAxisAlignment.spaceBetween,children:[const Text('EXAMINATION PATHWAYS',style:TextStyle(color:Color(0xFF046A38),fontSize:10,fontWeight:FontWeight.w900,letterSpacing:1.1)),Text('${all.length} available',style:const TextStyle(color:Color(0xFF718078),fontSize:10))]),
+    const SizedBox(height:9),
+    if(rows.isEmpty)const _AcademicEmpty(title:'No matching examination',detail:'Try another examination name or search term.'),
+    for(final e in rows)Container(margin:const EdgeInsets.only(bottom:9),decoration:BoxDecoration(color:Colors.white,borderRadius:BorderRadius.circular(15),border:Border.all(color:const Color(0xFFE2EAE4))),child:ListTile(
+     contentPadding:const EdgeInsets.symmetric(horizontal:13,vertical:7),
+     leading:e['logo_url']!=null&&e['logo_url'].toString().isNotEmpty?Container(width:44,height:44,padding:const EdgeInsets.all(5),decoration:BoxDecoration(color:const Color(0xFFF5F8F6),borderRadius:BorderRadius.circular(12)),child:Image.network(e['logo_url'],fit:BoxFit.contain,errorBuilder:(_,__,___)=>const Icon(Icons.assignment_outlined,color:Color(0xFF046A38)))):Container(width:44,height:44,decoration:BoxDecoration(color:const Color(0xFFEAF4ED),borderRadius:BorderRadius.circular(12)),child:Center(child:Text(e['name'].toString().isNotEmpty?e['name'].toString().substring(0,1):'E',style:const TextStyle(color:Color(0xFF046A38),fontWeight:FontWeight.w900,fontSize:17)))),
+     title:Text(e['name']??'Examination body',style:const TextStyle(color:Color(0xFF1D2B23),fontWeight:FontWeight.w900)),
+     subtitle:Text(e['description']??'Syllabus, lessons and practice resources',maxLines:2,overflow:TextOverflow.ellipsis,style:const TextStyle(color:Color(0xFF718078),fontSize:11)),
+     trailing:const Icon(Icons.chevron_right,color:Color(0xFF046A38)),
+     onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>SecondaryExamPathwayScreen(code:e['slug'],name:e['name'],officialUrl:(e['official_portal_url']??e['official_website'])?.toString(),logoUrl:e['logo_url']?.toString()))),
+    )),
+   ]);
+  }),
+ );
 }
+
 class SecondaryExamPathwayScreen extends StatelessWidget {
  final String code,name;final String? officialUrl,logoUrl;
  const SecondaryExamPathwayScreen({super.key,required this.code,required this.name,this.officialUrl,this.logoUrl});
@@ -232,12 +687,146 @@ class ExamTopicBrowserScreen extends StatelessWidget {
   return ListView(padding:const EdgeInsets.all(18),children:[for(final r in rows)Card(color:_academicPanel,child:ListTile(title:Text(r['title']??'Topic',style:const TextStyle(fontWeight:FontWeight.w800)),subtitle:Text(r['learning_objectives']??'Explore this syllabus topic',style:const TextStyle(color:_academicMuted)),trailing:const Icon(Icons.chevron_right),onTap:()=>_open(context,r)))]);
  }));
 }
+bool _isDirectVideoUrl(String raw){
+ final uri=Uri.tryParse(raw);if(uri==null)return false;
+ final host=uri.host.toLowerCase();if(host.contains('youtube.com')||host=='youtu.be'||host.contains('vimeo.com'))return false;
+ final path=uri.path.toLowerCase();return path.endsWith('.mp4')||path.endsWith('.m4v')||path.endsWith('.mov')||path.endsWith('.webm')||path.endsWith('.m3u8');
+}
+class AcademicVideoPlayerScreen extends StatefulWidget {
+ final String url,title;final VoidCallback? onStarted,onCompleted;
+ const AcademicVideoPlayerScreen({super.key,required this.url,required this.title,this.onStarted,this.onCompleted});
+ @override State<AcademicVideoPlayerScreen> createState()=>_AcademicVideoPlayerScreenState();
+}
+class _AcademicVideoPlayerScreenState extends State<AcademicVideoPlayerScreen>{
+ late final VideoPlayerController controller;String? error;bool completed=false;
+ @override void initState(){super.initState();controller=VideoPlayerController.networkUrl(Uri.parse(widget.url));controller.addListener(_changed);controller.initialize().then((_){if(!mounted)return;setState((){});controller.play();widget.onStarted?.call();}).catchError((e){if(mounted)setState(()=>error=e.toString());});}
+ void _changed(){if(!mounted||!controller.value.isInitialized)return;final v=controller.value;if(!completed&&v.duration>Duration.zero&&v.position>=v.duration){completed=true;widget.onCompleted?.call();}setState((){});}
+ @override void dispose(){controller.removeListener(_changed);unawaited(controller.dispose());super.dispose();}
+ String _time(Duration d){final m=d.inMinutes.toString().padLeft(2,'0'),s=(d.inSeconds%60).toString().padLeft(2,'0');return '$m:$s';}
+ @override Widget build(BuildContext context)=>Scaffold(appBar:AppBar(title:Text(widget.title)),backgroundColor:const Color(0xFF07151A),body:Center(child:Padding(padding:const EdgeInsets.all(16),child:error!=null?Column(mainAxisSize:MainAxisSize.min,children:[const Icon(Icons.error_outline,color:Colors.white,size:42),const SizedBox(height:10),Text('Video could not be played',style:const TextStyle(color:Colors.white,fontWeight:FontWeight.w900)),const SizedBox(height:6),Text(error!,style:const TextStyle(color:Colors.white70,fontSize:11),textAlign:TextAlign.center),const SizedBox(height:14),FilledButton(onPressed:()=>launchUrl(Uri.parse(widget.url),mode:LaunchMode.externalApplication),child:const Text('Open externally'))]):!controller.value.isInitialized?const CircularProgressIndicator(color:_academicGold):Column(mainAxisSize:MainAxisSize.min,children:[AspectRatio(aspectRatio:controller.value.aspectRatio>0?controller.value.aspectRatio:16/9,child:ClipRRect(borderRadius:BorderRadius.circular(14),child:VideoPlayer(controller))),const SizedBox(height:12),Row(children:[IconButton(onPressed:()=>setState(()=>controller.value.isPlaying?controller.pause():controller.play()),icon:Icon(controller.value.isPlaying?Icons.pause_circle_filled:Icons.play_circle_fill,color:_academicGold,size:34)),Expanded(child:VideoProgressIndicator(controller,allowScrubbing:true,padding:const EdgeInsets.symmetric(vertical:8),colors:const VideoProgressColors(playedColor:_academicGold,bufferedColor:Colors.white24,backgroundColor:Colors.white10))),const SizedBox(width:8),Text('${_time(controller.value.position)} / ${_time(controller.value.duration)}',style:const TextStyle(color:Colors.white70,fontSize:10))]),const SizedBox(height:8),const Text('Learning video · progress is saved to your account',style:TextStyle(color:Colors.white54,fontSize:10))]))));
+}
 class _ExamResourcesScreen extends StatelessWidget {
  final String topicId,title;const _ExamResourcesScreen({required this.topicId,required this.title});
  Future<List<Map<String,dynamic>>> _load() async {final r=await _academicDb.from('academic_exam_resources').select('id,title,description,resource_type,external_url,storage_path').eq('topic_id',topicId).eq('published',true).order('sort_order');return List<Map<String,dynamic>>.from(r);}
- @override Widget build(BuildContext context)=>Scaffold(appBar:AppBar(title:Text(title)),body:FutureBuilder<List<Map<String,dynamic>>>(future:_load(),builder:(context,s){if(s.connectionState!=ConnectionState.done)return const Center(child:CircularProgressIndicator(color:_academicGreen));if(s.hasError)return const _AcademicEmpty(title:'Could not load materials',detail:'Please try again.');final rows=s.data??[];if(rows.isEmpty)return const _AcademicEmpty(title:'Learning materials coming soon',detail:'This topic has no published lesson or resource yet.');return ListView(padding:const EdgeInsets.all(18),children:[for(final r in rows)Card(color:_academicPanel,child:ListTile(leading:const Icon(Icons.menu_book,color:_academicGreen),title:Text(r['title']??'Learning resource'),subtitle:Text(r['description']??r['resource_type']??'',style:const TextStyle(color:_academicMuted)),trailing:const Icon(Icons.open_in_new),onTap:()=>_openResource(context,r['external_url']?.toString(),r['storage_path']?.toString())))]);}));
- Future<void> _openResource(BuildContext context,String? url,String? path) async {try{if((url==null||url.isEmpty)&&path!=null&&path.isNotEmpty){final signed=await _academicDb.storage.from('academic-resources').createSignedUrl(path,3600);if(!context.mounted)return;url=signed;}if(url==null||url.isEmpty){ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('This resource is not currently available.')));return;}final uri=Uri.tryParse(url);if(uri==null||!await launchUrl(uri,mode:LaunchMode.externalApplication)){if(context.mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Could not open this resource.')));}}catch(e){if(context.mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('Could not access this resource: $e')));}}
+ @override Widget build(BuildContext context)=>Scaffold(appBar:AppBar(title:Text(title)),body:FutureBuilder<List<Map<String,dynamic>>>(future:_load(),builder:(context,s){if(s.connectionState!=ConnectionState.done)return const Center(child:CircularProgressIndicator(color:_academicGreen));if(s.hasError)return const _AcademicEmpty(title:'Could not load materials',detail:'Please try again.');final rows=s.data??[];if(rows.isEmpty)return const _AcademicEmpty(title:'Learning materials coming soon',detail:'This topic has no published lesson or resource yet.');return ListView(padding:const EdgeInsets.all(18),children:[for(final r in rows)Card(color:_academicPanel,child:ListTile(leading:Icon(r['resource_type']=='video'?Icons.play_circle_outline:Icons.menu_book,color:_academicGreen),title:Text(r['title']??'Learning resource'),subtitle:Text(r['description']??r['resource_type']??'',style:const TextStyle(color:_academicMuted)),trailing:const Icon(Icons.open_in_new),onTap:()=>_openResource(context,r)))]);}));
+ Future<void> _openResource(BuildContext context,Map<String,dynamic> row) async {try{var url=row['external_url']?.toString();final path=row['storage_path']?.toString();if((url==null||url.isEmpty)&&path!=null&&path.isNotEmpty){url=await _academicDb.storage.from('academic-resources').createSignedUrl(path,3600);if(!context.mounted)return;}if(url==null||url.isEmpty){ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('This resource is not currently available.')));return;}if(row['resource_type']=='video'&&_isDirectVideoUrl(url)){await Navigator.push(context,MaterialPageRoute(builder:(_)=>AcademicVideoPlayerScreen(url:url!,title:row['title']??'Video lesson')));return;}final uri=Uri.tryParse(url);if(uri==null||!await launchUrl(uri,mode:LaunchMode.externalApplication)){if(context.mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Could not open this resource.')));}}catch(e){if(context.mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('Could not access this resource: $e')));}}
 }
+class AcademicCourseRegistrationScreen extends StatefulWidget {
+ const AcademicCourseRegistrationScreen({super.key});
+ @override State<AcademicCourseRegistrationScreen> createState()=>_AcademicCourseRegistrationScreenState();
+}
+class _AcademicCourseRegistrationScreenState extends State<AcademicCourseRegistrationScreen>{
+ Map<String,dynamic>? profile;List<Map<String,dynamic>> courses=[],enrolments=[];Set<String> selected={};bool loading=true,saving=false;String? error,notice;
+ @override void initState(){super.initState();_load();}
+ Future<void> _load() async {
+  try{
+   final user=_academicDb.auth.currentUser;if(user==null)throw StateError('Sign in to register courses.');
+   final p=await _academicDb.from('academic_student_profiles').select('institution_id,faculty_id,department_id,programme_id,programme_level_id,academic_term_id,academic_year,semester,verification_status,profile_completed,student_status').eq('user_id',user.id).maybeSingle();
+   if(p==null){if(mounted)setState((){profile=null;courses=[];enrolments=[];selected={};loading=false;});return;}
+   profile=Map<String,dynamic>.from(p);
+   if(p['verification_status']!='verified'||p['profile_completed']!=true){if(mounted)setState((){courses=[];enrolments=[];selected={};loading=false;});return;}
+   final term=p['academic_term_id'];
+   final courseRows=await _academicDb.from('academic_courses').select('id,course_code,title,description,credit_units,department_id,programme_id,programme_level_id,term_id').eq('institution_id',p['institution_id']).eq('term_id',term).eq('published',true).eq('status','published').order('course_code');
+   final valid=List<Map<String,dynamic>>.from(courseRows).where((c)=>(c['department_id']==null||c['department_id']==p['department_id'])&&(c['programme_id']==null||c['programme_id']==p['programme_id'])&&(c['programme_level_id']==null||c['programme_level_id']==p['programme_level_id'])).toList();
+   final enrolRows=await _academicDb.from('academic_course_enrolments').select('id,course_id,status').eq('user_id',user.id).eq('term_id',term);
+   courses=valid;enrolments=List<Map<String,dynamic>>.from(enrolRows);selected=enrolments.where((e)=>e['status']=='registered').map((e)=>e['course_id'].toString()).toSet();
+  }catch(e){error=e.toString();}
+  if(mounted)setState(()=>loading=false);
+ }
+ Future<void> _save() async {
+  final user=_academicDb.auth.currentUser;if(user==null||profile==null)return;
+  setState(()=>saving=true);error=null;notice=null;
+  try{
+   final term=profile!['academic_term_id'];
+   for(final c in courses){
+    final id=c['id'].toString(),existing=enrolments.where((e)=>e['course_id'].toString()==id).toList();
+    final registered=existing.isNotEmpty&&existing.first['status']=='registered';
+    final completed=existing.isNotEmpty&&existing.first['status']=='completed';
+    if(completed)continue;
+    if(selected.contains(id)&&!registered){
+     if(existing.isNotEmpty){await _academicDb.from('academic_course_enrolments').update({'status':'registered'}).eq('id',existing.first['id']);}
+     else{await _academicDb.from('academic_course_enrolments').insert({'user_id':user.id,'course_id':c['id'],'term_id':term,'status':'registered'});}
+    }else if(!selected.contains(id)&&registered){
+     await _academicDb.from('academic_course_enrolments').update({'status':'dropped'}).eq('id',existing.first['id']);
+    }
+   }
+   notice='Your course registration has been saved.';
+   await _load();
+  }catch(e){error='Could not save course registration: $e';}
+  if(mounted)setState(()=>saving=false);
+ }
+ @override Widget build(BuildContext context)=>Scaffold(
+  backgroundColor:const Color(0xFFF5F8F6),appBar:AppBar(title:const Text('Course registration')),
+  body:loading?const Center(child:CircularProgressIndicator(color:_academicGreen)):profile==null
+   ?const _AcademicEmpty(title:'Academic profile required',detail:'Set up your university academic profile before registering courses.')
+   :profile!['verification_status']!='verified'||profile!['profile_completed']!=true
+    ?const _AcademicEmpty(title:'Verification required',detail:'Complete your academic profile and wait for an administrator to verify your institution, programme, level and academic term before registering official courses.')
+    :courses.isEmpty
+     ?const _AcademicEmpty(title:'No courses published for this term',detail:'Your university administrator has not published course offerings for your programme and academic term yet.')
+     :ListView(padding:const EdgeInsets.fromLTRB(16,14,16,28),children:[
+      Container(padding:const EdgeInsets.all(16),decoration:BoxDecoration(borderRadius:BorderRadius.circular(16),gradient:const LinearGradient(colors:[Color(0xFF046A38),Color(0xFF0B8750)])),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+       const Text('OFFICIAL COURSE REGISTRATION',style:TextStyle(color:Color(0xFFFFD95A),fontSize:9,fontWeight:FontWeight.w900,letterSpacing:1)),
+       const SizedBox(height:7),Text('${profile!['academic_year']??''} · ${profile!['semester']??''}',style:const TextStyle(color:Colors.white,fontSize:17,fontWeight:FontWeight.w900)),
+       const SizedBox(height:4),Text('${selected.length} selected · ${courses.where((c)=>selected.contains(c['id'].toString())).fold<num>(0,(sum,c)=>sum+((c['credit_units'] as num?)??0))} credit units',style:const TextStyle(color:Color(0xFFE5F2E9),fontSize:11)),
+      ])),
+      if(error!=null)Padding(padding:const EdgeInsets.only(top:10),child:Text(error!,style:const TextStyle(color:Colors.red))),
+      if(notice!=null)Padding(padding:const EdgeInsets.only(top:10),child:Text(notice!,style:const TextStyle(color:_academicGreen,fontWeight:FontWeight.w800))),
+      const SizedBox(height:12),
+      for(final c in courses)Container(margin:const EdgeInsets.only(bottom:8),decoration:BoxDecoration(color:Colors.white,borderRadius:BorderRadius.circular(14),border:Border.all(color:const Color(0xFFE1EAE4))),child:CheckboxListTile(value:selected.contains(c['id'].toString()),activeColor:_academicGreen,controlAffinity:ListTileControlAffinity.leading,enabled:!enrolments.any((e)=>e['course_id'].toString()==c['id'].toString()&&e['status']=='completed'),onChanged:(v){setState((){if(v==true){selected.add(c['id'].toString());}else{selected.remove(c['id'].toString());}});},title:Text('${c['course_code']} · ${c['title']}',style:const TextStyle(fontWeight:FontWeight.w900,fontSize:12,color:Color(0xFF17251F))),subtitle:Text('${enrolments.any((e)=>e['course_id'].toString()==c['id'].toString()&&e['status']=='completed')?'Completed · ':''}${c['credit_units']??'—'} credit units · ${c['description']??''}',maxLines:2,overflow:TextOverflow.ellipsis,style:const TextStyle(color:_academicMuted,fontSize:10)))),
+      const SizedBox(height:8),FilledButton.icon(onPressed:saving?null:_save,icon:saving?const SizedBox(width:17,height:17,child:CircularProgressIndicator(strokeWidth:2,color:Colors.white)):const Icon(Icons.save_outlined),label:Text(saving?'Saving registration…':'Save course registration'),style:FilledButton.styleFrom(backgroundColor:_academicGreen,foregroundColor:Colors.white,padding:const EdgeInsets.symmetric(vertical:14))),
+     ]),
+ );
+
+}
+
+class AcademicTimetableScreen extends StatefulWidget {
+ const AcademicTimetableScreen({super.key});
+ @override State<AcademicTimetableScreen> createState()=>_AcademicTimetableScreenState();
+}
+class _AcademicTimetableScreenState extends State<AcademicTimetableScreen>{
+ late Future<List<Map<String,dynamic>>> events;RealtimeChannel? channel;
+ @override void initState(){super.initState();events=_load();final user=_academicDb.auth.currentUser;if(user!=null)channel=_academicDb.channel('academic-timetable-${user.id}').onPostgresChanges(event:PostgresChangeEvent.all,schema:'public',table:'academic_timetable_events',callback:(_){if(mounted)setState(()=>events=_load());}).subscribe();}
+ @override void dispose(){final c=channel;if(c!=null)unawaited(c.unsubscribe());super.dispose();}
+ Future<List<Map<String,dynamic>>> _load() async {
+  final user=_academicDb.auth.currentUser;if(user==null)throw StateError('Sign in to view your timetable.');
+  final p=await _academicDb.from('academic_student_profiles').select('verification_status,profile_completed,student_status').eq('user_id',user.id).maybeSingle();
+  if(p==null)throw StateError('Set up your university academic profile first.');
+  if(p['verification_status']!='verified'||p['profile_completed']!=true)throw StateError('Your academic profile is awaiting administrator verification.');
+  if(p['student_status']!='current')throw StateError('The university timetable is available to verified currently enrolled students.');
+  final rows=await _academicDb.from('academic_timetable_events').select('id,title,description,event_type,starts_at,ends_at,venue,room,lecturer_name,meeting_url,academic_courses(course_code,title)').eq('published',true).gte('ends_at',DateTime.now().toUtc().toIso8601String()).order('starts_at').limit(100);
+  return List<Map<String,dynamic>>.from(rows);
+ }
+ String _date(dynamic value){final d=DateTime.tryParse((value??'').toString());if(d==null)return 'Date to be confirmed';final x=d.toLocal();return '${x.weekday==1?'Mon':x.weekday==2?'Tue':x.weekday==3?'Wed':x.weekday==4?'Thu':x.weekday==5?'Fri':x.weekday==6?'Sat':'Sun'} · ${x.day.toString().padLeft(2,'0')}/${x.month.toString().padLeft(2,'0')}/${x.year}';}
+ String _time(dynamic value){final d=DateTime.tryParse((value??'').toString());if(d==null)return '';return TimeOfDay.fromDateTime(d.toLocal()).format(context);}
+ Future<void> _openMeeting(String? value) async {if(value==null||value.isEmpty)return;final u=Uri.tryParse(value);if(u!=null&&(u.scheme=='https'||u.scheme=='http'))await launchUrl(u,mode:LaunchMode.externalApplication);}
+ @override Widget build(BuildContext context)=>Scaffold(
+  backgroundColor:const Color(0xFFF5F8F6),appBar:AppBar(title:const Text('My timetable')),
+  body:FutureBuilder<List<Map<String,dynamic>>>(future:events,builder:(context,s){
+   if(s.connectionState!=ConnectionState.done)return const Center(child:CircularProgressIndicator(color:_academicGreen));
+   if(s.hasError)return _AcademicEmpty(title:'Timetable unavailable',detail:s.error.toString());
+   final rows=s.data??[];
+   return RefreshIndicator(color:_academicGreen,onRefresh:()async{setState(()=>events=_load());await events;},child:ListView(padding:const EdgeInsets.fromLTRB(16,14,16,28),children:[
+    Container(padding:const EdgeInsets.all(17),decoration:BoxDecoration(borderRadius:BorderRadius.circular(17),gradient:const LinearGradient(colors:[Color(0xFF046A38),Color(0xFF0B8750)])),child:const Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+     Text('YOUR UNIVERSITY SCHEDULE',style:TextStyle(color:Color(0xFFFFD95A),fontSize:9,fontWeight:FontWeight.w900,letterSpacing:1)),
+     SizedBox(height:7),Text('Every lecture, in one timeline.',style:TextStyle(color:Colors.white,fontSize:20,fontWeight:FontWeight.w900)),
+     SizedBox(height:5),Text('Published lectures, tutorials, laboratory sessions, examinations and deadlines for your verified academic profile.',style:TextStyle(color:Color(0xFFE5F2E9),fontSize:11,height:1.45)),
+    ])),
+    const SizedBox(height:14),
+    if(rows.isEmpty)const _AcademicEmpty(title:'No upcoming events',detail:'Your timetable is connected. Upcoming events will appear when your university administrator publishes your schedule.'),
+    for(final e in rows)Container(margin:const EdgeInsets.only(bottom:9),padding:const EdgeInsets.all(14),decoration:BoxDecoration(color:Colors.white,borderRadius:BorderRadius.circular(15),border:Border.all(color:const Color(0xFFE1EAE4))),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+     Row(children:[Container(padding:const EdgeInsets.symmetric(horizontal:8,vertical:5),decoration:BoxDecoration(color:const Color(0xFFEAF4ED),borderRadius:BorderRadius.circular(20)),child:Text((e['event_type']??'lecture').toString().toUpperCase(),style:const TextStyle(color:_academicGreen,fontSize:8,fontWeight:FontWeight.w900))),const Spacer(),Text(_date(e['starts_at']),style:const TextStyle(color:_academicMuted,fontSize:9))]),
+     const SizedBox(height:8),Text(e['title']??'Academic event',style:const TextStyle(color:Color(0xFF17251F),fontWeight:FontWeight.w900,fontSize:14)),
+     if(e['academic_courses'] is Map)Padding(padding:const EdgeInsets.only(top:3),child:Text('${(e['academic_courses'] as Map)['course_code']??''} · ${(e['academic_courses'] as Map)['title']??''}',style:const TextStyle(color:_academicGreen,fontSize:10,fontWeight:FontWeight.w800))),
+     const SizedBox(height:6),Text('${_time(e['starts_at'])} – ${_time(e['ends_at'])} · ${[e['venue'],e['room']].where((x)=>x!=null&&x.toString().isNotEmpty).join(' · ')}',style:const TextStyle(color:_academicMuted,fontSize:10)),
+     if((e['lecturer_name']??'').toString().isNotEmpty)Padding(padding:const EdgeInsets.only(top:4),child:Text('Lecturer: ${e['lecturer_name']}',style:const TextStyle(color:_academicMuted,fontSize:10))),
+     if((e['description']??'').toString().isNotEmpty)Padding(padding:const EdgeInsets.only(top:6),child:Text(e['description'],style:const TextStyle(color:Color(0xFF52645A),fontSize:11,height:1.4))),
+     if((e['meeting_url']??'').toString().isNotEmpty)Align(alignment:Alignment.centerRight,child:TextButton.icon(onPressed:()=>_openMeeting(e['meeting_url']?.toString()),icon:const Icon(Icons.video_call_outlined,size:16),label:const Text('Join online session'))),
+    ])),
+   ]));
+  }),
+ );
+}
+
 class AcademicStudentProfileScreen extends StatefulWidget {
  const AcademicStudentProfileScreen({super.key});
  @override State<AcademicStudentProfileScreen> createState()=>_AcademicStudentProfileScreenState();
@@ -245,8 +834,9 @@ class AcademicStudentProfileScreen extends StatefulWidget {
 class _AcademicStudentProfileScreenState extends State<AcademicStudentProfileScreen> {
  final db=_academicDb;
  final matric=TextEditingController(), admission=TextEditingController(), year=TextEditingController(), semester=TextEditingController();
- List<Map<String,dynamic>> institutions=[],faculties=[],departments=[],programmes=[],levels=[];
- String? institutionId,facultyId,departmentId,programmeId,levelId,status='current',mode='full_time';
+ List<Map<String,dynamic>> institutions=[],faculties=[],departments=[],programmes=[],levels=[],terms=[];
+ String? institutionId,facultyId,departmentId,programmeId,levelId,termId,status='prospective',mode='full_time';
+ String verificationStatus='pending';
  bool loading=true,saving=false;
  String? error,notice;
  @override void initState(){super.initState();_load();}
@@ -254,7 +844,7 @@ class _AcademicStudentProfileScreenState extends State<AcademicStudentProfileScr
  Future<List<Map<String,dynamic>>> _rows(String table,{String? field,String? id}) async {
   var q=db.from(table).select('*').eq('published',true);
   if(field!=null&&id!=null) q=q.eq(field,id);
-  final r=table=='academic_institutions'?await q.order('name'):await q.order('sort_order');
+  final r=table=='academic_institutions'?await q.order('name'):table=='academic_terms'?await q.order('academic_year').order('term_index'):await q.order('sort_order');
   return List<Map<String,dynamic>>.from(r);
  }
  Future<void> _load() async {
@@ -264,10 +854,10 @@ class _AcademicStudentProfileScreenState extends State<AcademicStudentProfileScr
    institutions=await _rows('academic_institutions');
    final p=await db.from('academic_student_profiles').select().eq('user_id',user.id).maybeSingle();
    if(p!=null){
-    institutionId=p['institution_id']?.toString();facultyId=p['faculty_id']?.toString();departmentId=p['department_id']?.toString();programmeId=p['programme_id']?.toString();levelId=p['programme_level_id']?.toString();
+    institutionId=p['institution_id']?.toString();facultyId=p['faculty_id']?.toString();departmentId=p['department_id']?.toString();programmeId=p['programme_id']?.toString();levelId=p['programme_level_id']?.toString();termId=p['academic_term_id']?.toString();verificationStatus=(p['verification_status']??'pending').toString();
     matric.text=p['matric_number']??'';admission.text=p['admission_number']??'';year.text=p['academic_year']??'';semester.text=p['semester']??'';
     status=p['student_status']??'current';mode=p['study_mode']??'full_time';
-    if(institutionId!=null){faculties=await _rows('academic_faculties',field:'institution_id',id:institutionId);}
+    if(institutionId!=null){faculties=await _rows('academic_faculties',field:'institution_id',id:institutionId);terms=await _rows('academic_terms',field:'institution_id',id:institutionId);}
     if(facultyId!=null){departments=await _rows('academic_departments',field:'faculty_id',id:facultyId);}
     if(departmentId!=null){programmes=await _rows('academic_programmes',field:'department_id',id:departmentId);}
     if(programmeId!=null){levels=await _rows('academic_programme_levels',field:'programme_id',id:programmeId);}
@@ -285,25 +875,27 @@ class _AcademicStudentProfileScreenState extends State<AcademicStudentProfileScr
    validator:required?(v)=>v==null?'Choose $label':null:null,
   ));
  }
- Future<void> _chooseInstitution(String? v) async {setState((){institutionId=v;facultyId=null;departmentId=null;programmeId=null;levelId=null;faculties=[];departments=[];programmes=[];levels=[];});if(v!=null){final r=await _rows('academic_faculties',field:'institution_id',id:v);if(mounted)setState(()=>faculties=r);}}
+ Future<void> _chooseInstitution(String? v) async {setState((){institutionId=v;facultyId=null;departmentId=null;programmeId=null;levelId=null;termId=null;faculties=[];departments=[];programmes=[];levels=[];terms=[];year.clear();semester.clear();});if(v!=null){final results=await Future.wait([_rows('academic_faculties',field:'institution_id',id:v),_rows('academic_terms',field:'institution_id',id:v)]);if(mounted)setState((){faculties=results[0];terms=results[1];});}}
  Future<void> _chooseFaculty(String? v) async {setState((){facultyId=v;departmentId=null;programmeId=null;levelId=null;departments=[];programmes=[];levels=[];});if(v!=null){final r=await _rows('academic_departments',field:'faculty_id',id:v);if(mounted)setState(()=>departments=r);}}
  Future<void> _chooseDepartment(String? v) async {setState((){departmentId=v;programmeId=null;levelId=null;programmes=[];levels=[];});if(v!=null){final r=await _rows('academic_programmes',field:'department_id',id:v);if(mounted)setState(()=>programmes=r);}}
  Future<void> _chooseProgramme(String? v) async {setState((){programmeId=v;levelId=null;levels=[];});if(v!=null){final r=await _rows('academic_programme_levels',field:'programme_id',id:v);if(mounted)setState(()=>levels=r);}}
+ Future<void> _chooseTerm(String? v) async {setState((){termId=v;final selected=terms.where((t)=>t['id'].toString()==v).toList();if(selected.isNotEmpty){year.text=(selected.first['academic_year']??'').toString();semester.text=(selected.first['name']??'').toString();}else{year.clear();semester.clear();}});}
  Future<void> _save() async {
   final user=db.auth.currentUser;
   if(user==null){setState(()=>error='Sign in to save your academic profile.');return;}
-  if(institutionId==null){setState(()=>error='Choose your institution before saving.');return;}
+  if(institutionId==null||facultyId==null||departmentId==null||programmeId==null||levelId==null||termId==null){setState(()=>error='Complete your institution, faculty, department, programme, level and academic-term selections before saving.');return;}
   setState((){saving=true;error=null;notice=null;});
   try {
    await db.from('academic_student_profiles').upsert({
     'user_id':user.id,'institution_id':institutionId,'faculty_id':facultyId,'department_id':departmentId,
-    'programme_id':programmeId,'programme_level_id':levelId,'matric_number':matric.text.trim().isEmpty?null:matric.text.trim(),
+    'programme_id':programmeId,'programme_level_id':levelId,'academic_term_id':termId,'matric_number':matric.text.trim().isEmpty?null:matric.text.trim(),
     'admission_number':admission.text.trim().isEmpty?null:admission.text.trim(),
     'academic_year':year.text.trim().isEmpty?null:year.text.trim(),'semester':semester.text.trim().isEmpty?null:semester.text.trim(),
     'student_status':status,'study_mode':mode,
-    'profile_completed':institutionId!=null&&facultyId!=null&&departmentId!=null&&programmeId!=null&&levelId!=null
+    'profile_completed':institutionId!=null&&facultyId!=null&&departmentId!=null&&programmeId!=null&&levelId!=null&&termId!=null
    },onConflict:'user_id');
-   notice='Your academic profile has been saved.';
+   final refreshed=await db.from('academic_student_profiles').select('verification_status').eq('user_id',user.id).single();verificationStatus=(refreshed['verification_status']??'pending').toString();
+   notice='Your academic profile has been saved. Your details are now awaiting administrator verification.';
   }catch(e){error='Could not save profile: $e';}
   if(mounted)setState(()=>saving=false);
  }
@@ -312,10 +904,11 @@ class _AcademicStudentProfileScreenState extends State<AcademicStudentProfileScr
   Map<String,dynamic>? selectedInstitution; for(final item in institutions){if(item['id'].toString()==institutionId){selectedInstitution=item;break;}}
   return Scaffold(appBar:AppBar(title:const Text('University academic profile')),body:ListView(padding:const EdgeInsets.all(18),children:[
    const Text('Set up your academic identity',style:TextStyle(fontSize:24,fontWeight:FontWeight.w900)),
-   const SizedBox(height:6),const Text('Choose the verified institution and academic structure that match your enrolment. Only your account can view or edit these details.',style:TextStyle(color:_academicMuted,height:1.5)),
+   const SizedBox(height:6),const Text('Choose the verified institution and academic structure that match your enrolment. Your profile stays private; an administrator verifies it before official course registration and timetable access.',style:TextStyle(color:_academicMuted,height:1.5)),
    const SizedBox(height:18),
    if(error!=null)Container(padding:const EdgeInsets.all(12),margin:const EdgeInsets.only(bottom:12),decoration:BoxDecoration(color:Colors.red.withValues(alpha:.12),borderRadius:BorderRadius.circular(10)),child:Text(error!,style:const TextStyle(color:Colors.redAccent))),
    if(notice!=null)Container(padding:const EdgeInsets.all(12),margin:const EdgeInsets.only(bottom:12),decoration:BoxDecoration(color:_academicGreen.withValues(alpha:.12),borderRadius:BorderRadius.circular(10)),child:Text(notice!,style:const TextStyle(color:_academicGreen))),
+   Container(padding:const EdgeInsets.all(12),margin:const EdgeInsets.only(bottom:12),decoration:BoxDecoration(color:verificationStatus=='verified'?const Color(0xFFEAF4ED):const Color(0xFFFFF4D2),borderRadius:BorderRadius.circular(10)),child:Text(verificationStatus=='verified'?'VERIFIED · Your university course registration and timetable are unlocked.':verificationStatus=='rejected'?'REVIEW REQUIRED · Check the administrator notes and update your academic details.':'PENDING VERIFICATION · You can prepare your profile, but official course registration and timetable access unlock after an administrator verifies your details.',style:TextStyle(color:verificationStatus=='verified'?_academicGreen:const Color(0xFF765A14),fontSize:11,fontWeight:FontWeight.w800))),
    if(institutions.isEmpty)const _AcademicEmpty(title:'No verified institutions available',detail:'The directory needs published institution records before a profile can be completed.'),
    if(selectedInstitution!=null)Padding(padding:const EdgeInsets.only(bottom:14),child:Row(children:[if((selectedInstitution['logo_url']??'').toString().isNotEmpty)ClipRRect(borderRadius:BorderRadius.circular(10),child:SizedBox(width:54,height:54,child:Image.network(selectedInstitution['logo_url'],fit:BoxFit.contain,errorBuilder:(_,__,___)=>const Icon(Icons.account_balance,color:_academicGreen,size:34))))else const CircleAvatar(backgroundColor:Color(0x2220B889),child:Icon(Icons.account_balance,color:_academicGreen)),const SizedBox(width:12),Expanded(child:Text(selectedInstitution['name']??'Selected institution',style:const TextStyle(fontWeight:FontWeight.w800)))])),
    _select('University / Institution',institutions,institutionId,_chooseInstitution,required:true),
@@ -323,13 +916,15 @@ class _AcademicStudentProfileScreenState extends State<AcademicStudentProfileScr
    _select('Department',departments,departmentId,_chooseDepartment),
    _select('Programme / Course of study',programmes,programmeId,_chooseProgramme),
    _select('Level / Stage',levels,levelId,(v)=>setState(()=>levelId=v)),
+   _select('Academic term / semester',terms,termId,_chooseTerm,required:true),
+   if(institutionId!=null&&terms.isEmpty)const Padding(padding:EdgeInsets.only(bottom:12),child:Text('No academic terms have been published for this institution yet. Please contact your academic administrator.',style:TextStyle(color:Color(0xFF9A6B12),fontSize:11))),
    TextField(controller:matric,decoration:const InputDecoration(labelText:'Matriculation number (if assigned)',border:OutlineInputBorder())),
    const SizedBox(height:13),
    TextField(controller:admission,decoration:const InputDecoration(labelText:'Admission number / application ID',border:OutlineInputBorder())),
    const SizedBox(height:13),
-   TextField(controller:year,decoration:const InputDecoration(labelText:'Academic session (e.g. 2026/2027)',border:OutlineInputBorder())),
+   TextField(controller:year,readOnly:true,decoration:const InputDecoration(labelText:'Academic session',border:OutlineInputBorder())),
    const SizedBox(height:13),
-   TextField(controller:semester,decoration:const InputDecoration(labelText:'Current semester (e.g. First Semester)',border:OutlineInputBorder())),
+   TextField(controller:semester,readOnly:true,decoration:const InputDecoration(labelText:'Current semester',border:OutlineInputBorder())),
    const SizedBox(height:13),
    DropdownButtonFormField<String>(initialValue:status,decoration:const InputDecoration(labelText:'Student status',border:OutlineInputBorder()),items:const [DropdownMenuItem(value:'prospective',child:Text('Prospective student')),DropdownMenuItem(value:'current',child:Text('Currently enrolled')),DropdownMenuItem(value:'deferred',child:Text('Deferred')),DropdownMenuItem(value:'graduated',child:Text('Graduated'))],onChanged:(v)=>setState(()=>status=v)),
    const SizedBox(height:13),
@@ -340,13 +935,106 @@ class _AcademicStudentProfileScreenState extends State<AcademicStudentProfileScr
  }
 }
 
-class TertiaryInstitutionHubScreen extends StatefulWidget {const TertiaryInstitutionHubScreen({super.key});@override State<TertiaryInstitutionHubScreen> createState()=>_TertiaryInstitutionHubScreenState();}
+class TertiaryInstitutionHubScreen extends StatefulWidget {
+ const TertiaryInstitutionHubScreen({super.key});
+ @override State<TertiaryInstitutionHubScreen> createState()=>_TertiaryInstitutionHubScreenState();
+}
 class _TertiaryInstitutionHubScreenState extends State<TertiaryInstitutionHubScreen>{
- final search=TextEditingController();String filter='all';late Future<List<Map<String,dynamic>>> institutions;
+ final search=TextEditingController();
+ void _setType(String value)=>setState((){filter=value;ownership='all';});
+ String filter='all',ownership='all',stateFilter='all';
+ late Future<List<Map<String,dynamic>>> institutions;
  @override void initState(){super.initState();institutions=_load();}
- Future<List<Map<String,dynamic>>> _load() async {var q=_academicDb.from('academic_institutions').select('id,name,institution_type,city,state_region,logo_url,official_website,official_admissions_url').eq('published',true).eq('verification_status','verified');if(filter!='all')q=q.eq('institution_type',filter);final r=await q.order('name');return List<Map<String,dynamic>>.from(r);}
+ Future<List<Map<String,dynamic>>> _load() async {
+  final r=await _academicDb.from('academic_institutions')
+   .select('id,name,institution_type,ownership_type,year_established,city,state_region,logo_url,official_website,official_admissions_url')
+   .eq('published',true).eq('verification_status','verified').order('name').limit(500);
+  return List<Map<String,dynamic>>.from(r);
+ }
  @override void dispose(){search.dispose();super.dispose();}
- @override Widget build(BuildContext context)=>Scaffold(appBar:AppBar(title:const Text('Tertiary Academic Hub')),body:Column(children:[Padding(padding:const EdgeInsets.fromLTRB(18,16,18,8),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[const Text('Find your institution',style:TextStyle(fontSize:23,fontWeight:FontWeight.w900)),const SizedBox(height:6),const Text('Choose your verified university, polytechnic or college.',style:TextStyle(color:_academicMuted)),const SizedBox(height:14),TextField(controller:search,onChanged:(_)=>setState((){}),decoration:const InputDecoration(prefixIcon:Icon(Icons.search),hintText:'Search institution or location')),const SizedBox(height:10),SingleChildScrollView(scrollDirection:Axis.horizontal,child:Row(children:[for(final t in ['all','university','polytechnic','college','other'])Padding(padding:const EdgeInsets.only(right:7),child:ChoiceChip(label:Text(t=='all'?'All':t[0].toUpperCase()+t.substring(1)),selected:filter==t,onSelected:(_){setState((){filter=t;institutions=_load();});}))]))])),Expanded(child:FutureBuilder<List<Map<String,dynamic>>>(future:institutions,builder:(context,s){if(s.connectionState!=ConnectionState.done)return const Center(child:CircularProgressIndicator(color:_academicGreen));if(s.hasError)return const _AcademicEmpty(title:'Directory unavailable',detail:'Please refresh and try again.');final term=search.text.trim().toLowerCase();final rows=(s.data??[]).where((r)=>term.isEmpty||['name','city','state_region'].any((k)=>(r[k]??'').toString().toLowerCase().contains(term))).toList();if(rows.isEmpty)return const _AcademicEmpty(title:'No verified institutions published',detail:'The directory is connected. Institutions appear here after their official details have been reviewed and published.');return ListView(padding:const EdgeInsets.fromLTRB(18,4,18,20),children:[for(final r in rows)Card(color:_academicPanel,child:ListTile(leading:r['logo_url']!=null&&r['logo_url'].toString().isNotEmpty?SizedBox(width:46,height:46,child:Image.network(r['logo_url'],fit:BoxFit.contain,errorBuilder:(_,__,___)=>const Icon(Icons.account_balance,color:_academicGreen))):const CircleAvatar(backgroundColor:Color(0x2220B889),child:Icon(Icons.account_balance,color:_academicGreen)),title:Text(r['name']??'Institution',style:const TextStyle(fontWeight:FontWeight.w800)),subtitle:Column(crossAxisAlignment:CrossAxisAlignment.start,mainAxisSize:MainAxisSize.min,children:[Text([r['institution_type'],r['city'],r['state_region']].where((x)=>x!=null&&x.toString().isNotEmpty).join(' · '),style:const TextStyle(color:_academicMuted)),if((r['official_website']??'').toString().isNotEmpty)TextButton(onPressed:()=>launchUrl(Uri.parse(r['official_website']),mode:LaunchMode.externalApplication),child:const Text('Official university website')),if((r['official_admissions_url']??'').toString().isNotEmpty)TextButton(onPressed:()=>launchUrl(Uri.parse(r['official_admissions_url']),mode:LaunchMode.externalApplication),child:const Text('Admissions portal'))]),trailing:const Icon(Icons.chevron_right),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>_AcademicHierarchyScreen(institutionId:r['id'],parentId:r['id'],level:0,title:r['name'])))))]);})),]));
+ String _ownershipLabel(String value)=>({'federal':'Federal','state':'State','private':'Private','other':'Other'}[value]??'Ownership pending');
+ String _typeLabel(String value)=>({'university':'University','polytechnic':'Polytechnic','college':'College','other':'Institution'}[value]??'Institution');
+ Future<void> _openOfficial(String? value) async {
+  if(value==null||value.isEmpty)return;
+  final uri=Uri.tryParse(value);
+  if(uri==null||(uri.scheme!='https'&&uri.scheme!='http'))return;
+  await launchUrl(uri,mode:LaunchMode.externalApplication);
+ }
+ @override Widget build(BuildContext context)=>Scaffold(
+  backgroundColor:const Color(0xFFF5F8F6),
+  appBar:AppBar(title:const Text('University directory')),
+  body:FutureBuilder<List<Map<String,dynamic>>>(future:institutions,builder:(context,s){
+   if(s.connectionState!=ConnectionState.done)return const Center(child:CircularProgressIndicator(color:_academicGreen));
+   if(s.hasError)return const _AcademicEmpty(title:'Directory unavailable',detail:'Please check your connection and try again.');
+   final all=s.data??[];
+   final states=all.map((r)=>(r['state_region']??'').toString()).where((x)=>x.isNotEmpty).toSet().toList()..sort();
+   final term=search.text.trim().toLowerCase();
+   final rows=all.where((r){
+    final type=(r['institution_type']??'other').toString();
+    final own=(r['ownership_type']??'other').toString();
+    final state=(r['state_region']??'').toString();
+    final text=['name','city','state_region'].map((k)=>(r[k]??'').toString().toLowerCase()).join(' ');
+    return (filter=='all'||type==filter)
+     &&(filter!='university'||ownership=='all'||own==ownership)
+     &&(stateFilter=='all'||state==stateFilter)
+     &&(term.isEmpty||text.contains(term));
+   }).toList();
+   Widget chip(String value,String label,String selected,ValueChanged<String> change)=>Padding(
+    padding:const EdgeInsets.only(right:7),
+    child:ChoiceChip(label:Text(label),selected:selected==value,selectedColor:const Color(0xFFFFE9A5),backgroundColor:Colors.white,labelStyle:TextStyle(color:selected==value?const Color(0xFF16452D):const Color(0xFF5C6B62),fontSize:10,fontWeight:FontWeight.w800),side:const BorderSide(color:Color(0xFFE1EAE4)),onSelected:(_)=>change(value)),
+   );
+   return Column(children:[
+    Padding(padding:const EdgeInsets.fromLTRB(16,14,16,10),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+     Container(width:double.infinity,padding:const EdgeInsets.all(17),decoration:BoxDecoration(borderRadius:BorderRadius.circular(18),gradient:const LinearGradient(colors:[Color(0xFF046A38),Color(0xFF0B8750)])),child:const Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+      Text('NIGERIAN INSTITUTION DIRECTORY',style:TextStyle(color:Color(0xFFFFD95A),fontSize:9,fontWeight:FontWeight.w900,letterSpacing:1)),
+      SizedBox(height:7),Text('Find the right institution.',style:TextStyle(color:Colors.white,fontSize:21,fontWeight:FontWeight.w900)),
+      SizedBox(height:5),Text('Explore verified universities, polytechnics and colleges by ownership and state.',style:TextStyle(color:Color(0xFFE5F2E9),fontSize:11,height:1.45)),
+     ])),
+     const SizedBox(height:12),
+     TextField(controller:search,onChanged:(_)=>setState((){}),decoration:InputDecoration(prefixIcon:const Icon(Icons.search,color:_academicGreen),hintText:'Search institution, city or state',filled:true,fillColor:Colors.white,border:OutlineInputBorder(borderRadius:BorderRadius.circular(13),borderSide:const BorderSide(color:Color(0xFFE1EAE4))))),
+     const SizedBox(height:10),
+     SingleChildScrollView(scrollDirection:Axis.horizontal,child:Row(children:[
+      chip('all','All institutions',filter,_setType),
+      chip('university','Universities',filter,_setType),
+      chip('polytechnic','Polytechnics',filter,_setType),
+      chip('college','Colleges',filter,_setType),
+     ])),
+     if(filter=='university')Padding(padding:const EdgeInsets.only(top:6),child:SingleChildScrollView(scrollDirection:Axis.horizontal,child:Row(children:[
+      chip('all','All ownership',ownership,(v)=>setState(()=>ownership=v)),
+      chip('federal','Federal',ownership,(v)=>setState(()=>ownership=v)),
+      chip('state','State',ownership,(v)=>setState(()=>ownership=v)),
+      chip('private','Private',ownership,(v)=>setState(()=>ownership=v)),
+     ]))),
+     const SizedBox(height:8),
+     DropdownButtonFormField<String>(initialValue:stateFilter,decoration:const InputDecoration(labelText:'Filter by state',border:OutlineInputBorder(),isDense:true),items:[const DropdownMenuItem(value:'all',child:Text('All states')),for(final state in states)DropdownMenuItem(value:state,child:Text(state))],onChanged:(v)=>setState(()=>stateFilter=v??'all')),
+     const SizedBox(height:8),
+     Row(mainAxisAlignment:MainAxisAlignment.spaceBetween,children:[
+      Text('${rows.length} verified institutions',style:const TextStyle(color:_academicGreen,fontWeight:FontWeight.w900,fontSize:11)),
+      Text('Nigeria',style:const TextStyle(color:_academicMuted,fontSize:10)),
+     ]),
+    ])),
+    Expanded(child:rows.isEmpty
+     ?const _AcademicEmpty(title:'No verified institutions match',detail:'Try a different institution type, ownership, state or search term.')
+     :ListView.separated(padding:const EdgeInsets.fromLTRB(16,2,16,22),itemCount:rows.length,separatorBuilder:(_,__)=>const SizedBox(height:8),itemBuilder:(context,i){
+      final r=rows[i];final website=(r['official_website']??'').toString(),admissions=(r['official_admissions_url']??'').toString();
+      return Container(decoration:BoxDecoration(color:Colors.white,borderRadius:BorderRadius.circular(15),border:Border.all(color:const Color(0xFFE1EAE4))),child:InkWell(borderRadius:BorderRadius.circular(15),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>_AcademicHierarchyScreen(institutionId:r['id'].toString(),parentId:r['id'].toString(),level:0,title:r['name'].toString()))),child:Padding(padding:const EdgeInsets.all(13),child:Row(crossAxisAlignment:CrossAxisAlignment.start,children:[
+       Container(width:46,height:46,decoration:BoxDecoration(color:const Color(0xFFEAF4ED),borderRadius:BorderRadius.circular(12)),child:(r['logo_url']??'').toString().isNotEmpty?Image.network(r['logo_url'],fit:BoxFit.contain,errorBuilder:(_,__,___)=>const Icon(Icons.account_balance,color:_academicGreen)):const Icon(Icons.account_balance,color:_academicGreen)),
+       const SizedBox(width:11),Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+        Text(r['name']??'Institution',style:const TextStyle(fontWeight:FontWeight.w900,fontSize:13,color:Color(0xFF17251F))),
+        const SizedBox(height:4),Text('${_typeLabel((r['institution_type']??'other').toString())} · ${_ownershipLabel((r['ownership_type']??'other').toString())}',style:const TextStyle(color:_academicGreen,fontSize:10,fontWeight:FontWeight.w800)),
+        const SizedBox(height:3),Text([r['city'],r['state_region'],r['year_established']!=null?'Est. ${r['year_established']}':null].where((x)=>x!=null&&x.toString().isNotEmpty).join(' · '),style:const TextStyle(color:_academicMuted,fontSize:10)),
+        if(website.isNotEmpty||admissions.isNotEmpty)Wrap(spacing:4,children:[
+         if(website.isNotEmpty)TextButton(onPressed:()=>_openOfficial(website),child:const Text('Official website',style:TextStyle(fontSize:10))),
+         if(admissions.isNotEmpty)TextButton(onPressed:()=>_openOfficial(admissions),child:const Text('Admissions',style:TextStyle(fontSize:10))),
+        ]),
+       ])),
+       const Icon(Icons.chevron_right,color:_academicGreen),
+      ]))));
+     }),
+    ),
+   ]);
+  }),
+ );
 }
 class _AcademicHierarchyScreen extends StatelessWidget {
  final String institutionId,parentId,title;final int level;
@@ -463,6 +1151,7 @@ class _AcademicCourseResourcesScreenState extends State<_AcademicCourseResources
    var url=row['external_url']?.toString();final path=row['storage_path']?.toString();
    if((url==null||url.isEmpty)&&path!=null&&path.isNotEmpty){final signed=await _academicDb.storage.from('academic-resources').createSignedUrl(path,3600);url=signed;}
    if(url==null||url.isEmpty)throw Exception('This resource is not currently available.');
+   if(row['resource_type']=='video'&&_isDirectVideoUrl(url)){await Navigator.push(context,MaterialPageRoute(builder:(_)=>AcademicVideoPlayerScreen(url:url!,title:row['title']??'Video lesson',onStarted:()=>_touchProgress(row),onCompleted:()=>_setProgress(row,true))));return;}
    final uri=Uri.tryParse(url);if(uri==null||!await launchUrl(uri,mode:LaunchMode.externalApplication))throw Exception('Could not open this resource.');
    await _touchProgress(row);
   }catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('Could not open resource: $e')));}
@@ -480,7 +1169,7 @@ class _AcademicCourseResourcesScreenState extends State<_AcademicCourseResources
    ])),
    const SizedBox(height:12),
    for(final r in rows)Card(color:_academicPanel,child:Padding(padding:const EdgeInsets.symmetric(vertical:6),child:Column(children:[
-    ListTile(leading:const Icon(Icons.menu_book_outlined,color:_academicGreen),title:Text(r['title']??'Learning resource',style:const TextStyle(fontWeight:FontWeight.w800)),subtitle:Text(r['description']??r['resource_type']??'',style:const TextStyle(color:_academicMuted)),trailing:IconButton(onPressed:()=>_open(r),icon:const Icon(Icons.open_in_new))),
+    ListTile(leading:Icon(r['resource_type']=='video'?Icons.play_circle_outline:Icons.menu_book_outlined,color:_academicGreen),title:Text(r['title']??'Learning resource',style:const TextStyle(fontWeight:FontWeight.w800)),subtitle:Text(r['description']??r['resource_type']??'',style:const TextStyle(color:_academicMuted)),trailing:IconButton(onPressed:()=>_open(r),icon:const Icon(Icons.open_in_new))),
     CheckboxListTile(dense:true,controlAffinity:ListTileControlAffinity.leading,value:progress[r['id']]?['completed_at']!=null,onChanged:(v)=>_setProgress(r,v??false),title:const Text('Mark as completed'),subtitle:const Text('Progress syncs to your CreatorVerse account'))
    ])))
   ]);
@@ -540,34 +1229,296 @@ class _StudyPlannerScreenState extends State<StudyPlannerScreen>{
 
 class AcademicAssessmentsScreen extends StatefulWidget {const AcademicAssessmentsScreen({super.key});@override State<AcademicAssessmentsScreen> createState()=>_AcademicAssessmentsScreenState();}
 class _AcademicAssessmentsScreenState extends State<AcademicAssessmentsScreen>{
- late Future<List<Map<String,dynamic>>> assessments,attempts;
+ late Future<List<Map<String,dynamic>>> assessments,attempts;bool canAccessUniversity=false;
  @override void initState(){super.initState();assessments=_load();attempts=_history();}
- Future<List<Map<String,dynamic>>> _load() async {final rows=await _academicDb.from('academic_assessments').select('id,title,description,assessment_type,duration_minutes,attempts_allowed').eq('published',true).order('created_at',ascending:false);return List<Map<String,dynamic>>.from(rows);}
- Future<List<Map<String,dynamic>>> _history() async {final user=_academicDb.auth.currentUser;if(user==null)return [];final rows=await _academicDb.from('academic_assessment_attempts').select('id,score,max_score,status,started_at,submitted_at,academic_assessments(title,assessment_type)').eq('user_id',user.id).order('started_at',ascending:false).limit(10);return List<Map<String,dynamic>>.from(rows);}
- @override Widget build(BuildContext context)=>Scaffold(appBar:AppBar(title:const Text('Practice & CBT')),body:FutureBuilder<List<Map<String,dynamic>>>(future:assessments,builder:(context,s){if(s.connectionState!=ConnectionState.done)return const Center(child:CircularProgressIndicator(color:_academicGreen));if(s.hasError)return const _AcademicEmpty(title:'Assessment centre unavailable',detail:'Please sign in and try again.');final rows=s.data??[];if(rows.isEmpty)return const _AcademicEmpty(title:'No assessments published yet',detail:'Practice sets and mock examinations will appear here after the academic team has prepared and reviewed the questions.');return ListView(padding:const EdgeInsets.all(16),children:[const Text('Available assessments',style:TextStyle(fontSize:20,fontWeight:FontWeight.w900)),const SizedBox(height:8),for(final r in rows)Card(color:_academicPanel,child:ListTile(leading:const CircleAvatar(backgroundColor:Color(0x2220B889),child:Icon(Icons.quiz_outlined,color:_academicGreen)),title:Text(r['title']??'Assessment',style:const TextStyle(fontWeight:FontWeight.w800)),subtitle:Text('${(r['assessment_type']??'practice').toString().toUpperCase()} · ${r['duration_minutes']??30} min · ${r['attempts_allowed']??1} attempt(s)',style:const TextStyle(color:_academicMuted,fontSize:11)),trailing:const Icon(Icons.chevron_right),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>AssessmentRunnerScreen(assessmentId:r['id']))).then((_) {if(mounted)setState(()=>attempts=_history());}))),const SizedBox(height:22),const Text('My recent attempts',style:TextStyle(fontSize:20,fontWeight:FontWeight.w900)),const SizedBox(height:8),FutureBuilder<List<Map<String,dynamic>>>(future:attempts,builder:(context,h){if(h.connectionState!=ConnectionState.done)return const Padding(padding:EdgeInsets.all(16),child:Center(child:CircularProgressIndicator(color:_academicGreen)));if(h.hasError)return const Text('Could not load your assessment history.',style:TextStyle(color:_academicMuted));final history=h.data??[];if(history.isEmpty)return const _AcademicEmpty(title:'No assessment attempts yet',detail:'Your submitted and expired attempts will appear here.');return Column(children:[for(final a in history)Card(color:_academicPanel,child:ListTile(leading:const Icon(Icons.history,color:_academicGreen),title:Text(a['academic_assessments'] is Map?(a['academic_assessments'] as Map)['title']?.toString()??'Assessment':'Assessment',style:const TextStyle(fontWeight:FontWeight.w800)),subtitle:Text('${(a['status']??'attempt').toString().toUpperCase()} · ${a['score']??'—'} / ${a['max_score']??'—'} points · ${a['submitted_at']??a['started_at']}',style:const TextStyle(color:_academicMuted,fontSize:11))))]);})]);}));
+ Future<List<Map<String,dynamic>>> _load() async {
+  final user=_academicDb.auth.currentUser;
+  if(user!=null){final p=await _academicDb.from('academic_student_profiles').select('verification_status,profile_completed,student_status').eq('user_id',user.id).maybeSingle();canAccessUniversity=p!=null&&p['verification_status']=='verified'&&p['profile_completed']==true&&p['student_status']=='current';}
+  final rows=await _academicDb.from('academic_assessments').select('id,title,description,assessment_type,duration_minutes,attempts_allowed,audience,proctoring_mode,require_camera,require_fullscreen').eq('published',true).order('created_at',ascending:false);
+  return List<Map<String,dynamic>>.from(rows);
+ }
+ Future<List<Map<String,dynamic>>> _history() async {final user=_academicDb.auth.currentUser;if(user==null)return [];final rows=await _academicDb.from('academic_assessment_attempts').select('id,score,max_score,status,started_at,submitted_at,proctoring_status,proctoring_violation_count,academic_assessments(title,assessment_type)').eq('user_id',user.id).order('started_at',ascending:false).limit(10);return List<Map<String,dynamic>>.from(rows);}
+ @override Widget build(BuildContext context)=>Scaffold(appBar:AppBar(title:const Text('Practice & CBT')),body:FutureBuilder<List<Map<String,dynamic>>>(future:assessments,builder:(context,s){
+  if(s.connectionState!=ConnectionState.done)return const Center(child:CircularProgressIndicator(color:_academicGreen));
+  if(s.hasError)return const _AcademicEmpty(title:'Assessment centre unavailable',detail:'Please sign in and try again.');
+  final rows=s.data??[];
+  if(rows.isEmpty)return const _AcademicEmpty(title:'No assessments published yet',detail:'Practice sets and mock examinations will appear here after the academic team has prepared and reviewed the questions.');
+  return ListView(padding:const EdgeInsets.all(16),children:[
+   if(!canAccessUniversity)Container(margin:const EdgeInsets.only(bottom:14),padding:const EdgeInsets.all(13),decoration:BoxDecoration(color:const Color(0xFFFFF4D2),borderRadius:BorderRadius.circular(12)),child:const Text('University examinations are locked until your university profile is complete and verified by an administrator. Pre-varsity practice remains available.',style:TextStyle(color:Color(0xFF765A14),fontSize:11,height:1.45))),
+   const Text('Available assessments',style:TextStyle(fontSize:20,fontWeight:FontWeight.w900)),const SizedBox(height:8),
+   for(final r in rows)Card(color:_academicPanel,child:ListTile(
+    leading:CircleAvatar(backgroundColor:(r['audience']=='university'&&!canAccessUniversity)?const Color(0xFFFFF4D2):const Color(0x2220B889),child:Icon((r['audience']=='university'&&!canAccessUniversity)?Icons.lock_outline:Icons.quiz_outlined,color:(r['audience']=='university'&&!canAccessUniversity)?const Color(0xFF9A6B12):_academicGreen)),
+    title:Text(r['title']??'Assessment',style:const TextStyle(fontWeight:FontWeight.w800)),
+    subtitle:Text('${(r['audience']??'prevarsity').toString().toUpperCase()} · ${(r['assessment_type']??'practice').toString().toUpperCase()} · ${r['duration_minutes']??30} min · ${r['attempts_allowed']??1} attempt(s)${r['proctoring_mode']!='none'?' · PROCTORED':''}',style:const TextStyle(color:_academicMuted,fontSize:10)),
+    trailing:const Icon(Icons.chevron_right),
+    onTap:(r['audience']=='university'&&!canAccessUniversity)?null:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>AssessmentRunnerScreen(assessmentId:r['id']))).then((_) {if(mounted){setState(()=>attempts=_history());setState(()=>assessments=_load());}}),
+   )),
+   const SizedBox(height:22),const Text('My recent attempts',style:TextStyle(fontSize:20,fontWeight:FontWeight.w900)),const SizedBox(height:8),
+   FutureBuilder<List<Map<String,dynamic>>>(future:attempts,builder:(context,h){
+    if(h.connectionState!=ConnectionState.done)return const Padding(padding:EdgeInsets.all(16),child:Center(child:CircularProgressIndicator(color:_academicGreen)));
+    if(h.hasError)return const Text('Could not load your assessment history.',style:TextStyle(color:_academicMuted));
+    final history=h.data??[];if(history.isEmpty)return const _AcademicEmpty(title:'No assessment attempts yet',detail:'Your submitted and expired attempts will appear here.');
+    return Column(children:[for(final a in history)Card(color:_academicPanel,child:ListTile(leading:const Icon(Icons.history,color:_academicGreen),title:Text(a['academic_assessments'] is Map?(a['academic_assessments'] as Map)['title']?.toString()??'Assessment':'Assessment',style:const TextStyle(fontWeight:FontWeight.w800)),subtitle:Text('${(a['status']??'attempt').toString().toUpperCase()} · ${a['score']??'—'} / ${a['max_score']??'—'} points · ${(a['proctoring_status']??'').toString().toUpperCase()} · ${a['proctoring_violation_count']??0} flags',style:const TextStyle(color:_academicMuted,fontSize:10))))]);
+   }),
+  ]);
+ }));
 }
-class AssessmentRunnerScreen extends StatefulWidget {final String assessmentId;const AssessmentRunnerScreen({super.key,required this.assessmentId});@override State<AssessmentRunnerScreen> createState()=>_AssessmentRunnerScreenState();}
-class _AssessmentRunnerScreenState extends State<AssessmentRunnerScreen>{
- bool loading=true,submitting=false;String? error;Map<String,dynamic>? attempt,assessment,result;List<Map<String,dynamic>> questions=[];final Map<String,dynamic> answers={};final Map<String,TextEditingController> textControllers={};Timer? timer;int secondsLeft=0;
- @override void initState(){super.initState();_start();}
- @override void dispose(){timer?.cancel();for(final c in textControllers.values){c.dispose();}super.dispose();}
- Future<void> _start() async {try{if(_academicDb.auth.currentUser==null)throw Exception('Sign in to take this assessment.');final a=await _academicDb.rpc('start_academic_assessment',params:{'p_assessment_id':widget.assessmentId});attempt=Map<String,dynamic>.from(a);final meta=await _academicDb.from('academic_assessments').select('title,description').eq('id',widget.assessmentId).single();assessment=Map<String,dynamic>.from(meta);final q=await _academicDb.from('academic_assessment_questions').select('id,prompt,question_type,options,points,sort_order').eq('assessment_id',widget.assessmentId).eq('published',true).order('sort_order');questions=List<Map<String,dynamic>>.from(q);final end=DateTime.parse(attempt!['expires_at']).toLocal();secondsLeft=end.difference(DateTime.now()).inSeconds.clamp(0,1<<30).toInt();timer=Timer.periodic(const Duration(seconds:1),(_){if(!mounted)return;setState(()=>secondsLeft=(secondsLeft-1).clamp(0,1<<30).toInt());if(secondsLeft<=0){timer?.cancel();_submit();}});if(mounted)setState(()=>loading=false);}catch(e){if(mounted)setState((){error=e.toString().replaceFirst('Exception: ','');loading=false;});}}
- String get _clock=>'${(secondsLeft~/60).toString().padLeft(2,'0')}:${(secondsLeft%60).toString().padLeft(2,'0')}';
- Future<void> _submit() async {if(submitting||result!=null)return;timer?.cancel();setState(()=>submitting=true);try{for(final q in questions){final id=q['id'].toString();if(q['question_type']=='short_text'){final v=textControllers[id]?.text.trim()??'';if(v.isNotEmpty)answers[id]=v;}}final r=await _academicDb.rpc('submit_academic_assessment',params:{'p_attempt_id':attempt!['attempt_id'],'p_answers':answers});result=Map<String,dynamic>.from(r);if(mounted)setState(()=>submitting=false);}catch(e){if(mounted){setState(()=>submitting=false);ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('Could not submit assessment: $e')));}}}
- Widget _question(Map<String,dynamic> q,int index){
+class AssessmentRunnerScreen extends StatefulWidget {
+ final String assessmentId;
+ const AssessmentRunnerScreen({super.key,required this.assessmentId});
+ @override State<AssessmentRunnerScreen> createState()=>_AssessmentRunnerScreenState();
+}
+class _AssessmentRunnerScreenState extends State<AssessmentRunnerScreen> with WidgetsBindingObserver {
+ bool loading=true,submitting=false,fullscreenActive=false,_takingPicture=false,_isInBackground=false;
+ String? error,saveStatus;String faceStatus='Waiting for first face check';
+ Map<String,dynamic>? attempt,assessment,result;
+ List<Map<String,dynamic>> questions=[];
+ final Map<String,dynamic> answers={};
+ final Map<String,TextEditingController> textControllers={};
+ final Map<String,Timer> saveTimers={};
+ final Set<String> markedForReview={};
+ Timer? timer,faceTimer;
+ CameraController? cameraController;
+ FaceDetector? faceDetector;
+ int secondsLeft=0,currentQuestion=0,missingFaceChecks=0;
+ int? lastFaceCount;int multipleFaceChecks=0;DateTime? lastLookAwayEvent;
+
+ @override void initState(){super.initState();WidgetsBinding.instance.addObserver(this);_start();}
+ @override void dispose(){
+  WidgetsBinding.instance.removeObserver(this);timer?.cancel();faceTimer?.cancel();
+  for(final t in saveTimers.values){t.cancel();}
+  for(final c in textControllers.values){c.dispose();}
+  final cam=cameraController;if(cam!=null)unawaited(cam.dispose());
+  final detector=faceDetector;if(detector!=null)unawaited(detector.close());
+  if(fullscreenActive)unawaited(SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge));
+  super.dispose();
+ }
+ @override void didChangeAppLifecycleState(AppLifecycleState state){
+  if(attempt==null||result!=null||assessment==null||(assessment!['proctoring_mode']??'none')=='none')return;
+  if(state==AppLifecycleState.inactive||state==AppLifecycleState.paused||state==AppLifecycleState.detached){
+   if(!_isInBackground){_isInBackground=true;unawaited(_record('focus_lost',{'lifecycle_state':state.name}));}
+  }else if(state==AppLifecycleState.resumed&&_isInBackground){_isInBackground=false;unawaited(_record('focus_returned',{'lifecycle_state':state.name}));}
+ }
+ Future<bool> _consent() async {
+  final mode=(assessment?['proctoring_mode']??'none').toString();
+  if(mode=='none')return true;
+  final cameraRequired=assessment?['require_camera']==true;
+  final fullscreen=assessment?['require_fullscreen']==true;
+  final message=[
+   if(cameraRequired)'This exam uses the front camera and on-device face-presence checks. Face images are processed locally and deleted after each check; images are not uploaded.',
+   'The app records monitoring events such as a missing face, multiple faces or leaving the exam screen. These event records may be reviewed by an administrator.',
+   if(fullscreen)'The exam uses immersive full-screen mode. This is not device-owner kiosk lockdown; leaving the app can still be possible and may be recorded.',
+   'This feature checks face presence only. It does not identify you or perform biometric identity matching.'
+  ].join('\n\n');
+  return await showDialog<bool>(context:context,barrierDismissible:false,builder:(ctx)=>AlertDialog(
+   title:const Text('Examination monitoring & consent'),
+   content:SingleChildScrollView(child:Text(message,style:const TextStyle(height:1.45,fontSize:13))),
+   actions:[
+    TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Decline')),
+    FilledButton(onPressed:()=>Navigator.pop(ctx,true),style:FilledButton.styleFrom(backgroundColor:_academicGreen),child:const Text('I agree & continue')),
+   ],
+  ))??false;
+ }
+ Future<void> _initCamera() async {
+  final cameras=await availableCameras();
+  if(cameras.isEmpty)throw StateError('No camera is available on this device.');
+  final front=cameras.where((c)=>c.lensDirection==CameraLensDirection.front).toList();
+  cameraController=CameraController(front.isNotEmpty?front.first:cameras.first,ResolutionPreset.medium,enableAudio:false);
+  try{
+   await cameraController!.initialize();
+   faceDetector=FaceDetector(options:FaceDetectorOptions(performanceMode:FaceDetectorMode.fast,enableContours:false,enableLandmarks:false,enableClassification:false,minFaceSize:.12));
+  }catch(e){final cam=cameraController;cameraController=null;if(cam!=null)await cam.dispose();rethrow;}
+ }
+ Future<void> _start() async {
+  try{
+   if(_academicDb.auth.currentUser==null)throw StateError('Sign in to take this assessment.');
+   final meta=await _academicDb.from('academic_assessments')
+    .select('title,description,audience,proctoring_mode,require_camera,require_fullscreen,max_focus_losses,max_proctoring_violations,auto_submit_on_violation')
+    .eq('id',widget.assessmentId).single();
+   assessment=Map<String,dynamic>.from(meta);
+   if(assessment!['audience']=='university'){
+    final user=_academicDb.auth.currentUser!;
+    final profile=await _academicDb.from('academic_student_profiles').select('verification_status,profile_completed,student_status').eq('user_id',user.id).maybeSingle();
+    if(profile==null||profile['verification_status']!='verified'||profile['profile_completed']!=true||profile['student_status']!='current')throw StateError('A verified current university student profile is required for this examination.');
+   }
+   if(!await _consent())throw StateError('You must agree to the examination monitoring requirements before starting.');
+   if(assessment!['require_camera']==true)await _initCamera();
+   if(assessment!['require_fullscreen']==true){await SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);fullscreenActive=true;}
+   final started=await _academicDb.rpc('start_academic_assessment',params:{'p_assessment_id':widget.assessmentId});
+   attempt=Map<String,dynamic>.from(started);
+   final q=await _academicDb.rpc('get_academic_assessment_questions',params:{'p_attempt_id':attempt!['attempt_id']});
+   questions=List<Map<String,dynamic>>.from(q as List);
+   if(questions.isEmpty)throw StateError('No reviewed questions are available for this attempt.');
+   final saved=attempt!['answers'];if(saved is Map){answers.addAll(Map<String,dynamic>.from(saved));}
+   for(final question in questions){if(question['question_type']=='short_text'){final id=question['id'].toString();textControllers[id]=TextEditingController(text:answers[id]?.toString()??'');}}
+   final end=DateTime.parse(attempt!['expires_at']).toLocal();
+   secondsLeft=end.difference(DateTime.now()).inSeconds.clamp(0,1<<30).toInt();
+   if(cameraController!=null){await _record('camera_started',{'camera':'front','face_detection':'on_device'});faceTimer=Timer.periodic(const Duration(seconds:12),(_)=>_checkFace());}
+   else if((assessment!['proctoring_mode']??'none')!='none'){await _record('focus_returned',{'source':'assessment_start'});}
+   if(assessment!['require_fullscreen']==true)await _record('fullscreen_restored',{'mode':'immersive_sticky'});
+   _startTimers();
+   if(mounted)setState(()=>loading=false);
+  }catch(e){
+   final cam=cameraController;cameraController=null;if(cam!=null)unawaited(cam.dispose());
+   if(fullscreenActive){fullscreenActive=false;unawaited(SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge));}
+   if(mounted)setState((){error=e.toString().replaceFirst('Bad state: ','').replaceFirst('Exception: ','');loading=false;});
+  }
+ }
+ Future<void> _releaseCamera() async {
+  faceTimer?.cancel();
+  final cam=cameraController;cameraController=null;
+  if(cam!=null){try{await cam.dispose();}catch(_){}}
+  final detector=faceDetector;faceDetector=null;
+  if(detector!=null){try{await detector.close();}catch(_){}}
+  if(fullscreenActive){fullscreenActive=false;try{await SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);}catch(_){}}
+ }
+ Future<void> _record(String event,Map<String,dynamic> details) async {
+  if(attempt==null||result!=null)return;
+  try{
+   final raw=await _academicDb.rpc('record_academic_assessment_proctoring_event',params:{'p_attempt_id':attempt!['attempt_id'],'p_event_type':event,'p_details':details});
+   final data=Map<String,dynamic>.from(raw);
+   if(data['status']=='flagged'&&mounted){timer?.cancel();faceTimer?.cancel();setState(()=>result={'status':'flagged','message':'Your attempt reached the configured monitoring threshold and has been flagged for administrator review.'});unawaited(_releaseCamera());}
+   if(data['status']=='expired'&&mounted){timer?.cancel();faceTimer?.cancel();setState(()=>result={'status':'expired','message':'The assessment time expired.'});unawaited(_releaseCamera());}
+   if(data['proctoring_status']!=null&&mounted)setState(()=>saveStatus='Monitoring: ${data['proctoring_status']} · ${data['violation_count']??0} flags');
+  }catch(e){if(mounted)setState(()=>saveStatus='Monitoring event could not be recorded');}
+ }
+ Future<void> _checkFace() async {
+  final cam=cameraController,detector=faceDetector;
+  if(cam==null||detector==null||!cam.value.isInitialized||_takingPicture||result!=null)return;
+  _takingPicture=true;XFile? shot;
+  try{
+   shot=await cam.takePicture();
+   final faces=await detector.processImage(InputImage.fromFilePath(shot.path));
+   if(faces.isEmpty){
+    multipleFaceChecks=0;missingFaceChecks++;
+    if(lastFaceCount!=0||missingFaceChecks%3==1)await _record('face_missing',{'face_count':0,'check':missingFaceChecks});
+    faceStatus='No face detected';
+   }else if(faces.length>1){
+    missingFaceChecks=0;multipleFaceChecks++;
+    if(lastFaceCount!=faces.length||multipleFaceChecks%3==1)await _record('multiple_faces',{'face_count':faces.length,'check':multipleFaceChecks});
+    faceStatus='${faces.length} faces detected';
+   }else{
+    missingFaceChecks=0;multipleFaceChecks=0;
+    if(lastFaceCount!=1)await _record('face_present',{'face_count':1});
+    final yaw=faces.first.headEulerAngleY;
+    if(yaw!=null&&yaw.abs()>35&&(lastLookAwayEvent==null||DateTime.now().difference(lastLookAwayEvent!)>const Duration(seconds:30))){lastLookAwayEvent=DateTime.now();await _record('face_looking_away',{'head_yaw_degrees':yaw});}
+    faceStatus='One face detected';
+   }
+   lastFaceCount=faces.length;
+  }catch(e){faceStatus='Camera check unavailable';await _record('camera_error',{'message':e.toString()});}
+  finally{if(shot!=null){try{await shot.delete();}catch(_){}}_takingPicture=false;if(mounted)setState((){});}
+ }
+ void _queueSave(String id,dynamic answer){
+  saveTimers[id]?.cancel();saveStatus='Saving answer…';
+  saveTimers[id]=Timer(const Duration(milliseconds:450),()=>_persistAnswer(id,answer));
+  if(mounted)setState((){});
+ }
+ void _startTimers(){
+  timer?.cancel();timer=Timer.periodic(const Duration(seconds:1),(_){if(!mounted||result!=null)return;setState(()=>secondsLeft=(secondsLeft-1).clamp(0,1<<30).toInt());if(secondsLeft<=0){timer?.cancel();_submit(automatic:true);}});
+  if(cameraController!=null){faceTimer?.cancel();faceTimer=Timer.periodic(const Duration(seconds:12),(_)=>_checkFace());}
+ }
+ Future<void> _persistAnswer(String id,dynamic answer) async {
+  if(attempt==null||result!=null)return;
+  try{
+   final value=answer is String&&answer.trim().isEmpty?null:answer;
+   final r=await _academicDb.rpc('save_academic_assessment_answer',params:{'p_attempt_id':attempt!['attempt_id'],'p_question_id':id,'p_answer':value});
+   final data=Map<String,dynamic>.from(r);
+   if(mounted)setState(()=>saveStatus=data['status']=='saved'?'All answers saved securely':data['status']=='expired'?'Time expired':'Answer save pending');
+  }catch(e){if(mounted)setState(()=>saveStatus='Answer not synced · check your connection');}
+ }
+ String get _clock=>' ${(secondsLeft~/60).toString().padLeft(2,"0")}:${(secondsLeft%60).toString().padLeft(2,"0")}';
+ bool _answered(Map<String,dynamic> q){
+  final id=q['id'].toString();
+  if(q['question_type']=='short_text')return (textControllers[id]?.text??answers[id]?.toString()??'').trim().isNotEmpty;
+  if(q['question_type']=='multiple_choice')return (answers[id] as List? ?? []).isNotEmpty;
+  return answers[id]!=null;
+ }
+ Future<void> _submit({bool automatic=false}) async {
+  if(submitting||result!=null||attempt==null)return;
+  if(!automatic){
+   final unanswered=questions.where((q)=>!_answered(q)).length;
+   final confirmed=await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(
+    title:const Text('Submit examination?'),
+    content:Text(unanswered==0?'You have answered all questions. Submit your attempt now?':'You still have $unanswered unanswered question(s). You can return to them before submitting. Submit anyway?'),
+    actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Continue exam')),FilledButton(onPressed:()=>Navigator.pop(ctx,true),style:FilledButton.styleFrom(backgroundColor:_academicGreen),child:const Text('Submit exam'))],
+   ));
+   if(confirmed!=true)return;
+  }
+  if(result!=null||submitting)return;
+  timer?.cancel();faceTimer?.cancel();for(final t in saveTimers.values){t.cancel();}saveTimers.clear();
+  for(final q in questions){final id=q['id'].toString();if(q['question_type']=='short_text'){final v=textControllers[id]?.text.trim()??'';answers[id]=v.isNotEmpty?v:null;}else{answers.putIfAbsent(id,()=>null);}}
+  setState(()=>submitting=true);
+  try{
+   final r=await _academicDb.rpc('submit_academic_assessment',params:{'p_attempt_id':attempt!['attempt_id'],'p_answers':answers});
+   result=Map<String,dynamic>.from(r);
+   await _releaseCamera();
+   if(mounted)setState(()=>submitting=false);
+  }catch(e){if(mounted){setState(()=>submitting=false);if(secondsLeft>0)_startTimers();ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('Could not submit assessment: $e')));}}
+ }
+ Widget _cameraPanel(){
+  if((assessment?['proctoring_mode']??'none')=='none')return const SizedBox.shrink();
+  final cam=cameraController;
+  return Container(margin:const EdgeInsets.fromLTRB(12,8,12,4),padding:const EdgeInsets.all(9),decoration:BoxDecoration(color:const Color(0xFFEAF4ED),borderRadius:BorderRadius.circular(13)),child:Row(children:[
+   Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+    const Text('EXAM MONITORING',style:TextStyle(color:_academicGreen,fontSize:9,fontWeight:FontWeight.w900,letterSpacing:.8)),
+    const SizedBox(height:4),Text(cam!=null?faceStatus:'App focus monitoring active',style:const TextStyle(color:Color(0xFF24513A),fontSize:11,fontWeight:FontWeight.w800)),
+    const SizedBox(height:3),Text(saveStatus??'Answers sync automatically',style:const TextStyle(color:_academicMuted,fontSize:9)),
+    const SizedBox(height:3),const Text('Face presence only · no face images uploaded',style:TextStyle(color:_academicMuted,fontSize:8)),
+   ])),
+   if(cam!=null&&cam.value.isInitialized)ClipRRect(borderRadius:BorderRadius.circular(9),child:SizedBox(width:86,height:92,child:CameraPreview(cam)))
+  ]));
+ }
+ Widget _questionCard(Map<String,dynamic> q,int index){
   final id=q['id'].toString(),type=q['question_type'];
   final options=(q['options'] as List?)?.map((x)=>Map<String,dynamic>.from(x as Map)).toList()??[];
-  final children=<Widget>[Text('${index+1}. ${q['prompt']}',style:const TextStyle(fontWeight:FontWeight.w800,height:1.5)),const SizedBox(height:8)];
+  final children=<Widget>[
+   Row(children:[Text('QUESTION ${index+1} OF ${questions.length}',style:const TextStyle(color:_academicGreen,fontSize:9,fontWeight:FontWeight.w900,letterSpacing:.8)),const Spacer(),Text('${q['points']??1} point(s)',style:const TextStyle(color:_academicMuted,fontSize:9))]),
+   const SizedBox(height:10),Text(q['prompt']??'',style:const TextStyle(fontWeight:FontWeight.w800,height:1.5,fontSize:14,color:Color(0xFF17251F))),const SizedBox(height:10),
+  ];
   if(type=='short_text'){
-   children.add(TextField(controller:textControllers.putIfAbsent(id,()=>TextEditingController()),decoration:const InputDecoration(hintText:'Type your answer')));
+   children.add(TextField(controller:textControllers.putIfAbsent(id,()=>TextEditingController(text:answers[id]?.toString()??'')),minLines:2,maxLines:4,onChanged:(v){answers[id]=v;_queueSave(id,v);},decoration:const InputDecoration(hintText:'Type your answer',border:OutlineInputBorder())));
   }else if(type=='multiple_choice'){
-   for(final o in options){children.add(CheckboxListTile(contentPadding:EdgeInsets.zero,dense:true,value:(answers[id] as List? ?? []).contains(o['id']),title:Text(o['text']?.toString()??o['id'].toString()),onChanged:(v){setState((){final picked=List<String>.from((answers[id] as List? ?? []).map((x)=>x.toString()));if(v==true&&!picked.contains(o['id'].toString()))picked.add(o['id'].toString());if(v==false)picked.remove(o['id'].toString());answers[id]=picked;});}));}
+   for(final o in options){children.add(CheckboxListTile(contentPadding:EdgeInsets.zero,dense:true,value:(answers[id] as List? ?? []).contains(o['id']),title:Text(o['text']?.toString()??o['id'].toString()),onChanged:(v){List<String> picked=List<String>.from((answers[id] as List? ?? []).map((x)=>x.toString()));if(v==true&&!picked.contains(o['id'].toString()))picked.add(o['id'].toString());if(v==false)picked.remove(o['id'].toString());setState(()=>answers[id]=picked);_queueSave(id,picked);}));}
   }else{
-   children.add(RadioGroup<String>(groupValue:answers[id]?.toString(),onChanged:(v){if(v!=null)setState(()=>answers[id]=v);},child:Column(mainAxisSize:MainAxisSize.min,children:[for(final o in options)RadioListTile<String>(contentPadding:EdgeInsets.zero,dense:true,value:o['id'].toString(),title:Text(o['text']?.toString()??o['id'].toString()))])));
+   children.add(RadioGroup<String>(groupValue:answers[id]?.toString(),onChanged:(v){if(v!=null){setState(()=>answers[id]=v);_queueSave(id,v);}},child:Column(mainAxisSize:MainAxisSize.min,children:[for(final o in options)RadioListTile<String>(contentPadding:EdgeInsets.zero,dense:true,value:o['id'].toString(),title:Text(o['text']?.toString()??o['id'].toString()))])));
   }
-  return Card(color:_academicPanel,child:Padding(padding:const EdgeInsets.all(12),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:children)));
+  return Card(color:_academicPanel,child:Padding(padding:const EdgeInsets.all(14),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:children)));
  }
- @override Widget build(BuildContext context){if(loading)return Scaffold(appBar:AppBar(title:const Text('Assessment')),body:error!=null?_AcademicEmpty(title:'Cannot start assessment',detail:error!):const Center(child:CircularProgressIndicator(color:_academicGreen)));if(error!=null)return Scaffold(appBar:AppBar(title:const Text('Assessment')),body:_AcademicEmpty(title:'Cannot start assessment',detail:error!));if(result!=null)return Scaffold(appBar:AppBar(title:const Text('Assessment result')),body:Center(child:Padding(padding:const EdgeInsets.all(24),child:Column(mainAxisSize:MainAxisSize.min,children:[const Icon(Icons.verified_outlined,color:_academicGreen,size:52),const SizedBox(height:12),Text(result!['status']=='expired'?'Time expired':'${result!['percentage']??0}%',style:const TextStyle(fontSize:38,fontWeight:FontWeight.w900,color:_academicGreen)),Text('${result!['score']??0} / ${result!['max_score']??0} points',style:const TextStyle(color:_academicMuted)),const SizedBox(height:12),const Text('Your result has been scored and saved securely.',textAlign:TextAlign.center,style:TextStyle(color:_academicMuted))]))));return Scaffold(appBar:AppBar(title:Text(assessment?['title']??'Assessment')),body:Column(children:[Container(width:double.infinity,padding:const EdgeInsets.all(14),color:const Color(0xFF103128),child:Row(mainAxisAlignment:MainAxisAlignment.spaceBetween,children:[const Text('TIME REMAINING',style:TextStyle(color:_academicMuted,fontSize:10,fontWeight:FontWeight.w800)),Text(_clock,style:const TextStyle(color:Color(0xFFA5F0D6),fontSize:20,fontWeight:FontWeight.w900))])),Expanded(child:ListView(padding:const EdgeInsets.all(14),children:[if((assessment?['description']??'').toString().isNotEmpty)Text(assessment!['description'],style:const TextStyle(color:_academicMuted)),for(var i=0;i<questions.length;i++)_question(questions[i],i)])),Padding(padding:const EdgeInsets.all(14),child:FilledButton(onPressed:submitting?null:_submit,style:FilledButton.styleFrom(backgroundColor:_academicGreen,minimumSize:const Size.fromHeight(48)),child:Text(submitting?'Submitting…':'Submit answers')))]));}
+ @override Widget build(BuildContext context){
+  if(loading)return Scaffold(appBar:AppBar(title:const Text('Assessment')),body:error!=null?_AcademicEmpty(title:'Cannot start assessment',detail:error!):const Center(child:CircularProgressIndicator(color:_academicGreen)));
+  if(error!=null)return Scaffold(appBar:AppBar(title:const Text('Assessment')),body:_AcademicEmpty(title:'Cannot start assessment',detail:error!));
+  if(result!=null)return Scaffold(appBar:AppBar(title:const Text('Assessment result')),body:Center(child:Padding(padding:const EdgeInsets.all(24),child:Column(mainAxisSize:MainAxisSize.min,children:[
+   Icon(result!['status']=='flagged'?Icons.flag_circle_outlined:Icons.verified_outlined,color:result!['status']=='flagged'?Colors.orange:_academicGreen,size:52),const SizedBox(height:12),
+   Text(result!['status']=='flagged'?'Flagged for review':result!['status']=='expired'?'Time expired':'${result!['percentage']??0}%',style:const TextStyle(fontSize:34,fontWeight:FontWeight.w900,color:_academicGreen),textAlign:TextAlign.center),
+   if(result!['status']!='flagged')Text('${result!['score']??0} / ${result!['max_score']??0} points',style:const TextStyle(color:_academicMuted)),
+   const SizedBox(height:12),Text(result!['message']??(result!['status']=='flagged'?'Your attempt has been sent to the academic administrator for review.':result!['status']=='expired'?'Your saved answers were scored when time expired.':'Your result has been scored and saved securely.'),textAlign:TextAlign.center,style:const TextStyle(color:_academicMuted,height:1.45)),
+  ]))));
+  if(questions.isEmpty)return Scaffold(appBar:AppBar(title:const Text('Assessment')),body:const _AcademicEmpty(title:'No questions loaded',detail:'The assessment could not load its reviewed questions.'));
+  final q=questions[currentQuestion];
+  return PopScope(canPop:false,onPopInvokedWithResult:(didPop,popResult){if(!didPop&&mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Submit the assessment before leaving this screen.')));},
+   child:Scaffold(appBar:AppBar(title:Text(assessment?['title']??'Assessment')),body:Column(children:[
+    Container(width:double.infinity,padding:const EdgeInsets.symmetric(horizontal:14,vertical:12),color:const Color(0xFF103128),child:Row(mainAxisAlignment:MainAxisAlignment.spaceBetween,children:[
+     Column(crossAxisAlignment:CrossAxisAlignment.start,children:[const Text('TIME REMAINING',style:TextStyle(color:_academicMuted,fontSize:9,fontWeight:FontWeight.w800)),Text(_clock.trim(),style:TextStyle(color:secondsLeft<60?Colors.redAccent:const Color(0xFFFFD95A),fontSize:22,fontWeight:FontWeight.w900))]),
+     Column(crossAxisAlignment:CrossAxisAlignment.end,children:[Text('${questions.where(_answered).length} / ${questions.length} answered',style:const TextStyle(color:Colors.white,fontSize:10,fontWeight:FontWeight.w800)),Text((assessment?['proctoring_mode']??'none').toString().toUpperCase(),style:const TextStyle(color:Color(0xFFA5F0D6),fontSize:8,fontWeight:FontWeight.w900))])
+    ])),
+    _cameraPanel(),
+    Expanded(child:SingleChildScrollView(padding:const EdgeInsets.fromLTRB(13,8,13,12),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+     _questionCard(q,currentQuestion),
+     const SizedBox(height:8),Row(children:[TextButton.icon(onPressed:()=>setState((){if(markedForReview.contains(q['id'].toString())){markedForReview.remove(q['id'].toString());}else{markedForReview.add(q['id'].toString());}}),icon:Icon(markedForReview.contains(q['id'].toString())?Icons.bookmark:Icons.bookmark_border,size:16),label:Text(markedForReview.contains(q['id'].toString())?'Marked for review':'Mark for review',style:const TextStyle(fontSize:10)) ),const Spacer(),Text(saveStatus??'Autosave enabled',style:const TextStyle(color:_academicMuted,fontSize:9))]),
+     const SizedBox(height:8),const Text('QUESTION NAVIGATOR',style:TextStyle(color:_academicGreen,fontSize:9,fontWeight:FontWeight.w900,letterSpacing:.8)),const SizedBox(height:8),
+     Wrap(spacing:7,runSpacing:7,children:[for(var i=0;i<questions.length;i++)InkWell(onTap:()=>setState(()=>currentQuestion=i),borderRadius:BorderRadius.circular(7),child:Container(width:34,height:34,alignment:Alignment.center,decoration:BoxDecoration(color:i==currentQuestion?_academicGreen:markedForReview.contains(questions[i]['id'].toString())?const Color(0xFFFFE9A5):_answered(questions[i])?const Color(0xFFD8F0E1):const Color(0xFFE7ECE8),borderRadius:BorderRadius.circular(7),border:Border.all(color:i==currentQuestion?_academicGreen:const Color(0xFFD6E0D9))),child:Text('${i+1}',style:TextStyle(color:i==currentQuestion?Colors.white:const Color(0xFF254336),fontWeight:FontWeight.w900,fontSize:10))))]),
+     const SizedBox(height:8),Wrap(spacing:12,runSpacing:5,children:[_legend(const Color(0xFFD8F0E1),'Answered'),_legend(const Color(0xFFFFE9A5),'Review'),_legend(const Color(0xFFE7ECE8),'Unanswered')]),
+    ]))),
+    Padding(padding:const EdgeInsets.fromLTRB(12,8,12,12),child:Row(children:[
+     Expanded(child:OutlinedButton(onPressed:currentQuestion>0?()=>setState(()=>currentQuestion--):null,child:const Text('Previous'))),
+     const SizedBox(width:7),
+     Expanded(child:FilledButton(onPressed:currentQuestion<questions.length-1?()=>setState(()=>currentQuestion++):null,style:FilledButton.styleFrom(backgroundColor:_academicGreen),child:const Text('Next question'))),
+     const SizedBox(width:7),
+     Expanded(child:FilledButton(onPressed:submitting?null:()=>_submit(),style:FilledButton.styleFrom(backgroundColor:_academicGold,foregroundColor:const Color(0xFF173B28)),child:Text(submitting?'Submitting…':'Submit exam'))),
+    ])),
+   ])));
+ }
+ Widget _legend(Color color,String label)=>Row(mainAxisSize:MainAxisSize.min,children:[Container(width:9,height:9,decoration:BoxDecoration(color:color,borderRadius:BorderRadius.circular(2))),const SizedBox(width:4),Text(label,style:const TextStyle(color:_academicMuted,fontSize:8))]);
 }
 
 class _AcademicEmpty extends StatelessWidget {final String title,detail;const _AcademicEmpty({required this.title,required this.detail});@override Widget build(BuildContext context)=>Center(child:Padding(padding:const EdgeInsets.all(28),child:Column(mainAxisSize:MainAxisSize.min,children:[const Icon(Icons.menu_book_outlined,size:48,color:_academicGreen),const SizedBox(height:14),Text(title,textAlign:TextAlign.center,style:const TextStyle(fontSize:18,fontWeight:FontWeight.w900)),const SizedBox(height:8),Text(detail,textAlign:TextAlign.center,style:const TextStyle(color:_academicMuted,height:1.5))])));}
