@@ -78,13 +78,144 @@ class PreVarsityPortalScreen extends StatelessWidget {
    const SizedBox(height:9),
    _AcademicFeatureCard(icon:Icons.play_circle_outline_rounded,number:'CLASSROOM',title:'Video lessons & reading materials',detail:'Browse published lessons, study notes and resources by examination body and subject.',tint:const Color(0xFFE8F3EC),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const student.AcademicLibraryScreen()))),
    const SizedBox(height:9),
-   _AcademicFeatureCard(icon:Icons.groups_2_outlined,number:'ASPIRANT COMMUNITY',title:'Ask, discuss & find your people',detail:'Share examination experiences, ask about institutions and connect with aspirants.',tint:const Color(0xFFFFF4D2),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const student.AcademicGroupsScreen()))),
+   _AcademicFeatureCard(icon:Icons.groups_2_outlined,number:'ASPIRANT COMMUNITY',title:'Ask, discuss & find your people',detail:'Post questions, share admission experiences and reply to fellow aspirants.',tint:const Color(0xFFFFF4D2),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const AcademicAspirantCommunityScreen()))),
    const SizedBox(height:9),
    _AcademicFeatureCard(icon:Icons.quiz_outlined,number:'PRACTICE CENTRE',title:'JAMB & entrance CBT practice',detail:'Timed practice, question navigation, saved attempts and performance history.',tint:const Color(0xFFE8F3EC),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const AcademicAssessmentsScreen()))),
   ]),
  );
 }
 
+class AcademicAspirantCommunityScreen extends StatefulWidget {
+ const AcademicAspirantCommunityScreen({super.key});
+ @override State<AcademicAspirantCommunityScreen> createState()=>_AcademicAspirantCommunityScreenState();
+}
+class _AcademicAspirantCommunityScreenState extends State<AcademicAspirantCommunityScreen>{
+ final search=TextEditingController(),postTitle=TextEditingController(),postBody=TextEditingController();
+ String tag='JAMB';bool sending=false;late Future<List<Map<String,dynamic>>> posts;RealtimeChannel? channel;
+ static const tags=['JAMB','UTME','WAEC','NECO','GCE','Post-UTME','Admissions','University'];
+ @override void initState(){super.initState();posts=_load();channel=_academicDb.channel('academic-aspirant-community-feed').onPostgresChanges(event:PostgresChangeEvent.all,schema:'public',table:'community_posts',callback:(_)=>_refresh()).onPostgresChanges(event:PostgresChangeEvent.all,schema:'public',table:'community_comments',callback:(_)=>_refresh()).subscribe();}
+ @override void dispose(){search.dispose();postTitle.dispose();postBody.dispose();final c=channel;if(c!=null)unawaited(c.unsubscribe());super.dispose();}
+ Future<void> _refresh() async {if(!mounted)return;final next=_load();setState(()=>posts=next);await next;}
+ Future<List<Map<String,dynamic>>> _load() async {
+  final raw=await _academicDb.from('community_posts').select('id,user_id,title,description,category,tags,created_at').eq('category','Education').eq('status','published').order('created_at',ascending:false).limit(50);
+  final rows=List<Map<String,dynamic>>.from(raw);if(rows.isEmpty)return rows;
+  final ids=rows.map((r)=>r['id'].toString()).toList(),users=rows.map((r)=>r['user_id'].toString()).toSet().toList();
+  final result=await Future.wait<dynamic>([
+   _academicDb.from('public_profiles').select('id,full_name,username,avatar_url').inFilter('id',users),
+   _academicDb.from('community_reactions').select('post_id,user_id,reaction_type').inFilter('post_id',ids).limit(2500),
+   _academicDb.from('community_comments').select('post_id').inFilter('post_id',ids).limit(2500),
+  ]);
+  final profiles={for(final p in List<Map<String,dynamic>>.from(result[0]))p['id'].toString():p};
+  final reactions=List<Map<String,dynamic>>.from(result[1]),comments=List<Map<String,dynamic>>.from(result[2]),me=_academicDb.auth.currentUser?.id;
+  for(final row in rows){
+   final id=row['id'].toString(),mine=reactions.where((r)=>r['post_id'].toString()==id).toList();
+   row['author']=profiles[row['user_id'].toString()]??<String,dynamic>{};
+   row['like_count']=mine.length;row['liked']=mine.any((r)=>r['user_id']==me);
+   row['comment_count']=comments.where((c)=>c['post_id'].toString()==id).length;
+  }
+  return rows;
+ }
+ Future<void> _createPost() async {
+  final user=_academicDb.auth.currentUser;
+  if(user==null){ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Sign in to join the aspirant community.')));return;}
+  final title=postTitle.text.trim(),body=postBody.text.trim();
+  if(title.length<5||body.length<5){ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Add a clear title and a little more detail.')));return;}
+  setState(()=>sending=true);
+  try{
+   await _academicDb.from('community_posts').insert({'user_id':user.id,'title':title,'description':body,'category':'Education','tags':[tag],'status':'published','media_type':'none'});
+   postTitle.clear();postBody.clear();await _refresh();
+   if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Your post is now in the aspirant community.')));
+  }catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('Could not publish your post: $e')));}
+  if(mounted)setState(()=>sending=false);
+ }
+ Future<void> _toggleLike(Map<String,dynamic> post) async {
+  final user=_academicDb.auth.currentUser;
+  if(user==null){ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Sign in to react to a post.')));return;}
+  try{
+   if(post['liked']==true){await _academicDb.from('community_reactions').delete().eq('post_id',post['id']).eq('user_id',user.id);}
+   else{await _academicDb.from('community_reactions').insert({'post_id':post['id'],'user_id':user.id,'reaction_type':'like'});}
+   await _refresh();
+  }catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('Reaction failed: $e')));}
+ }
+ String _when(dynamic raw){final d=DateTime.tryParse((raw??'').toString());if(d==null)return '';final diff=DateTime.now().difference(d.toLocal());if(diff.inMinutes<1)return 'Just now';if(diff.inHours<1)return '${diff.inMinutes}m ago';if(diff.inDays<1)return '${diff.inHours}h ago';return '${diff.inDays}d ago';}
+ @override Widget build(BuildContext context)=>Scaffold(
+  backgroundColor:const Color(0xFFF5F8F6),appBar:AppBar(title:const Text('Pre-varsity community')),
+  body:FutureBuilder<List<Map<String,dynamic>>>(future:posts,builder:(context,s){
+   if(s.connectionState!=ConnectionState.done)return const Center(child:CircularProgressIndicator(color:_academicGreen));
+   if(s.hasError)return const _AcademicEmpty(title:'Community unavailable',detail:'Please check your connection and try again.');
+   final all=s.data??[],term=search.text.trim().toLowerCase();
+   final rows=all.where((r)=>term.isEmpty||['title','description'].any((k)=>(r[k]??'').toString().toLowerCase().contains(term))||((r['tags'] is List?(r['tags'] as List).join(' '):'').toLowerCase().contains(term))).toList();
+   return RefreshIndicator(color:_academicGreen,onRefresh:_refresh,child:ListView(padding:const EdgeInsets.fromLTRB(16,14,16,28),children:[
+    Container(padding:const EdgeInsets.all(18),decoration:BoxDecoration(borderRadius:BorderRadius.circular(18),gradient:const LinearGradient(colors:[Color(0xFF046A38),Color(0xFF0B8750)])),child:const Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+     Text('ASPIRANTS · DISCUSS · CONNECT',style:TextStyle(color:Color(0xFFFFD95A),fontSize:9,fontWeight:FontWeight.w900,letterSpacing:1.1)),
+     SizedBox(height:8),Text('Your next chapter starts with a conversation.',style:TextStyle(color:Colors.white,fontSize:21,fontWeight:FontWeight.w900,height:1.15)),
+     SizedBox(height:6),Text('Ask about JAMB, share examination experiences, discuss admission updates and connect with people applying to the same institutions.',style:TextStyle(color:Color(0xFFE5F2E9),fontSize:11,height:1.5)),
+    ])),
+    const SizedBox(height:14),
+    Container(padding:const EdgeInsets.all(14),decoration:BoxDecoration(color:Colors.white,borderRadius:BorderRadius.circular(16),border:Border.all(color:const Color(0xFFE1EAE4))),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+     const Text('START A DISCUSSION',style:TextStyle(color:_academicGreen,fontSize:10,fontWeight:FontWeight.w900,letterSpacing:1)),
+     const SizedBox(height:9),TextField(controller:postTitle,maxLength:100,decoration:const InputDecoration(labelText:'Discussion title',hintText:'e.g. Who has received their Post-UTME screening date?',border:OutlineInputBorder())),
+     const SizedBox(height:9),TextField(controller:postBody,minLines:2,maxLines:4,maxLength:1200,decoration:const InputDecoration(labelText:'Your question or update',hintText:'Share the details so other aspirants can help…',border:OutlineInputBorder())),
+     const SizedBox(height:8),Wrap(spacing:7,runSpacing:7,children:[for(final t in tags)ChoiceChip(label:Text(t),selected:tag==t,selectedColor:const Color(0xFFFFE9A5),backgroundColor:const Color(0xFFF5F8F6),labelStyle:TextStyle(color:tag==t?const Color(0xFF16452D):const Color(0xFF5C6B62),fontSize:10,fontWeight:FontWeight.w800),onSelected:(_)=>setState(()=>tag=t))]),
+     const SizedBox(height:10),SizedBox(width:double.infinity,child:FilledButton.icon(onPressed:sending?null:_createPost,icon:sending?const SizedBox(width:16,height:16,child:CircularProgressIndicator(strokeWidth:2)):const Icon(Icons.send_rounded),label:Text(sending?'Publishing…':'Publish discussion'),style:FilledButton.styleFrom(backgroundColor:_academicGreen,foregroundColor:Colors.white))),
+    ])),
+    const SizedBox(height:16),
+    TextField(controller:search,onChanged:(_)=>setState((){}),decoration:InputDecoration(prefixIcon:const Icon(Icons.search,color:_academicGreen),hintText:'Search questions, JAMB, schools…',filled:true,fillColor:Colors.white,border:OutlineInputBorder(borderRadius:BorderRadius.circular(13),borderSide:const BorderSide(color:Color(0xFFE1EAE4))))),
+    const SizedBox(height:14),Row(mainAxisAlignment:MainAxisAlignment.spaceBetween,children:[const Text('ASPIRANT DISCUSSIONS',style:TextStyle(color:_academicGreen,fontSize:10,fontWeight:FontWeight.w900,letterSpacing:1.1)),Text('${rows.length} posts',style:const TextStyle(color:_academicMuted,fontSize:10))]),
+    const SizedBox(height:9),
+    if(rows.isEmpty)_AcademicEmpty(title:all.isEmpty?'Be the first to start a discussion':'No matching discussions',detail:all.isEmpty?'Ask a question about an examination or university admission. Your post will be visible to other aspirants and moderated by CreatorVerse community rules.':'Try another search term.'),
+    for(final post in rows)Container(margin:const EdgeInsets.only(bottom:10),padding:const EdgeInsets.all(14),decoration:BoxDecoration(color:Colors.white,borderRadius:BorderRadius.circular(15),border:Border.all(color:const Color(0xFFE1EAE4))),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+     Row(children:[CircleAvatar(radius:16,backgroundColor:const Color(0xFFEAF4ED),child:Text((((post['author'] as Map?)?['full_name']??'A').toString().trim().isNotEmpty?((post['author'] as Map?)?['full_name']??'A').toString().trim()[0]:'A').toUpperCase(),style:const TextStyle(color:_academicGreen,fontWeight:FontWeight.w900))),const SizedBox(width:8),Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text((post['author'] as Map?)?['full_name']??'CreatorVerse member',style:const TextStyle(fontSize:11,fontWeight:FontWeight.w900)),Text(_when(post['created_at']),style:const TextStyle(color:_academicMuted,fontSize:9))])),Container(padding:const EdgeInsets.symmetric(horizontal:8,vertical:4),decoration:BoxDecoration(color:const Color(0xFFFFF4D2),borderRadius:BorderRadius.circular(20)),child:Text(((post['tags'] is List&&(post['tags'] as List).isNotEmpty)?(post['tags'] as List).first:'Education').toString(),style:const TextStyle(color:Color(0xFF7A5A12),fontSize:8,fontWeight:FontWeight.w900)))]),
+     const SizedBox(height:10),Text(post['title']??'',style:const TextStyle(color:Color(0xFF17251F),fontSize:14,fontWeight:FontWeight.w900)),const SizedBox(height:5),Text(post['description']??'',style:const TextStyle(color:Color(0xFF52645A),fontSize:12,height:1.5)),
+     const SizedBox(height:11),Row(children:[
+      TextButton.icon(onPressed:()=>_toggleLike(post),icon:Icon(post['liked']==true?Icons.thumb_up:Icons.thumb_up_outlined,size:16,color:post['liked']==true?_academicGreen:_academicMuted),label:Text('Helpful · ${post['like_count']??0}',style:const TextStyle(fontSize:10))),
+      const Spacer(),TextButton.icon(onPressed:()=>showModalBottomSheet<void>(context:context,isScrollControlled:true,backgroundColor:Colors.transparent,builder:(_)=>AcademicAspirantCommentsSheet(postId:post['id'].toString(),postTitle:post['title'].toString())),icon:const Icon(Icons.chat_bubble_outline,size:16,color:_academicGreen),label:Text('Reply · ${post['comment_count']??0}',style:const TextStyle(fontSize:10,color:_academicGreen))),
+     ]),
+    ])),
+   ]));
+  }),
+ );
+}
+
+class AcademicAspirantCommentsSheet extends StatefulWidget {
+ final String postId,postTitle;
+ const AcademicAspirantCommentsSheet({super.key,required this.postId,required this.postTitle});
+ @override State<AcademicAspirantCommentsSheet> createState()=>_AcademicAspirantCommentsSheetState();
+}
+class _AcademicAspirantCommentsSheetState extends State<AcademicAspirantCommentsSheet>{
+ final input=TextEditingController();String? replyingTo;String replyName='';bool sending=false;late Future<List<Map<String,dynamic>>> comments;
+ @override void initState(){super.initState();comments=_load();}
+ @override void dispose(){input.dispose();super.dispose();}
+ Future<List<Map<String,dynamic>>> _load() async {
+  final raw=await _academicDb.from('community_comments').select('id,user_id,body,created_at,parent_id').eq('post_id',widget.postId).order('created_at');
+  final rows=List<Map<String,dynamic>>.from(raw);if(rows.isEmpty)return rows;
+  final ids=rows.map((r)=>r['user_id'].toString()).toSet().toList();
+  final prof=await _academicDb.from('public_profiles').select('id,full_name,username,avatar_url').inFilter('id',ids);
+  final profiles={for(final p in List<Map<String,dynamic>>.from(prof))p['id'].toString():p};
+  for(final r in rows){r['author']=profiles[r['user_id'].toString()]??<String,dynamic>{};}
+  return rows;
+ }
+ Future<void> _send() async {
+  final user=_academicDb.auth.currentUser,body=input.text.trim();if(user==null){ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Sign in to reply.')));return;}if(body.isEmpty||sending)return;
+  setState(()=>sending=true);
+  try{await _academicDb.from('community_comments').insert({'post_id':widget.postId,'user_id':user.id,'body':body,'parent_id':replyingTo});input.clear();replyingTo=null;replyName='';final next=_load();setState(()=>comments=next);await next;}
+  catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('Reply failed: $e')));}
+  if(mounted)setState(()=>sending=false);
+ }
+ @override Widget build(BuildContext context)=>Container(
+  height:MediaQuery.of(context).size.height*.82,decoration:const BoxDecoration(color:Colors.white,borderRadius:BorderRadius.vertical(top:Radius.circular(22))),
+  child:SafeArea(child:Column(children:[
+   Padding(padding:const EdgeInsets.fromLTRB(18,14,18,10),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+    Center(child:Container(width:40,height:4,decoration:BoxDecoration(color:const Color(0xFFD8E2DB),borderRadius:BorderRadius.circular(9)))),
+    const SizedBox(height:14),Text('Discussion replies',style:const TextStyle(fontSize:19,fontWeight:FontWeight.w900,color:Color(0xFF17251F))),
+    const SizedBox(height:3),Text(widget.postTitle,maxLines:2,overflow:TextOverflow.ellipsis,style:const TextStyle(color:_academicMuted,fontSize:11)),
+   ])),
+   Expanded(child:FutureBuilder<List<Map<String,dynamic>>>(future:comments,builder:(context,s){if(s.connectionState!=ConnectionState.done)return const Center(child:CircularProgressIndicator(color:_academicGreen));if(s.hasError)return const _AcademicEmpty(title:'Replies unavailable',detail:'Please try again.');final rows=s.data??[];if(rows.isEmpty)return const _AcademicEmpty(title:'No replies yet',detail:'Be the first to help this aspirant.');return ListView(padding:const EdgeInsets.symmetric(horizontal:16),children:[for(final r in rows)Container(margin:const EdgeInsets.only(bottom:8),padding:const EdgeInsets.all(11),decoration:BoxDecoration(color:const Color(0xFFF5F8F6),borderRadius:BorderRadius.circular(12)),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text((r['author'] as Map?)?['full_name']??'Aspirant',style:const TextStyle(fontSize:10,fontWeight:FontWeight.w900)),const SizedBox(height:4),Text(r['body']??'',style:const TextStyle(fontSize:12,height:1.45)),Align(alignment:Alignment.centerRight,child:TextButton(onPressed:()=>setState((){replyingTo=r['id'].toString();replyName=((r['author'] as Map?)?['full_name']??'Aspirant').toString();}),child:const Text('Reply',style:TextStyle(fontSize:10,color:_academicGreen))))]))]);})),
+   if(replyingTo!=null)Padding(padding:const EdgeInsets.fromLTRB(14,0,14,5),child:Row(children:[Expanded(child:Text('Replying to $replyName',style:const TextStyle(color:_academicGreen,fontSize:10,fontWeight:FontWeight.w800))),TextButton(onPressed:()=>setState((){replyingTo=null;replyName='';}),child:const Text('Cancel'))])),
+   Padding(padding:const EdgeInsets.fromLTRB(12,6,12,12),child:Row(children:[Expanded(child:TextField(controller:input,minLines:1,maxLines:3,decoration:InputDecoration(hintText:'Write a reply…',filled:true,fillColor:const Color(0xFFF5F8F6),border:OutlineInputBorder(borderRadius:BorderRadius.circular(20),borderSide:BorderSide.none)))),const SizedBox(width:8),IconButton.filled(onPressed:sending?null:_send,style:IconButton.styleFrom(backgroundColor:_academicGreen),icon:sending?const SizedBox(width:16,height:16,child:CircularProgressIndicator(strokeWidth:2,color:Colors.white)):const Icon(Icons.send_rounded))])),
+  ])),
+ );
+}
 class AcademicNewsFeedScreen extends StatefulWidget {
  const AcademicNewsFeedScreen({super.key});
  @override State<AcademicNewsFeedScreen> createState()=>_AcademicNewsFeedScreenState();
