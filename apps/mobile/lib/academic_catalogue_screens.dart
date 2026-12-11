@@ -55,8 +55,14 @@ class AcademicHubScreen extends StatelessWidget {
  );
 }
 
-class PreVarsityPortalScreen extends StatelessWidget {
+class PreVarsityPortalScreen extends StatefulWidget {
  const PreVarsityPortalScreen({super.key});
+ @override State<PreVarsityPortalScreen> createState()=>_PreVarsityPortalScreenState();
+}
+class _PreVarsityPortalScreenState extends State<PreVarsityPortalScreen>{
+ String previousBillboardPage='learning';
+ @override void initState(){super.initState();previousBillboardPage=student.cvBillboardActivePage.value;student.cvBillboardActivePage.value='academic';}
+ @override void dispose(){if(student.cvBillboardActivePage.value=='academic')student.cvBillboardActivePage.value=previousBillboardPage;super.dispose();}
  @override Widget build(BuildContext context)=>Scaffold(
   backgroundColor:const Color(0xFFF5F8F6),appBar:AppBar(title:const Text('Pre-varsity portal')),
   body:ListView(padding:const EdgeInsets.all(16),children:[
@@ -64,7 +70,7 @@ class PreVarsityPortalScreen extends StatelessWidget {
     const Text('YOUR NEXT CHAPTER BEGINS NOW',style:TextStyle(color:Color(0xFFFFD95A),fontSize:9,fontWeight:FontWeight.w900,letterSpacing:1)),
     const SizedBox(height:9),const Text('Prepare with confidence.',style:TextStyle(color:Colors.white,fontSize:23,fontWeight:FontWeight.w900)),
     const SizedBox(height:6),const Text('Lessons, past questions, admission intelligence and a community of aspirants.',style:TextStyle(color:Color(0xFFE5F2E9),fontSize:12,height:1.5)),
-    const SizedBox(height:14),Container(width:double.infinity,padding:const EdgeInsets.all(13),decoration:BoxDecoration(color:Colors.white.withValues(alpha:.13),borderRadius:BorderRadius.circular(13),border:Border.all(color:Colors.white24)),child:const Row(children:[Icon(Icons.campaign_outlined,color:Color(0xFFFFC72C),size:24),SizedBox(width:10),Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text('ACADEMIC UPDATE BOARD',style:TextStyle(color:Color(0xFFFFD95A),fontSize:9,fontWeight:FontWeight.w900)),SizedBox(height:3),Text('Admission alerts, examination notices and featured learning opportunities will appear here.',style:TextStyle(color:Colors.white,fontSize:11,height:1.4))]))])),
+    const SizedBox(height:14),student.CreatorVerseBillboard(placement:'academic'),
    ]),
    const SizedBox(height:19),const Text('EXPLORE EXAMINATION PATHWAYS',style:TextStyle(color:Color(0xFF046A38),fontSize:10,fontWeight:FontWeight.w900,letterSpacing:1.1)),
    const SizedBox(height:9),
@@ -390,8 +396,14 @@ class _AcademicNewsFeedScreenState extends State<AcademicNewsFeedScreen>{
  );
 }
 
-class UniversityStudentPortalScreen extends StatelessWidget {
+class UniversityStudentPortalScreen extends StatefulWidget {
  const UniversityStudentPortalScreen({super.key});
+ @override State<UniversityStudentPortalScreen> createState()=>_UniversityStudentPortalScreenState();
+}
+class _UniversityStudentPortalScreenState extends State<UniversityStudentPortalScreen>{
+ String previousBillboardPage='learning';
+ @override void initState(){super.initState();previousBillboardPage=student.cvBillboardActivePage.value;student.cvBillboardActivePage.value='academic';}
+ @override void dispose(){if(student.cvBillboardActivePage.value=='academic')student.cvBillboardActivePage.value=previousBillboardPage;super.dispose();}
  @override Widget build(BuildContext context)=>Scaffold(
   backgroundColor:const Color(0xFFF5F8F6),appBar:AppBar(title:const Text('University portal')),
   body:ListView(padding:const EdgeInsets.all(16),children:[
@@ -400,6 +412,7 @@ class UniversityStudentPortalScreen extends StatelessWidget {
     SizedBox(height:9),Text('Stay in control of your academic life.',style:TextStyle(color:Colors.white,fontSize:22,fontWeight:FontWeight.w900,height:1.15)),
     SizedBox(height:7),Text('Set up your institution, faculty, department, programme and level to organise your courses and academic activity.',style:TextStyle(color:Color(0xFFE5F2E9),fontSize:12,height:1.5)),
    ])),
+   const SizedBox(height:14),student.CreatorVerseBillboard(placement:'academic'),
    const SizedBox(height:16),
    _AcademicFeatureCard(icon:Icons.search_rounded,number:'INSTITUTION DIRECTORY',title:'Find your university',detail:'Browse verified universities, polytechnics and colleges by type and location.',tint:const Color(0xFFE8F3EC),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const TertiaryInstitutionHubScreen()))),
    const SizedBox(height:9),
