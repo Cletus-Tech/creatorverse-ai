@@ -1401,7 +1401,7 @@ class _AssessmentRunnerScreenState extends State<AssessmentRunnerScreen> with Wi
   }
   if(result!=null||submitting)return;
   timer?.cancel();faceTimer?.cancel();for(final t in saveTimers.values){t.cancel();}saveTimers.clear();
-  for(final q in questions){if(q['question_type']=='short_text'){final id=q['id'].toString();final v=textControllers[id]?.text.trim()??'';answers[id]=v.isNotEmpty?v:null;}else{answers.putIfAbsent(id,()=>null);}}
+  for(final q in questions){final id=q['id'].toString();if(q['question_type']=='short_text'){final v=textControllers[id]?.text.trim()??'';answers[id]=v.isNotEmpty?v:null;}else{answers.putIfAbsent(id,()=>null);}}
   setState(()=>submitting=true);
   try{
    final r=await _academicDb.rpc('submit_academic_assessment',params:{'p_attempt_id':attempt!['attempt_id'],'p_answers':answers});
