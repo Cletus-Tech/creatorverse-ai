@@ -1,3 +1,4 @@
+import 'dart:async';
 // ignore_for_file: prefer_interpolation_to_compose_strings
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -37,131 +38,96 @@ class _StudentEmpty extends StatelessWidget {
 }
 
 class AcademicOverviewScreen extends StatefulWidget {
-  const AcademicOverviewScreen({super.key});
-  @override
-  State<AcademicOverviewScreen> createState() => _AcademicOverviewScreenState();
+ const AcademicOverviewScreen({super.key});
+ @override State<AcademicOverviewScreen> createState()=>_AcademicOverviewScreenState();
 }
-class _AcademicOverviewScreenState extends State<AcademicOverviewScreen> {
-  late Future<Map<String, dynamic>> data;
-  @override
-  void initState() { super.initState(); data = _load(); }
-  Future<Map<String, dynamic>> _load() async {
-    final user = _studentDb.auth.currentUser;
-    if (user == null) throw Exception('Sign in to view your academic overview.');
-    final taskRows = await _studentDb.from('academic_study_tasks')
-      .select('id,title,due_at,priority,completed_at').eq('user_id', user.id)
-      .order('due_at').limit(20);
-    final attemptRows = await _studentDb.from('academic_assessment_attempts')
-      .select('id,score,max_score,status,started_at,academic_assessments(title)')
-      .eq('user_id', user.id).order('started_at', ascending: false).limit(5);
-    final recordRows = await _studentDb.from('academic_semester_records').select('id').eq('user_id', user.id);
-    final groupRows = await _studentDb.from('academic_class_group_members')
-      .select('id').eq('user_id', user.id).eq('membership_status', 'active');
-    final lectureRows = await _studentDb.from('academic_timetable_events')
-      .select('id,title,event_type,starts_at,ends_at,venue,room,academic_courses(course_code,title)')
-      .eq('published', true).gte('ends_at', DateTime.now().toUtc().toIso8601String())
-      .order('starts_at').limit(5);
-    return {
-      'tasks': List<Map<String, dynamic>>.from(taskRows)
-        .where((row) => row['completed_at'] == null).take(6).toList(),
-      'attempts': List<Map<String, dynamic>>.from(attemptRows),
-      'records': recordRows.length,
-      'groups': groupRows.length,
-      'lectures': List<Map<String,dynamic>>.from(lectureRows),
-    };
-  }
-  @override
-  Widget build(BuildContext context) => Scaffold(
-    backgroundColor:const Color(0xFFF5F8F6),
-    appBar:AppBar(title:const Text('My academic dashboard'),backgroundColor:const Color(0xFF046A38),foregroundColor:Colors.white),
-    body:FutureBuilder<Map<String,dynamic>>(future:data,builder:(context,snapshot){
-      if(snapshot.connectionState!=ConnectionState.done)return const Center(child:CircularProgressIndicator(color:Color(0xFF046A38)));
-      if(snapshot.hasError)return _StudentEmpty(title:'Dashboard unavailable',detail:snapshot.error.toString());
-      final result=snapshot.data!;
-      final tasks=result['tasks'] as List<Map<String,dynamic>>;
-      final attempts=result['attempts'] as List<Map<String,dynamic>>;
-      final lectures=result['lectures'] as List<Map<String,dynamic>>;
-      Widget stat(String value,String label,IconData icon)=>Container(
-        padding:const EdgeInsets.all(14),
-        decoration:BoxDecoration(color:Colors.white,borderRadius:BorderRadius.circular(16),border:Border.all(color:const Color(0xFFE1EAE4))),
-        child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-          Icon(icon,color:const Color(0xFF087443),size:19),
-          const SizedBox(height:10),
-          Text(value,style:const TextStyle(fontSize:23,fontWeight:FontWeight.w900,color:Color(0xFF17251F))),
-          Text(label,style:const TextStyle(fontSize:10,color:Color(0xFF68776F))),
-        ]),
-      );
-      Widget section(String title,String subtitle,Widget child)=>Container(
-        margin:const EdgeInsets.only(top:17),
-        padding:const EdgeInsets.all(16),
-        decoration:BoxDecoration(color:Colors.white,borderRadius:BorderRadius.circular(18),border:Border.all(color:const Color(0xFFE1EAE4))),
-        child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-          Text(title,style:const TextStyle(fontSize:16,fontWeight:FontWeight.w900,color:Color(0xFF17251F))),
-          const SizedBox(height:3),Text(subtitle,style:const TextStyle(fontSize:11,color:Color(0xFF68776F))),
-          const SizedBox(height:12),child,
-        ]),
-      );
-      return RefreshIndicator(
-        color:const Color(0xFF087443),
-        onRefresh:()async{setState(()=>data=_load());await data;},
-        child:ListView(padding:const EdgeInsets.fromLTRB(16,14,16,30),children:[
-          Container(
-            padding:const EdgeInsets.all(20),
-            decoration:BoxDecoration(borderRadius:BorderRadius.circular(22),gradient:const LinearGradient(colors:[Color(0xFF075B3B),Color(0xFF0B8A55)])),
-            child:const Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-              Text('YOUR ACADEMIC JOURNEY',style:TextStyle(color:Color(0xFFFFE28A),fontSize:9,fontWeight:FontWeight.w900,letterSpacing:1.2)),
-              SizedBox(height:9),Text('Keep learning.\nKeep progressing.',style:TextStyle(color:Colors.white,fontSize:24,fontWeight:FontWeight.w900,height:1.12)),
-              SizedBox(height:7),Text('Your study activity, assessments and academic records at a glance.',style:TextStyle(color:Color(0xFFE0F0E7),fontSize:12,height:1.5)),
-            ]),
-          ),
-          const SizedBox(height:16),
-          GridView.count(shrinkWrap:true,physics:const NeverScrollableScrollPhysics(),crossAxisCount:2,mainAxisSpacing:10,crossAxisSpacing:10,childAspectRatio:1.65,children:[
-            stat(tasks.length.toString(),'Upcoming tasks',Icons.event_note_outlined),
-            stat(attempts.length.toString(),'Recent attempts',Icons.fact_check_outlined),
-            stat(result['records'].toString(),'Semester records',Icons.school_outlined),
-            stat(result['groups'].toString(),'Active groups',Icons.groups_2_outlined),
-          ]),
-          section('Upcoming study tasks','Your next revision sessions and deadlines',
-            tasks.isEmpty?const Text('No pending tasks. Your planner is clear.',style:TextStyle(color:Color(0xFF68776F),fontSize:12)):
-            Column(children:tasks.map((task)=>Container(
-              padding:const EdgeInsets.symmetric(vertical:11),
-              decoration:const BoxDecoration(border:Border(bottom:BorderSide(color:Color(0xFFEAF0EC)))),
-              child:Row(children:[
-                Container(width:36,height:36,decoration:BoxDecoration(color:const Color(0xFFEAF5ED),borderRadius:BorderRadius.circular(11)),child:const Icon(Icons.menu_book_outlined,color:Color(0xFF087443),size:18)),
-                const SizedBox(width:10),Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-                  Text(task['title']??'Study task',style:const TextStyle(fontWeight:FontWeight.w800,fontSize:12,color:Color(0xFF17251F))),
-                  const SizedBox(height:3),Text((task['priority']??'normal').toString()+' · '+(task['due_at']??'No due date').toString(),style:const TextStyle(color:Color(0xFF68776F),fontSize:10)),
-                ])),
-              ]),
-            )).toList()),
-          ),
-          section('Upcoming lectures & events','Your published university schedule',
-            lectures.isEmpty?const Text('No upcoming lectures have been published for your verified academic profile yet.',style:TextStyle(color:Color(0xFF68776F),fontSize:12)):
-            Column(children:lectures.map((event){
-              final date=DateTime.tryParse((event['starts_at']??'').toString())?.toLocal();
-              final course=event['academic_courses'] is Map?((event['academic_courses'] as Map)['course_code']?.toString()??''):'';
-              return ListTile(contentPadding:EdgeInsets.zero,leading:const CircleAvatar(backgroundColor:Color(0xFFEAF5ED),child:Icon(Icons.event_available_outlined,color:Color(0xFF087443))),
-                title:Text(event['title']??'Academic event',style:const TextStyle(fontSize:12,fontWeight:FontWeight.w800,color:Color(0xFF17251F))),
-                subtitle:Text('${(event['event_type']??'lecture').toString()} · ${date==null?'Time pending':date.toString().substring(0,16)} · ${event['venue']??event['room']??'Venue pending'}',style:const TextStyle(fontSize:10,color:Color(0xFF68776F))),
-                trailing:course.isEmpty?null:Text(course,style:const TextStyle(fontSize:9,color:Color(0xFF087443),fontWeight:FontWeight.w800)),
-              );
-            }).toList()),
-          ),
-          section('Recent assessments','Your latest practice and examination activity',
-            attempts.isEmpty?const Text('Your assessment results will appear here after an attempt.',style:TextStyle(color:Color(0xFF68776F),fontSize:12)):
-            Column(children:attempts.map((attempt)=>ListTile(
-              contentPadding:EdgeInsets.zero,
-              leading:const CircleAvatar(backgroundColor:Color(0xFFEAF5ED),child:Icon(Icons.assignment_turned_in_outlined,color:Color(0xFF087443))),
-              title:Text(attempt['academic_assessments'] is Map?((attempt['academic_assessments'] as Map)['title']?.toString()??'Assessment'):'Assessment',style:const TextStyle(fontSize:12,fontWeight:FontWeight.w800,color:Color(0xFF17251F))),
-              subtitle:Text((attempt['status']??'attempt').toString()+' · '+(attempt['score']??'—').toString()+' / '+(attempt['max_score']??'—').toString(),style:const TextStyle(fontSize:10,color:Color(0xFF68776F))),
-            )).toList()),
-          ),
-        ]),
-      );
-    }),
-  );
+class _AcademicOverviewScreenState extends State<AcademicOverviewScreen>{
+ late Future<Map<String,dynamic>> data;RealtimeChannel? channel;
+ @override void initState(){super.initState();data=_load();final user=_studentDb.auth.currentUser;if(user!=null)channel=_studentDb.channel('academic-dashboard-${user.id}')
+  .onPostgresChanges(event:PostgresChangeEvent.all,schema:'public',table:'academic_timetable_events',callback:(_)=>_refreshFromRealtime())
+  .onPostgresChanges(event:PostgresChangeEvent.all,schema:'public',table:'academic_attendance_records',callback:(_)=>_refreshFromRealtime())
+  .onPostgresChanges(event:PostgresChangeEvent.all,schema:'public',table:'academic_news',callback:(_)=>_refreshFromRealtime())
+  .onPostgresChanges(event:PostgresChangeEvent.all,schema:'public',table:'academic_assessment_attempts',callback:(_)=>_refreshFromRealtime())
+  .subscribe();
+ }
+ void _refreshFromRealtime(){if(mounted)setState(()=>data=_load());}
+ @override void dispose(){final c=channel;if(c!=null)unawaited(c.unsubscribe());super.dispose();}
+ Future<Map<String,dynamic>> _load() async {
+  final user=_studentDb.auth.currentUser;if(user==null)throw Exception('Sign in to view your academic overview.');
+  final profile=await _studentDb.from('academic_student_profiles')
+   .select('matric_number,admission_number,academic_year,semester,academic_term_id,student_status,verification_status,profile_completed,academic_institutions(name),academic_departments(name),academic_programme_levels(name)')
+   .eq('user_id',user.id).maybeSingle();
+  final account=await _studentDb.from('profiles').select('full_name,avatar_url').eq('id',user.id).maybeSingle();
+  final profileName=(account?['full_name']??'Student').toString();
+  final taskRows=await _studentDb.from('academic_study_tasks').select('id,title,due_at,priority,completed_at').eq('user_id',user.id).order('due_at').limit(20);
+  final attemptRows=await _studentDb.from('academic_assessment_attempts').select('id,score,max_score,status,started_at,proctoring_status,proctoring_violation_count,academic_assessments(title)').eq('user_id',user.id).order('started_at',ascending:false).limit(5);
+  final recordRows=await _studentDb.from('academic_semester_records').select('gpa,total_units,grading_scale,verification_status,created_at').eq('user_id',user.id).eq('verification_status','verified').order('created_at',ascending:false).limit(1);
+  final groupRows=await _studentDb.from('academic_class_group_members').select('id').eq('user_id',user.id).eq('membership_status','active');
+  final attendanceRows=await _studentDb.from('academic_attendance_records').select('status').eq('user_id',user.id);
+  final eligibleAttendance=List<Map<String,dynamic>>.from(attendanceRows).where((r)=>r['status']!='excused').toList();
+  final presentCount=eligibleAttendance.where((r)=>r['status']=='present'||r['status']=='late').length;
+  final attendancePercent=eligibleAttendance.isEmpty?null:(presentCount*100/eligibleAttendance.length).round();
+  var enrolQuery=_studentDb.from('academic_course_enrolments').select('id,academic_courses(credit_units)').eq('user_id',user.id).eq('status','registered');
+  if(profile?['academic_term_id']!=null)enrolQuery=enrolQuery.eq('term_id',profile!['academic_term_id']);
+  final enrolRows=await enrolQuery;
+  final credits=enrolRows.fold<double>(0,(sum,row){final course=row['academic_courses'];final units=course is Map?num.tryParse((course['credit_units']??0).toString())??0:0;return sum+units.toDouble();});
+  final now=DateTime.now();final weekEnd=now.add(const Duration(days:7));
+  final lectureRows=await _studentDb.from('academic_timetable_events').select('id,title,event_type,starts_at,ends_at,venue,room,academic_courses(course_code,title)').eq('published',true).gte('starts_at',now.toUtc().toIso8601String()).lte('starts_at',weekEnd.toUtc().toIso8601String()).order('starts_at').limit(20);
+  final universityVerified=profile!=null&&profile['verification_status']=='verified'&&profile['profile_completed']==true&&profile['student_status']=='current';
+  final audienceFilter=universityVerified?'audience.eq.all,audience.eq.prevarsity,audience.eq.university':'audience.eq.all,audience.eq.prevarsity';
+  final newsRows=await _studentDb.from('academic_news').select('id,title,summary,image_url,source_name,published_at,news_type').eq('published',true).eq('verification_status','verified').or(audienceFilter).order('is_pinned',ascending:false).order('published_at',ascending:false).limit(4);
+  return {
+   'profile':profile,'name':profileName,'avatar':account?['avatar_url'],
+   'tasks':List<Map<String,dynamic>>.from(taskRows).where((r)=>r['completed_at']==null).take(5).toList(),
+   'attempts':List<Map<String,dynamic>>.from(attemptRows),
+   'gpa':recordRows.isEmpty?null:recordRows.first,
+   'groups':groupRows.length,'attendance':attendancePercent,'attendanceCount':eligibleAttendance.length,
+   'credits':credits,'courseCount':enrolRows.length,
+   'lectures':List<Map<String,dynamic>>.from(lectureRows),
+   'news':List<Map<String,dynamic>>.from(newsRows),
+  };
+ }
+ String _greeting(){final h=DateTime.now().hour;return h<12?'Good morning':h<17?'Good afternoon':'Good evening';}
+ String _time(String? raw){final d=DateTime.tryParse(raw??'')?.toLocal();if(d==null)return 'Time pending';return '${d.hour.toString().padLeft(2,"0")}:${d.minute.toString().padLeft(2,"0")}';}
+ String _dayLabel(DateTime d){const days=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];return days[d.weekday-1];}
+ @override Widget build(BuildContext context)=>Scaffold(backgroundColor:const Color(0xFFF5F8F6),appBar:AppBar(title:const Text('My academic dashboard'),backgroundColor:_studentGreen,foregroundColor:Colors.white),
+  body:FutureBuilder<Map<String,dynamic>>(future:data,builder:(context,snapshot){
+   if(snapshot.connectionState!=ConnectionState.done)return const Center(child:CircularProgressIndicator(color:_studentGreen));
+   if(snapshot.hasError)return _StudentEmpty(title:'Dashboard unavailable',detail:snapshot.error.toString());
+   final r=snapshot.data!,profile=r['profile'] as Map<String,dynamic>?,name=(r['name']??'Student').toString(),firstName=name.split(' ').first;
+   final institution=profile?['academic_institutions'] is Map?(profile!['academic_institutions'] as Map)['name']?.toString()??'University portal':'University portal';
+   final department=profile?['academic_departments'] is Map?(profile!['academic_departments'] as Map)['name']?.toString()??'':'';
+   final level=profile?['academic_programme_levels'] is Map?(profile!['academic_programme_levels'] as Map)['name']?.toString()??'':'';
+   final studentId=(profile?['matric_number']??profile?['admission_number']??'').toString();
+   final lectures=r['lectures'] as List<Map<String,dynamic>>,news=r['news'] as List<Map<String,dynamic>>,tasks=r['tasks'] as List<Map<String,dynamic>>,attempts=r['attempts'] as List<Map<String,dynamic>>;
+   final gpa=r['gpa'] as Map<String,dynamic>?;
+   final gpaValue=gpa==null?'—':'${num.tryParse(gpa['gpa'].toString())?.toStringAsFixed(2)??gpa['gpa']}';
+   final attendance=r['attendance']==null?'—':'${r['attendance']}%';
+   final creditValue=(r['credits'] as num).toStringAsFixed((r['credits'] as num)%1==0?0:1);
+   Widget stat(String value,String label,IconData icon)=>Container(padding:const EdgeInsets.all(13),decoration:BoxDecoration(color:Colors.white,borderRadius:BorderRadius.circular(15),border:Border.all(color:const Color(0xFFE1EAE4))),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Icon(icon,color:_studentGreen,size:18),const SizedBox(height:8),Text(value,style:const TextStyle(fontSize:22,fontWeight:FontWeight.w900,color:Color(0xFF17251F))),Text(label,style:const TextStyle(fontSize:10,color:_studentMuted))]));
+   Widget section(String title,String subtitle,Widget child)=>Container(margin:const EdgeInsets.only(top:16),padding:const EdgeInsets.all(14),decoration:BoxDecoration(color:Colors.white,borderRadius:BorderRadius.circular(17),border:Border.all(color:const Color(0xFFE1EAE4))),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(title,style:const TextStyle(fontSize:15,fontWeight:FontWeight.w900,color:Color(0xFF17251F))),const SizedBox(height:3),Text(subtitle,style:const TextStyle(fontSize:10,color:_studentMuted)),const SizedBox(height:10),child]));
+   return RefreshIndicator(color:_studentGreen,onRefresh:()async{setState(()=>data=_load());await data;},child:ListView(padding:const EdgeInsets.fromLTRB(15,13,15,30),children:[
+    Container(padding:const EdgeInsets.all(17),decoration:BoxDecoration(borderRadius:BorderRadius.circular(20),gradient:const LinearGradient(colors:[Color(0xFF046A38),Color(0xFF0B8750)])),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+     Row(children:[if(r['avatar']!=null&&r['avatar'].toString().startsWith('http'))CircleAvatar(radius:22,backgroundImage:NetworkImage(r['avatar']))else CircleAvatar(radius:22,backgroundColor:Colors.white24,child:Text(firstName.isNotEmpty?firstName[0].toUpperCase():'S',style:const TextStyle(color:Colors.white,fontWeight:FontWeight.w900))),const SizedBox(width:10),Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text('${_greeting()}, ${firstName}',style:const TextStyle(color:Colors.white,fontSize:17,fontWeight:FontWeight.w900)),Text('$institution${department.isEmpty?'':' · '+department}${level.isEmpty?'':' · '+level}',maxLines:1,overflow:TextOverflow.ellipsis,style:const TextStyle(color:Color(0xFFE4F2E9),fontSize:10)),if(studentId.isNotEmpty)Text('Student ID: $studentId',style:const TextStyle(color:Color(0xFFFFE28A),fontSize:9))]))]),
+     const SizedBox(height:14),Container(padding:const EdgeInsets.symmetric(horizontal:11,vertical:10),decoration:BoxDecoration(color:Colors.white.withValues(alpha:.14),borderRadius:BorderRadius.circular(11)),child:const Row(children:[Icon(Icons.search,color:Colors.white70,size:17),SizedBox(width:8),Expanded(child:Text('Your courses, lectures and academic updates',style:TextStyle(color:Colors.white70,fontSize:11)))])),
+    ]),
+    if(profile==null||profile['verification_status']!='verified'||profile['profile_completed']!=true)Container(margin:const EdgeInsets.only(top:12),padding:const EdgeInsets.all(12),decoration:BoxDecoration(color:const Color(0xFFFFF4D2),borderRadius:BorderRadius.circular(12)),child:const Text('Complete your university profile and wait for administrator verification to unlock your official timetable, course registration and university assessments.',style:TextStyle(color:Color(0xFF765A14),fontSize:11,height:1.4))),
+    const SizedBox(height:14),
+    GridView.count(shrinkWrap:true,physics:const NeverScrollableScrollPhysics(),crossAxisCount:2,mainAxisSpacing:9,crossAxisSpacing:9,childAspectRatio:1.8,children:[
+     stat(gpaValue,'Verified GPA',Icons.star_rounded),
+     stat(attendance,'Attendance',Icons.fact_check_outlined),
+     stat(creditValue,'Registered credits',Icons.menu_book_outlined),
+     stat((r['groups']??0).toString(),'Active groups',Icons.groups_2_outlined),
+    ]),
+    section('Upcoming lectures','Your published timetable for the next seven days',lectures.isEmpty?const Text('No upcoming lectures have been published for your verified academic profile yet.',style:TextStyle(color:_studentMuted,fontSize:11)):Column(children:lectures.take(3).map((event){final d=DateTime.tryParse((event['starts_at']??'').toString())?.toLocal();final course=event['academic_courses'] is Map?(event['academic_courses'] as Map)['course_code']?.toString()??'':'';return Container(margin:const EdgeInsets.only(bottom:8),padding:const EdgeInsets.all(11),decoration:BoxDecoration(color:const Color(0xFFF7FAF8),borderRadius:BorderRadius.circular(12),border:Border.all(color:const Color(0xFFE5ECE7))),child:Row(children:[Container(width:48,height:48,decoration:BoxDecoration(color:const Color(0xFFEAF5ED),borderRadius:BorderRadius.circular(11)),child:Column(mainAxisAlignment:MainAxisAlignment.center,children:[Text(d==null?'--':_dayLabel(d),style:const TextStyle(color:_studentGreen,fontSize:9,fontWeight:FontWeight.w900)),Text(d==null?'--':d.day.toString(),style:const TextStyle(color:_studentGreen,fontSize:17,fontWeight:FontWeight.w900))])),const SizedBox(width:10),Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(event['title']??'Academic lecture',style:const TextStyle(fontSize:12,fontWeight:FontWeight.w900,color:Color(0xFF17251F))),const SizedBox(height:3),Text('${course.isEmpty?'':'$course · '}${_time(event['starts_at']?.toString())} · ${event['venue']??event['room']??'Venue pending'}',style:const TextStyle(color:_studentMuted,fontSize:9))])),const Icon(Icons.chevron_right,color:_studentGreen)]));}).toList())),
+    section('Weekly schedule','Your next five days at a glance',SingleChildScrollView(scrollDirection:Axis.horizontal,child:Row(children:List.generate(5,(i){final day=DateTime.now().add(Duration(days:i));final count=lectures.where((e){final d=DateTime.tryParse((e['starts_at']??'').toString())?.toLocal();return d!=null&&d.year==day.year&&d.month==day.month&&d.day==day.day;}).length;return Container(width:67,margin:const EdgeInsets.only(right:7),padding:const EdgeInsets.symmetric(vertical:10),decoration:BoxDecoration(color:i==0?_studentGreen:const Color(0xFFF3F7F4),borderRadius:BorderRadius.circular(12),border:Border.all(color:const Color(0xFFE3EBE5))),child:Column(children:[Text(_dayLabel(day),style:TextStyle(color:i==0?Colors.white:_studentMuted,fontSize:9,fontWeight:FontWeight.w800)),const SizedBox(height:5),Text(day.day.toString(),style:TextStyle(color:i==0?Colors.white:const Color(0xFF17251F),fontSize:17,fontWeight:FontWeight.w900)),const SizedBox(height:4),Text('$count class${count==1?'':'es'}',style:TextStyle(color:i==0?Colors.white70:_studentMuted,fontSize:8))]));}))))),
+    section('Campus news & updates','Verified admission, examination and university notices',news.isEmpty?const Text('No verified news has been published yet.',style:TextStyle(color:_studentMuted,fontSize:11)):Column(children:news.map((item)=>Container(margin:const EdgeInsets.only(bottom:9),child:Row(children:[if(item['image_url']!=null&&item['image_url'].toString().isNotEmpty)ClipRRect(borderRadius:BorderRadius.circular(9),child:SizedBox(width:70,height:58,child:Image.network(item['image_url'],fit:BoxFit.cover,errorBuilder:(_,__,___)=>Container(width:70,height:58,color:const Color(0xFFEAF5ED),child:const Icon(Icons.newspaper,color:_studentGreen)))))else Container(width:70,height:58,decoration:BoxDecoration(color:const Color(0xFFEAF5ED),borderRadius:BorderRadius.circular(9)),child:const Icon(Icons.newspaper,color:_studentGreen)),const SizedBox(width:10),Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(item['title']??'Academic update',maxLines:2,overflow:TextOverflow.ellipsis,style:const TextStyle(fontSize:11,fontWeight:FontWeight.w900,color:Color(0xFF17251F))),const SizedBox(height:3),Text('${item['source_name']??item['news_type']??'Academic notice'} · ${item['published_at']??''}',maxLines:1,overflow:TextOverflow.ellipsis,style:const TextStyle(fontSize:8,color:_studentMuted))]))]))).toList())),
+    section('Upcoming study tasks','Your next revision sessions and deadlines',tasks.isEmpty?const Text('No pending tasks. Your planner is clear.',style:TextStyle(color:_studentMuted,fontSize:11)):Column(children:tasks.map((task)=>ListTile(contentPadding:EdgeInsets.zero,leading:const Icon(Icons.menu_book_outlined,color:_studentGreen),title:Text(task['title']??'Study task',style:const TextStyle(fontSize:11,fontWeight:FontWeight.w800)),subtitle:Text('${task['priority']??'normal'} · ${task['due_at']??'No due date'}',style:const TextStyle(fontSize:9,color:_studentMuted)))).toList())),
+    section('Recent assessments','Your latest practice and examination activity',attempts.isEmpty?const Text('Your assessment results will appear here after an attempt.',style:TextStyle(color:_studentMuted,fontSize:11)):Column(children:attempts.map((a)=>ListTile(contentPadding:EdgeInsets.zero,leading:const Icon(Icons.assignment_turned_in_outlined,color:_studentGreen),title:Text(a['academic_assessments'] is Map?(a['academic_assessments'] as Map)['title']?.toString()??'Assessment':'Assessment',style:const TextStyle(fontSize:11,fontWeight:FontWeight.w800)),subtitle:Text('${a['status']} · ${a['score']??'—'} / ${a['max_score']??'—'} · ${a['proctoring_status']??''}',style:const TextStyle(fontSize:9,color:_studentMuted)))).toList())),
+   ]));
+  }),
+ );
 }
-
 class AcademicRecordsScreen extends StatefulWidget {
   const AcademicRecordsScreen({super.key});
   @override
