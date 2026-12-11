@@ -557,6 +557,7 @@ class TertiaryInstitutionHubScreen extends StatefulWidget {
 }
 class _TertiaryInstitutionHubScreenState extends State<TertiaryInstitutionHubScreen>{
  final search=TextEditingController();
+ void _setType(String value)=>setState((){filter=value;ownership='all';});
  String filter='all',ownership='all',stateFilter='all';
  late Future<List<Map<String,dynamic>>> institutions;
  @override void initState(){super.initState();institutions=_load();}
@@ -609,10 +610,10 @@ class _TertiaryInstitutionHubScreenState extends State<TertiaryInstitutionHubScr
      TextField(controller:search,onChanged:(_)=>setState((){}),decoration:InputDecoration(prefixIcon:const Icon(Icons.search,color:_academicGreen),hintText:'Search institution, city or state',filled:true,fillColor:Colors.white,border:OutlineInputBorder(borderRadius:BorderRadius.circular(13),borderSide:const BorderSide(color:Color(0xFFE1EAE4))))),
      const SizedBox(height:10),
      SingleChildScrollView(scrollDirection:Axis.horizontal,child:Row(children:[
-      chip('all','All institutions',filter,(v)=>setState(()=>filter=v)),
-      chip('university','Universities',filter,(v)=>setState(()=>filter=v)),
-      chip('polytechnic','Polytechnics',filter,(v)=>setState(()=>filter=v)),
-      chip('college','Colleges',filter,(v)=>setState(()=>filter=v)),
+      chip('all','All institutions',filter,_setType),
+      chip('university','Universities',filter,_setType),
+      chip('polytechnic','Polytechnics',filter,_setType),
+      chip('college','Colleges',filter,_setType),
      ])),
      if(filter=='university')Padding(padding:const EdgeInsets.only(top:6),child:SingleChildScrollView(scrollDirection:Axis.horizontal,child:Row(children:[
       chip('all','All ownership',ownership,(v)=>setState(()=>ownership=v)),
