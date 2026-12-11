@@ -36,14 +36,16 @@ var specs=[
 ];
 function labelFor(row){return row.name||row.title||row.prompt||row.label||row.course_code||row.full_name||row.username||row.email||row.slug||row.event_type||row.assessment_id||row.group_id||row.user_id||row.id;}
 function mount(root,db,user,role){
+ var activeRealtimeChannel=null;
  if(!['admin','super_admin'].includes(role)){root.appendChild(el('div','note','Academic catalogue management is restricted to authorised administrators.'));return;}
  root.textContent='';
  var intro=el('div','panel');intro.appendChild(el('h2','', 'Academic Catalogue'));intro.appendChild(el('p','pmeta','Manage verified institutions, their academic structures, examination syllabuses and published learning materials. Records remain unpublished until an administrator deliberately publishes them.'));
  root.appendChild(intro);
  var nav=el('div','academic-admin-tabs'),body=el('div','academic-admin-body');var picker=el('select','academic-admin-picker');picker.setAttribute('aria-label','Choose administration area');nav.appendChild(picker);root.appendChild(nav);root.appendChild(body);
  function draw(spec){
+  if(activeRealtimeChannel){db.removeChannel(activeRealtimeChannel);activeRealtimeChannel=null;}
   body.textContent='';var panel=el('section','panel');panel.appendChild(el('h3','',spec.title));panel.appendChild(el('p','pmeta','New records are saved as drafts unless you explicitly select Published.'));
-  if(spec.readOnly){panel.appendChild(el('p','pmeta','Read-only monitoring view. Student attempts and proctoring events cannot be edited here.'));refreshList(spec,panel);return panel;}
+  if(spec.readOnly){panel.appendChild(el('p','pmeta','Read-only monitoring view. Student attempts and proctoring events cannot be edited here.'));refreshList(spec,panel);if(['academic_assessment_proctoring_events','academic_assessment_attempts'].includes(spec.table)){activeRealtimeChannel=db.channel('academic-admin-'+spec.table).on('postgres_changes',{event:'*',schema:'public',table:spec.table},function(){refreshList(spec,panel);}).subscribe();}return panel;}
   var form=el('form','academic-admin-form'),controls={},editingId=null;
   Promise.all(spec.fields.map(async f=>{var wrap=el('label','academic-admin-field');wrap.appendChild(el('span','',f.label+(f.required?' *':'')));var c;
    if(f.type==='select'){c=el('select');c.name=f.name;if(!f.required){var blank=el('option','','— Select —');blank.value='';c.appendChild(blank);}var opts=Array.isArray(f.options)?f.options.map(x=>({id:x,name:x})):((await db.from(f.options).select('*')).data||[]).map(x=>({id:x.id,name:labelFor(x)}));opts.forEach(o=>{var op=el('option','',o.name);op.value=o.id;c.appendChild(op);});}
