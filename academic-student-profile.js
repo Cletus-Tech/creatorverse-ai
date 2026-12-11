@@ -9,7 +9,7 @@ async function loadFaculties(selected){var data=await rows('academic_faculties',
 async function loadDepartments(selected){var data=await rows('academic_departments',{faculty_id:el.faculty.value},'sort');options(el.department,data,'Select department',selected)}
 async function loadProgrammes(selected){var data=await rows('academic_programmes',{department_id:el.department.value},'sort');options(el.programme,data,'Select programme',selected)}
 async function loadLevels(selected){var data=await rows('academic_programme_levels',{programme_id:el.programme.value},'sort');options(el.level,data,'Select level',selected)}
-async function loadTerms(selected){var data=await rows('academic_terms',{institution_id:el.institution.value},'terms');options(el.term,data,'Select current term',selected);syncTerm()}
+async function loadTerms(selected){var data=await rows('academic_terms',{institution_id:el.institution.value},'terms');window.__academicTerms=data;options(el.term,data,'Select current term',selected);syncTerm()}
 function syncTerm(){var t=(window.__academicTerms||[]).find(function(x){return x.id===el.term.value});document.getElementById('academicYear').value=t&&t.academic_year||'';document.getElementById('semester').value=t&&t.name||''}
 async function init(){
  db=window.CV_SB;if(!db){status('Academic service is not connected. Refresh the page and try again.');return}
