@@ -1318,6 +1318,7 @@ class _AssessmentRunnerScreenState extends State<AssessmentRunnerScreen> with Wi
    final end=DateTime.parse(attempt!['expires_at']).toLocal();
    secondsLeft=end.difference(DateTime.now()).inSeconds.clamp(0,1<<30).toInt();
    if(cameraController!=null){await _record('camera_started',{'camera':'front','face_detection':'on_device'});faceTimer=Timer.periodic(const Duration(seconds:12),(_)=>_checkFace());}
+   else if((assessment!['proctoring_mode']??'none')!='none'){await _record('focus_returned',{'source':'assessment_start'});}
    if(assessment!['require_fullscreen']==true)await _record('fullscreen_restored',{'mode':'immersive_sticky'});
    _startTimers();
    if(mounted)setState(()=>loading=false);
