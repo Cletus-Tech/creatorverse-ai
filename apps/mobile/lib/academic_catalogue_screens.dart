@@ -271,32 +271,50 @@ class _AcademicAdminTableScreenState extends State<AcademicAdminTableScreen>{
  );
 }
 
-class UniversityEntranceExamHubScreen extends StatelessWidget {
+class UniversityEntranceExamHubScreen extends StatefulWidget {
  const UniversityEntranceExamHubScreen({super.key});
+ @override State<UniversityEntranceExamHubScreen> createState()=>_UniversityEntranceExamHubScreenState();
+}
+class _UniversityEntranceExamHubScreenState extends State<UniversityEntranceExamHubScreen>{
+ final search=TextEditingController();late Future<List<Map<String,dynamic>>> boards;
+ @override void initState(){super.initState();boards=_boards();}
+ @override void dispose(){search.dispose();super.dispose();}
  Future<List<Map<String,dynamic>>> _boards() async {
   final rows=await _academicDb.from('academic_exam_boards').select('id,slug,name,description,official_website,official_portal_url,logo_url').eq('published',true).order('sort_order');
   return List<Map<String,dynamic>>.from(rows);
  }
- @override Widget build(BuildContext context)=>Scaffold(appBar:AppBar(title:const Text('University Entrance Examinations')),body:FutureBuilder<List<Map<String,dynamic>>>(future:_boards(),builder:(context,s){
-  if(s.connectionState!=ConnectionState.done)return const Center(child:CircularProgressIndicator(color:_academicGreen));
-  if(s.hasError)return const _AcademicEmpty(title:'Examination directory unavailable',detail:'Please check your connection and try again.');
-  final rows=s.data??[];
-  if(rows.isEmpty)return const _AcademicEmpty(title:'Examination bodies are being prepared',detail:'Verified examination bodies will appear here when their official details and portal links are published.');
-  return ListView(padding:const EdgeInsets.all(18),children:[
-   const Text('University-entry examination centre',style:TextStyle(fontSize:23,fontWeight:FontWeight.w900)),
-   const SizedBox(height:8),
-   const Text('Choose an official examination body for its dedicated portal, syllabus, tutorials and practice resources.',style:TextStyle(color:_academicMuted,height:1.5)),
-   const SizedBox(height:14),
-   for(final e in rows)Card(color:_academicPanel,child:ListTile(
-    leading:e['logo_url']!=null&&e['logo_url'].toString().isNotEmpty?SizedBox(width:46,height:46,child:Image.network(e['logo_url'],fit:BoxFit.contain,errorBuilder:(_,__,___)=>const Icon(Icons.assignment_outlined,color:_academicGreen))):CircleAvatar(backgroundColor:_academicGreen.withValues(alpha:.14),child:Text(e['name'].toString().substring(0,1),style:const TextStyle(color:_academicGreen,fontWeight:FontWeight.w900))),
-    title:Text(e['name']??'Examination body',style:const TextStyle(fontWeight:FontWeight.w800)),
-    subtitle:Text(e['description']??'Official portal, syllabus and examination preparation',style:const TextStyle(color:_academicMuted)),
-    trailing:const Icon(Icons.chevron_right),
-    onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>SecondaryExamPathwayScreen(code:e['slug'],name:e['name'],officialUrl:(e['official_portal_url']??e['official_website'])?.toString(),logoUrl:e['logo_url']?.toString()))),
-   )),
-  ]);
- }));
+ @override Widget build(BuildContext context)=>Scaffold(
+  backgroundColor:const Color(0xFFF5F8F6),appBar:AppBar(title:const Text('Pre-varsity exam centre')),
+  body:FutureBuilder<List<Map<String,dynamic>>>(future:boards,builder:(context,s){
+   if(s.connectionState!=ConnectionState.done)return const Center(child:CircularProgressIndicator(color:_academicGreen));
+   if(s.hasError)return const _AcademicEmpty(title:'Examination directory unavailable',detail:'Please check your connection and try again.');
+   final all=s.data??[];final term=search.text.trim().toLowerCase();
+   final rows=all.where((r)=>term.isEmpty||['name','description','slug'].any((k)=>(r[k]??'').toString().toLowerCase().contains(term))).toList();
+   return ListView(padding:const EdgeInsets.fromLTRB(16,14,16,28),children:[
+    Container(padding:const EdgeInsets.all(18),decoration:BoxDecoration(borderRadius:BorderRadius.circular(19),gradient:const LinearGradient(colors:[Color(0xFF046A38),Color(0xFF0B8750)])),child:const Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+     Text('PREPARE FOR YOUR NEXT STEP',style:TextStyle(color:Color(0xFFFFD95A),fontSize:9,fontWeight:FontWeight.w900,letterSpacing:1.1)),
+     SizedBox(height:8),Text('One place for every\nuniversity-entry exam.',style:TextStyle(color:Colors.white,fontSize:23,fontWeight:FontWeight.w900,height:1.12)),
+     SizedBox(height:7),Text('Explore verified exam pathways, syllabus topics, tutorials and practice resources.',style:TextStyle(color:Color(0xFFE5F2E9),fontSize:12,height:1.45)),
+    ])),
+    const SizedBox(height:16),
+    TextField(controller:search,onChanged:(_)=>setState((){}),decoration:InputDecoration(prefixIcon:const Icon(Icons.search,color:Color(0xFF046A38)),hintText:'Search JAMB, WAEC, NECO, JUPEB…',filled:true,fillColor:Colors.white,border:OutlineInputBorder(borderRadius:BorderRadius.circular(14),borderSide:const BorderSide(color:Color(0xFFE0E9E3))),enabledBorder:OutlineInputBorder(borderRadius:BorderRadius.circular(14),borderSide:const BorderSide(color:Color(0xFFE0E9E3))))),
+    const SizedBox(height:17),
+    Row(mainAxisAlignment:MainAxisAlignment.spaceBetween,children:[const Text('EXAMINATION PATHWAYS',style:TextStyle(color:Color(0xFF046A38),fontSize:10,fontWeight:FontWeight.w900,letterSpacing:1.1)),Text('${all.length} available',style:const TextStyle(color:Color(0xFF718078),fontSize:10))]),
+    const SizedBox(height:9),
+    if(rows.isEmpty)const _AcademicEmpty(title:'No matching examination',detail:'Try another examination name or search term.'),
+    for(final e in rows)Container(margin:const EdgeInsets.only(bottom:9),decoration:BoxDecoration(color:Colors.white,borderRadius:BorderRadius.circular(15),border:Border.all(color:const Color(0xFFE2EAE4))),child:ListTile(
+     contentPadding:const EdgeInsets.symmetric(horizontal:13,vertical:7),
+     leading:e['logo_url']!=null&&e['logo_url'].toString().isNotEmpty?Container(width:44,height:44,padding:const EdgeInsets.all(5),decoration:BoxDecoration(color:const Color(0xFFF5F8F6),borderRadius:BorderRadius.circular(12)),child:Image.network(e['logo_url'],fit:BoxFit.contain,errorBuilder:(_,__,___)=>const Icon(Icons.assignment_outlined,color:Color(0xFF046A38)))):Container(width:44,height:44,decoration:BoxDecoration(color:const Color(0xFFEAF4ED),borderRadius:BorderRadius.circular(12)),child:Center(child:Text(e['name'].toString().isNotEmpty?e['name'].toString().substring(0,1):'E',style:const TextStyle(color:Color(0xFF046A38),fontWeight:FontWeight.w900,fontSize:17)))),
+     title:Text(e['name']??'Examination body',style:const TextStyle(color:Color(0xFF1D2B23),fontWeight:FontWeight.w900)),
+     subtitle:Text(e['description']??'Syllabus, lessons and practice resources',maxLines:2,overflow:TextOverflow.ellipsis,style:const TextStyle(color:Color(0xFF718078),fontSize:11)),
+     trailing:const Icon(Icons.chevron_right,color:Color(0xFF046A38)),
+     onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>SecondaryExamPathwayScreen(code:e['slug'],name:e['name'],officialUrl:(e['official_portal_url']??e['official_website'])?.toString(),logoUrl:e['logo_url']?.toString()))),
+    )),
+   ]);
+  }),
+ );
 }
+
 class SecondaryExamPathwayScreen extends StatelessWidget {
  final String code,name;final String? officialUrl,logoUrl;
  const SecondaryExamPathwayScreen({super.key,required this.code,required this.name,this.officialUrl,this.logoUrl});
