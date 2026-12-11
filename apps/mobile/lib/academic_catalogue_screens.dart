@@ -551,13 +551,105 @@ class _AcademicStudentProfileScreenState extends State<AcademicStudentProfileScr
  }
 }
 
-class TertiaryInstitutionHubScreen extends StatefulWidget {const TertiaryInstitutionHubScreen({super.key});@override State<TertiaryInstitutionHubScreen> createState()=>_TertiaryInstitutionHubScreenState();}
+class TertiaryInstitutionHubScreen extends StatefulWidget {
+ const TertiaryInstitutionHubScreen({super.key});
+ @override State<TertiaryInstitutionHubScreen> createState()=>_TertiaryInstitutionHubScreenState();
+}
 class _TertiaryInstitutionHubScreenState extends State<TertiaryInstitutionHubScreen>{
- final search=TextEditingController();String filter='all';late Future<List<Map<String,dynamic>>> institutions;
+ final search=TextEditingController();
+ String filter='all',ownership='all',stateFilter='all';
+ late Future<List<Map<String,dynamic>>> institutions;
  @override void initState(){super.initState();institutions=_load();}
- Future<List<Map<String,dynamic>>> _load() async {var q=_academicDb.from('academic_institutions').select('id,name,institution_type,city,state_region,logo_url,official_website,official_admissions_url').eq('published',true).eq('verification_status','verified');if(filter!='all')q=q.eq('institution_type',filter);final r=await q.order('name');return List<Map<String,dynamic>>.from(r);}
+ Future<List<Map<String,dynamic>>> _load() async {
+  final r=await _academicDb.from('academic_institutions')
+   .select('id,name,institution_type,ownership_type,city,state_region,logo_url,official_website,official_admissions_url')
+   .eq('published',true).eq('verification_status','verified').order('name').limit(500);
+  return List<Map<String,dynamic>>.from(r);
+ }
  @override void dispose(){search.dispose();super.dispose();}
- @override Widget build(BuildContext context)=>Scaffold(appBar:AppBar(title:const Text('Tertiary Academic Hub')),body:Column(children:[Padding(padding:const EdgeInsets.fromLTRB(18,16,18,8),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[const Text('Find your institution',style:TextStyle(fontSize:23,fontWeight:FontWeight.w900)),const SizedBox(height:6),const Text('Choose your verified university, polytechnic or college.',style:TextStyle(color:_academicMuted)),const SizedBox(height:14),TextField(controller:search,onChanged:(_)=>setState((){}),decoration:const InputDecoration(prefixIcon:Icon(Icons.search),hintText:'Search institution or location')),const SizedBox(height:10),SingleChildScrollView(scrollDirection:Axis.horizontal,child:Row(children:[for(final t in ['all','university','polytechnic','college','other'])Padding(padding:const EdgeInsets.only(right:7),child:ChoiceChip(label:Text(t=='all'?'All':t[0].toUpperCase()+t.substring(1)),selected:filter==t,onSelected:(_){setState((){filter=t;institutions=_load();});}))]))])),Expanded(child:FutureBuilder<List<Map<String,dynamic>>>(future:institutions,builder:(context,s){if(s.connectionState!=ConnectionState.done)return const Center(child:CircularProgressIndicator(color:_academicGreen));if(s.hasError)return const _AcademicEmpty(title:'Directory unavailable',detail:'Please refresh and try again.');final term=search.text.trim().toLowerCase();final rows=(s.data??[]).where((r)=>term.isEmpty||['name','city','state_region'].any((k)=>(r[k]??'').toString().toLowerCase().contains(term))).toList();if(rows.isEmpty)return const _AcademicEmpty(title:'No verified institutions published',detail:'The directory is connected. Institutions appear here after their official details have been reviewed and published.');return ListView(padding:const EdgeInsets.fromLTRB(18,4,18,20),children:[for(final r in rows)Card(color:_academicPanel,child:ListTile(leading:r['logo_url']!=null&&r['logo_url'].toString().isNotEmpty?SizedBox(width:46,height:46,child:Image.network(r['logo_url'],fit:BoxFit.contain,errorBuilder:(_,__,___)=>const Icon(Icons.account_balance,color:_academicGreen))):const CircleAvatar(backgroundColor:Color(0x2220B889),child:Icon(Icons.account_balance,color:_academicGreen)),title:Text(r['name']??'Institution',style:const TextStyle(fontWeight:FontWeight.w800)),subtitle:Column(crossAxisAlignment:CrossAxisAlignment.start,mainAxisSize:MainAxisSize.min,children:[Text([r['institution_type'],r['city'],r['state_region']].where((x)=>x!=null&&x.toString().isNotEmpty).join(' · '),style:const TextStyle(color:_academicMuted)),if((r['official_website']??'').toString().isNotEmpty)TextButton(onPressed:()=>launchUrl(Uri.parse(r['official_website']),mode:LaunchMode.externalApplication),child:const Text('Official university website')),if((r['official_admissions_url']??'').toString().isNotEmpty)TextButton(onPressed:()=>launchUrl(Uri.parse(r['official_admissions_url']),mode:LaunchMode.externalApplication),child:const Text('Admissions portal'))]),trailing:const Icon(Icons.chevron_right),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>_AcademicHierarchyScreen(institutionId:r['id'],parentId:r['id'],level:0,title:r['name'])))))]);})),]));
+ String _ownershipLabel(String value)=>({'federal':'Federal','state':'State','private':'Private','other':'Other'}[value]??'Ownership pending');
+ String _typeLabel(String value)=>({'university':'University','polytechnic':'Polytechnic','college':'College','other':'Institution'}[value]??'Institution');
+ Future<void> _openOfficial(String? value) async {
+  if(value==null||value.isEmpty)return;
+  final uri=Uri.tryParse(value);
+  if(uri==null||(uri.scheme!='https'&&uri.scheme!='http'))return;
+  await launchUrl(uri,mode:LaunchMode.externalApplication);
+ }
+ @override Widget build(BuildContext context)=>Scaffold(
+  backgroundColor:const Color(0xFFF5F8F6),
+  appBar:AppBar(title:const Text('University directory')),
+  body:FutureBuilder<List<Map<String,dynamic>>>(future:institutions,builder:(context,s){
+   if(s.connectionState!=ConnectionState.done)return const Center(child:CircularProgressIndicator(color:_academicGreen));
+   if(s.hasError)return const _AcademicEmpty(title:'Directory unavailable',detail:'Please check your connection and try again.');
+   final all=s.data??[];
+   final states=all.map((r)=>(r['state_region']??'').toString()).where((x)=>x.isNotEmpty).toSet().toList()..sort();
+   final term=search.text.trim().toLowerCase();
+   final rows=all.where((r){
+    final type=(r['institution_type']??'other').toString();
+    final own=(r['ownership_type']??'other').toString();
+    final state=(r['state_region']??'').toString();
+    final text=['name','city','state_region'].map((k)=>(r[k]??'').toString().toLowerCase()).join(' ');
+    return (filter=='all'||type==filter)
+     &&(filter!='university'||ownership=='all'||own==ownership)
+     &&(stateFilter=='all'||state==stateFilter)
+     &&(term.isEmpty||text.contains(term));
+   }).toList();
+   Widget chip(String value,String label,String selected,ValueChanged<String> change)=>Padding(
+    padding:const EdgeInsets.only(right:7),
+    child:ChoiceChip(label:Text(label),selected:selected==value,selectedColor:const Color(0xFFFFE9A5),backgroundColor:Colors.white,labelStyle:TextStyle(color:selected==value?const Color(0xFF16452D):const Color(0xFF5C6B62),fontSize:10,fontWeight:FontWeight.w800),side:const BorderSide(color:Color(0xFFE1EAE4)),onSelected:(_)=>change(value)),
+   );
+   return Column(children:[
+    Padding(padding:const EdgeInsets.fromLTRB(16,14,16,10),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+     Container(width:double.infinity,padding:const EdgeInsets.all(17),decoration:BoxDecoration(borderRadius:BorderRadius.circular(18),gradient:const LinearGradient(colors:[Color(0xFF046A38),Color(0xFF0B8750)])),child:const Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+      Text('NIGERIAN INSTITUTION DIRECTORY',style:TextStyle(color:Color(0xFFFFD95A),fontSize:9,fontWeight:FontWeight.w900,letterSpacing:1)),
+      SizedBox(height:7),Text('Find the right institution.',style:TextStyle(color:Colors.white,fontSize:21,fontWeight:FontWeight.w900)),
+      SizedBox(height:5),Text('Explore verified universities, polytechnics and colleges by ownership and state.',style:TextStyle(color:Color(0xFFE5F2E9),fontSize:11,height:1.45)),
+     ])),
+     const SizedBox(height:12),
+     TextField(controller:search,onChanged:(_)=>setState((){}),decoration:InputDecoration(prefixIcon:const Icon(Icons.search,color:_academicGreen),hintText:'Search institution, city or state',filled:true,fillColor:Colors.white,border:OutlineInputBorder(borderRadius:BorderRadius.circular(13),borderSide:const BorderSide(color:Color(0xFFE1EAE4))))),
+     const SizedBox(height:10),
+     SingleChildScrollView(scrollDirection:Axis.horizontal,child:Row(children:[
+      chip('all','All institutions',filter,(v)=>setState(()=>filter=v)),
+      chip('university','Universities',filter,(v)=>setState(()=>filter=v)),
+      chip('polytechnic','Polytechnics',filter,(v)=>setState(()=>filter=v)),
+      chip('college','Colleges',filter,(v)=>setState(()=>filter=v)),
+     ])),
+     if(filter=='university')Padding(padding:const EdgeInsets.only(top:6),child:SingleChildScrollView(scrollDirection:Axis.horizontal,child:Row(children:[
+      chip('all','All ownership',ownership,(v)=>setState(()=>ownership=v)),
+      chip('federal','Federal',ownership,(v)=>setState(()=>ownership=v)),
+      chip('state','State',ownership,(v)=>setState(()=>ownership=v)),
+      chip('private','Private',ownership,(v)=>setState(()=>ownership=v)),
+     ]))),
+     const SizedBox(height:8),
+     DropdownButtonFormField<String>(initialValue:stateFilter,decoration:const InputDecoration(labelText:'Filter by state',border:OutlineInputBorder(),isDense:true),items:[const DropdownMenuItem(value:'all',child:Text('All states')),for(final state in states)DropdownMenuItem(value:state,child:Text(state))],onChanged:(v)=>setState(()=>stateFilter=v??'all')),
+     const SizedBox(height:8),
+     Row(mainAxisAlignment:MainAxisAlignment.spaceBetween,children:[
+      Text('${rows.length} verified institutions',style:const TextStyle(color:_academicGreen,fontWeight:FontWeight.w900,fontSize:11)),
+      Text('Nigeria',style:const TextStyle(color:_academicMuted,fontSize:10)),
+     ]),
+    ])),
+    Expanded(child:rows.isEmpty
+     ?const _AcademicEmpty(title:'No verified institutions match',detail:'Try a different institution type, ownership, state or search term.')
+     :ListView.separated(padding:const EdgeInsets.fromLTRB(16,2,16,22),itemCount:rows.length,separatorBuilder:(_,__)=>const SizedBox(height:8),itemBuilder:(context,i){
+      final r=rows[i];final website=(r['official_website']??'').toString(),admissions=(r['official_admissions_url']??'').toString();
+      return Container(decoration:BoxDecoration(color:Colors.white,borderRadius:BorderRadius.circular(15),border:Border.all(color:const Color(0xFFE1EAE4))),child:InkWell(borderRadius:BorderRadius.circular(15),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>_AcademicHierarchyScreen(institutionId:r['id'].toString(),parentId:r['id'].toString(),level:0,title:r['name'].toString()))),child:Padding(padding:const EdgeInsets.all(13),child:Row(crossAxisAlignment:CrossAxisAlignment.start,children:[
+       Container(width:46,height:46,decoration:BoxDecoration(color:const Color(0xFFEAF4ED),borderRadius:BorderRadius.circular(12)),child:(r['logo_url']??'').toString().isNotEmpty?Image.network(r['logo_url'],fit:BoxFit.contain,errorBuilder:(_,__,___)=>const Icon(Icons.account_balance,color:_academicGreen)):const Icon(Icons.account_balance,color:_academicGreen)),
+       const SizedBox(width:11),Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+        Text(r['name']??'Institution',style:const TextStyle(fontWeight:FontWeight.w900,fontSize:13,color:Color(0xFF17251F))),
+        const SizedBox(height:4),Text('${_typeLabel((r['institution_type']??'other').toString())} · ${_ownershipLabel((r['ownership_type']??'other').toString())}',style:const TextStyle(color:_academicGreen,fontSize:10,fontWeight:FontWeight.w800)),
+        const SizedBox(height:3),Text([r['city'],r['state_region']].where((x)=>x!=null&&x.toString().isNotEmpty).join(' · '),style:const TextStyle(color:_academicMuted,fontSize:10)),
+        if(website.isNotEmpty||admissions.isNotEmpty)Wrap(spacing:4,children:[
+         if(website.isNotEmpty)TextButton(onPressed:()=>_openOfficial(website),child:const Text('Official website',style:TextStyle(fontSize:10))),
+         if(admissions.isNotEmpty)TextButton(onPressed:()=>_openOfficial(admissions),child:const Text('Admissions',style:TextStyle(fontSize:10))),
+        ]),
+       ])),
+       const Icon(Icons.chevron_right,color:_academicGreen),
+      ]))));
+     }),
+    ),
+   ]);
+  }),
+ );
 }
 class _AcademicHierarchyScreen extends StatelessWidget {
  final String institutionId,parentId,title;final int level;
