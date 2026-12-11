@@ -67,59 +67,77 @@ class _AcademicOverviewScreenState extends State<AcademicOverviewScreen> {
   }
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('My academic overview')),
-    body: FutureBuilder<Map<String, dynamic>>(future: data, builder: (context, snapshot) {
-      if (snapshot.connectionState != ConnectionState.done) {
-        return const Center(child: CircularProgressIndicator(color: _studentGreen));
-      }
-      if (snapshot.hasError) {
-        return _StudentEmpty(title: 'Overview unavailable', detail: snapshot.error.toString());
-      }
-      final result = snapshot.data!;
-      final tasks = result['tasks'] as List<Map<String, dynamic>>;
-      final attempts = result['attempts'] as List<Map<String, dynamic>>;
-      Widget stat(String value, String label) => Expanded(
-        child: Card(color: _studentPanel, child: Padding(
-          padding: const EdgeInsets.all(13),
-          child: Column(children: [
-            Text(value, style: const TextStyle(color: _studentGreen, fontSize: 23, fontWeight: FontWeight.w900)),
-            Text(label, textAlign: TextAlign.center, style: const TextStyle(color: _studentMuted, fontSize: 10)),
-          ]),
-        )),
+    backgroundColor:const Color(0xFFF5F8F6),
+    appBar:AppBar(title:const Text('My academic dashboard'),backgroundColor:const Color(0xFF087443),foregroundColor:Colors.white),
+    body:FutureBuilder<Map<String,dynamic>>(future:data,builder:(context,snapshot){
+      if(snapshot.connectionState!=ConnectionState.done)return const Center(child:CircularProgressIndicator(color:Color(0xFF087443)));
+      if(snapshot.hasError)return _StudentEmpty(title:'Dashboard unavailable',detail:snapshot.error.toString());
+      final result=snapshot.data!;
+      final tasks=result['tasks'] as List<Map<String,dynamic>>;
+      final attempts=result['attempts'] as List<Map<String,dynamic>>;
+      Widget stat(String value,String label,IconData icon)=>Container(
+        padding:const EdgeInsets.all(14),
+        decoration:BoxDecoration(color:Colors.white,borderRadius:BorderRadius.circular(16),border:Border.all(color:const Color(0xFFE1EAE4))),
+        child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+          Icon(icon,color:const Color(0xFF087443),size:19),
+          const SizedBox(height:10),
+          Text(value,style:const TextStyle(fontSize:23,fontWeight:FontWeight.w900,color:Color(0xFF17251F))),
+          Text(label,style:const TextStyle(fontSize:10,color:Color(0xFF68776F))),
+        ]),
+      );
+      Widget section(String title,String subtitle,Widget child)=>Container(
+        margin:const EdgeInsets.only(top:17),
+        padding:const EdgeInsets.all(16),
+        decoration:BoxDecoration(color:Colors.white,borderRadius:BorderRadius.circular(18),border:Border.all(color:const Color(0xFFE1EAE4))),
+        child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+          Text(title,style:const TextStyle(fontSize:16,fontWeight:FontWeight.w900,color:Color(0xFF17251F))),
+          const SizedBox(height:3),Text(subtitle,style:const TextStyle(fontSize:11,color:Color(0xFF68776F))),
+          const SizedBox(height:12),child,
+        ]),
       );
       return RefreshIndicator(
-        onRefresh: () async { setState(() { data = _load(); }); await data; },
-        child: ListView(padding: const EdgeInsets.all(15), children: [
-          Row(children: [stat(tasks.length.toString(), 'Upcoming tasks'), stat(attempts.length.toString(), 'Recent attempts')]),
-          Row(children: [stat(result['records'].toString(), 'Semester records'), stat(result['groups'].toString(), 'Active groups')]),
-          const SizedBox(height: 16),
-          const Text('Upcoming study tasks', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w900)),
-          if (tasks.isEmpty)
-            const _StudentEmpty(title: 'No pending tasks', detail: 'Your study planner is clear.')
-          else
-            for (final task in tasks)
-              Card(color: _studentPanel, child: ListTile(
-                leading: const Icon(Icons.event_note, color: _studentGreen),
-                title: Text(task['title'] ?? 'Study task'),
-                subtitle: Text((task['priority'] ?? 'normal').toString() + ' · ' +
-                  (task['due_at'] ?? 'No due date').toString(),
-                  style: const TextStyle(color: _studentMuted, fontSize: 11)),
-              )),
-          const SizedBox(height: 16),
-          const Text('Recent assessments', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w900)),
-          if (attempts.isEmpty)
-            const _StudentEmpty(title: 'No assessment attempts', detail: 'Your results will appear here after an assessment.')
-          else
-            for (final attempt in attempts)
-              Card(color: _studentPanel, child: ListTile(
-                leading: const Icon(Icons.quiz_outlined, color: _studentGreen),
-                title: Text(attempt['academic_assessments'] is Map
-                  ? ((attempt['academic_assessments'] as Map)['title']?.toString() ?? 'Assessment')
-                  : 'Assessment'),
-                subtitle: Text((attempt['status'] ?? 'attempt').toString() + ' · ' +
-                  (attempt['score'] ?? '—').toString() + ' / ' + (attempt['max_score'] ?? '—').toString(),
-                  style: const TextStyle(color: _studentMuted, fontSize: 11)),
-              )),
+        color:const Color(0xFF087443),
+        onRefresh:()async{setState(()=>data=_load());await data;},
+        child:ListView(padding:const EdgeInsets.fromLTRB(16,14,16,30),children:[
+          Container(
+            padding:const EdgeInsets.all(20),
+            decoration:BoxDecoration(borderRadius:BorderRadius.circular(22),gradient:const LinearGradient(colors:[Color(0xFF075B3B),Color(0xFF0B8A55)])),
+            child:const Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+              Text('YOUR ACADEMIC JOURNEY',style:TextStyle(color:Color(0xFFFFE28A),fontSize:9,fontWeight:FontWeight.w900,letterSpacing:1.2)),
+              SizedBox(height:9),Text('Keep learning.\nKeep progressing.',style:TextStyle(color:Colors.white,fontSize:24,fontWeight:FontWeight.w900,height:1.12)),
+              SizedBox(height:7),Text('Your study activity, assessments and academic records at a glance.',style:TextStyle(color:Color(0xFFE0F0E7),fontSize:12,height:1.5)),
+            ]),
+          ),
+          const SizedBox(height:16),
+          GridView.count(shrinkWrap:true,physics:const NeverScrollableScrollPhysics(),crossAxisCount:2,mainAxisSpacing:10,crossAxisSpacing:10,childAspectRatio:1.65,children:[
+            stat(tasks.length.toString(),'Upcoming tasks',Icons.event_note_outlined),
+            stat(attempts.length.toString(),'Recent attempts',Icons.fact_check_outlined),
+            stat(result['records'].toString(),'Semester records',Icons.school_outlined),
+            stat(result['groups'].toString(),'Active groups',Icons.groups_2_outlined),
+          ]),
+          section('Upcoming study tasks','Your next revision sessions and deadlines',
+            tasks.isEmpty?const Text('No pending tasks. Your planner is clear.',style:TextStyle(color:Color(0xFF68776F),fontSize:12)):
+            Column(children:tasks.map((task)=>Container(
+              padding:const EdgeInsets.symmetric(vertical:11),
+              decoration:const BoxDecoration(border:Border(bottom:BorderSide(color:Color(0xFFEAF0EC)))),
+              child:Row(children:[
+                Container(width:36,height:36,decoration:BoxDecoration(color:const Color(0xFFEAF5ED),borderRadius:BorderRadius.circular(11)),child:const Icon(Icons.menu_book_outlined,color:Color(0xFF087443),size:18)),
+                const SizedBox(width:10),Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+                  Text(task['title']??'Study task',style:const TextStyle(fontWeight:FontWeight.w800,fontSize:12,color:Color(0xFF17251F))),
+                  const SizedBox(height:3),Text((task['priority']??'normal').toString()+' · '+(task['due_at']??'No due date').toString(),style:const TextStyle(color:Color(0xFF68776F),fontSize:10)),
+                ])),
+              ]),
+            )).toList()),
+          ),
+          section('Recent assessments','Your latest practice and examination activity',
+            attempts.isEmpty?const Text('Your assessment results will appear here after an attempt.',style:TextStyle(color:Color(0xFF68776F),fontSize:12)):
+            Column(children:attempts.map((attempt)=>ListTile(
+              contentPadding:EdgeInsets.zero,
+              leading:const CircleAvatar(backgroundColor:Color(0xFFEAF5ED),child:Icon(Icons.assignment_turned_in_outlined,color:Color(0xFF087443))),
+              title:Text(attempt['academic_assessments'] is Map?((attempt['academic_assessments'] as Map)['title']?.toString()??'Assessment'):'Assessment',style:const TextStyle(fontSize:12,fontWeight:FontWeight.w800,color:Color(0xFF17251F))),
+              subtitle:Text((attempt['status']??'attempt').toString()+' · '+(attempt['score']??'—').toString()+' / '+(attempt['max_score']??'—').toString(),style:const TextStyle(fontSize:10,color:Color(0xFF68776F))),
+            )).toList()),
+          ),
         ]),
       );
     }),
