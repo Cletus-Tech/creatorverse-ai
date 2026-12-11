@@ -9417,6 +9417,7 @@ Future<void> openDirectMessage(BuildContext context, Map<String, dynamic> person
 
 String _billboardPageForPath(String path){
   final p=path.toLowerCase();
+  if(p.contains('academic'))return 'academic';
   if(p.contains('profile')||p.contains('member')||p.contains('settings'))return 'profiles';
   if(p.contains('message')||p.contains('notification'))return 'messages';
   if(p.contains('campus'))return 'campus';
