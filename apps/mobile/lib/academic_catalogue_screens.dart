@@ -786,7 +786,7 @@ class _TertiaryInstitutionHubScreenState extends State<TertiaryInstitutionHubScr
  @override void initState(){super.initState();institutions=_load();}
  Future<List<Map<String,dynamic>>> _load() async {
   final r=await _academicDb.from('academic_institutions')
-   .select('id,name,institution_type,ownership_type,city,state_region,logo_url,official_website,official_admissions_url')
+   .select('id,name,institution_type,ownership_type,year_established,city,state_region,logo_url,official_website,official_admissions_url')
    .eq('published',true).eq('verification_status','verified').order('name').limit(500);
   return List<Map<String,dynamic>>.from(r);
  }
@@ -861,7 +861,7 @@ class _TertiaryInstitutionHubScreenState extends State<TertiaryInstitutionHubScr
        const SizedBox(width:11),Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
         Text(r['name']??'Institution',style:const TextStyle(fontWeight:FontWeight.w900,fontSize:13,color:Color(0xFF17251F))),
         const SizedBox(height:4),Text('${_typeLabel((r['institution_type']??'other').toString())} · ${_ownershipLabel((r['ownership_type']??'other').toString())}',style:const TextStyle(color:_academicGreen,fontSize:10,fontWeight:FontWeight.w800)),
-        const SizedBox(height:3),Text([r['city'],r['state_region']].where((x)=>x!=null&&x.toString().isNotEmpty).join(' · '),style:const TextStyle(color:_academicMuted,fontSize:10)),
+        const SizedBox(height:3),Text([r['city'],r['state_region'],r['year_established']!=null?'Est. ${r['year_established']}':null].where((x)=>x!=null&&x.toString().isNotEmpty).join(' · '),style:const TextStyle(color:_academicMuted,fontSize:10)),
         if(website.isNotEmpty||admissions.isNotEmpty)Wrap(spacing:4,children:[
          if(website.isNotEmpty)TextButton(onPressed:()=>_openOfficial(website),child:const Text('Official website',style:TextStyle(fontSize:10))),
          if(admissions.isNotEmpty)TextButton(onPressed:()=>_openOfficial(admissions),child:const Text('Admissions',style:TextStyle(fontSize:10))),
