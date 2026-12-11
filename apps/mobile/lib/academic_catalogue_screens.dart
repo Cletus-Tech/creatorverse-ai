@@ -1245,7 +1245,7 @@ class _AssessmentRunnerScreenState extends State<AssessmentRunnerScreen> with Wi
  CameraController? cameraController;
  FaceDetector? faceDetector;
  int secondsLeft=0,currentQuestion=0,missingFaceChecks=0;
- int? lastFaceCount;DateTime? lastLookAwayEvent;
+ int? lastFaceCount;int multipleFaceChecks=0;DateTime? lastLookAwayEvent;
 
  @override void initState(){super.initState();WidgetsBinding.instance.addObserver(this);_start();}
  @override void dispose(){
@@ -1319,12 +1319,12 @@ class _AssessmentRunnerScreenState extends State<AssessmentRunnerScreen> with Wi
    secondsLeft=end.difference(DateTime.now()).inSeconds.clamp(0,1<<30).toInt();
    if(cameraController!=null){await _record('camera_started',{'camera':'front','face_detection':'on_device'});faceTimer=Timer.periodic(const Duration(seconds:12),(_)=>_checkFace());}
    if(assessment!['require_fullscreen']==true)await _record('fullscreen_restored',{'mode':'immersive_sticky'});
-   timer=Timer.periodic(const Duration(seconds:1),(_){if(!mounted||result!=null)return;setState(()=>secondsLeft=(secondsLeft-1).clamp(0,1<<30).toInt());if(secondsLeft<=0){timer?.cancel();_submit(automatic:true);}});
+   _startTimers();
    if(mounted)setState(()=>loading=false);
   }catch(e){
    final cam=cameraController;cameraController=null;if(cam!=null)unawaited(cam.dispose());
    if(fullscreenActive){fullscreenActive=false;unawaited(SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge));}
-   if(mounted)setState(()=>{error=e.toString().replaceFirst('Bad state: ','').replaceFirst('Exception: ',''),loading=false});
+   if(mounted)setState((){error=e.toString().replaceFirst('Bad state: ','').replaceFirst('Exception: ','');loading=false;});
   }
  }
  Future<void> _record(String event,Map<String,dynamic> details) async {
@@ -1345,15 +1345,15 @@ class _AssessmentRunnerScreenState extends State<AssessmentRunnerScreen> with Wi
    shot=await cam.takePicture();
    final faces=await detector.processImage(InputImage.fromFilePath(shot.path));
    if(faces.isEmpty){
-    missingFaceChecks++;
+    multipleFaceChecks=0;missingFaceChecks++;
     if(lastFaceCount!=0||missingFaceChecks%3==1)await _record('face_missing',{'face_count':0,'check':missingFaceChecks});
     faceStatus='No face detected';
    }else if(faces.length>1){
-    missingFaceChecks=0;
-    if(lastFaceCount!=faces.length||missingFaceChecks%3==0)await _record('multiple_faces',{'face_count':faces.length});
+    missingFaceChecks=0;multipleFaceChecks++;
+    if(lastFaceCount!=faces.length||multipleFaceChecks%3==1)await _record('multiple_faces',{'face_count':faces.length,'check':multipleFaceChecks});
     faceStatus='${faces.length} faces detected';
    }else{
-    missingFaceChecks=0;
+    missingFaceChecks=0;multipleFaceChecks=0;
     if(lastFaceCount!=1)await _record('face_present',{'face_count':1});
     final yaw=faces.first.headEulerAngleY;
     if(yaw!=null&&yaw.abs()>35&&(lastLookAwayEvent==null||DateTime.now().difference(lastLookAwayEvent!)>const Duration(seconds:30))){lastLookAwayEvent=DateTime.now();await _record('face_looking_away',{'head_yaw_degrees':yaw});}
@@ -1368,6 +1368,10 @@ class _AssessmentRunnerScreenState extends State<AssessmentRunnerScreen> with Wi
   saveTimers[id]=Timer(const Duration(milliseconds:450),()=>_persistAnswer(id,answer));
   if(mounted)setState((){});
  }
+ void _startTimers(){
+  timer?.cancel();timer=Timer.periodic(const Duration(seconds:1),(_){if(!mounted||result!=null)return;setState(()=>secondsLeft=(secondsLeft-1).clamp(0,1<<30).toInt());if(secondsLeft<=0){timer?.cancel();_submit(automatic:true);}});
+  if(cameraController!=null){faceTimer?.cancel();faceTimer=Timer.periodic(const Duration(seconds:12),(_)=>_checkFace());}
+ }
  Future<void> _persistAnswer(String id,dynamic answer) async {
   if(attempt==null||result!=null)return;
   try{
@@ -1376,7 +1380,7 @@ class _AssessmentRunnerScreenState extends State<AssessmentRunnerScreen> with Wi
    if(mounted)setState(()=>saveStatus=data['status']=='saved'?'All answers saved securely':data['status']=='expired'?'Time expired':'Answer save pending');
   }catch(e){if(mounted)setState(()=>saveStatus='Answer not synced · check your connection');}
  }
- String get _clock=>' ${(secondsLeft~/60).toString().padLeft(2,'0')}:${(secondsLeft%60).toString().padLeft(2,'0')}';
+ String get _clock=>' ${(secondsLeft~/60).toString().padLeft(2,"0")}:${(secondsLeft%60).toString().padLeft(2,"0")}';
  bool _answered(Map<String,dynamic> q){
   final id=q['id'].toString();
   if(q['question_type']=='short_text')return (textControllers[id]?.text??answers[id]?.toString()??'').trim().isNotEmpty;
@@ -1394,6 +1398,7 @@ class _AssessmentRunnerScreenState extends State<AssessmentRunnerScreen> with Wi
    ));
    if(confirmed!=true)return;
   }
+  if(result!=null||submitting)return;
   timer?.cancel();faceTimer?.cancel();for(final t in saveTimers.values){t.cancel();}saveTimers.clear();
   for(final q in questions){if(q['question_type']=='short_text'){final id=q['id'].toString();final v=textControllers[id]?.text.trim()??'';if(v.isNotEmpty)answers[id]=v;else answers.remove(id);}}
   setState(()=>submitting=true);
@@ -1402,7 +1407,7 @@ class _AssessmentRunnerScreenState extends State<AssessmentRunnerScreen> with Wi
    result=Map<String,dynamic>.from(r);
    if(fullscreenActive){fullscreenActive=false;await SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);}
    if(mounted)setState(()=>submitting=false);
-  }catch(e){if(mounted){setState(()=>submitting=false);ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('Could not submit assessment: $e')));}}
+  }catch(e){if(mounted){setState(()=>submitting=false);_startTimers();ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('Could not submit assessment: $e')));}}
  }
  Widget _cameraPanel(){
   if((assessment?['proctoring_mode']??'none')=='none')return const SizedBox.shrink();
@@ -1453,7 +1458,7 @@ class _AssessmentRunnerScreenState extends State<AssessmentRunnerScreen> with Wi
     _cameraPanel(),
     Expanded(child:SingleChildScrollView(padding:const EdgeInsets.fromLTRB(13,8,13,12),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
      _questionCard(q,currentQuestion),
-     const SizedBox(height:8),Row(children:[TextButton.icon(onPressed:()=>setState(()=>markedForReview.contains(q['id'].toString())?markedForReview.remove(q['id'].toString()):markedForReview.add(q['id'].toString())),icon:Icon(markedForReview.contains(q['id'].toString())?Icons.bookmark:Icons.bookmark_border,size:16),label:Text(markedForReview.contains(q['id'].toString())?'Marked for review':'Mark for review',style:const TextStyle(fontSize:10)) ),const Spacer(),Text(saveStatus??'Autosave enabled',style:const TextStyle(color:_academicMuted,fontSize:9))]),
+     const SizedBox(height:8),Row(children:[TextButton.icon(onPressed:()=>setState((){if(markedForReview.contains(q['id'].toString())){markedForReview.remove(q['id'].toString());}else{markedForReview.add(q['id'].toString());}}),icon:Icon(markedForReview.contains(q['id'].toString())?Icons.bookmark:Icons.bookmark_border,size:16),label:Text(markedForReview.contains(q['id'].toString())?'Marked for review':'Mark for review',style:const TextStyle(fontSize:10)) ),const Spacer(),Text(saveStatus??'Autosave enabled',style:const TextStyle(color:_academicMuted,fontSize:9))]),
      const SizedBox(height:8),const Text('QUESTION NAVIGATOR',style:TextStyle(color:_academicGreen,fontSize:9,fontWeight:FontWeight.w900,letterSpacing:.8)),const SizedBox(height:8),
      Wrap(spacing:7,runSpacing:7,children:[for(var i=0;i<questions.length;i++)InkWell(onTap:()=>setState(()=>currentQuestion=i),borderRadius:BorderRadius.circular(7),child:Container(width:34,height:34,alignment:Alignment.center,decoration:BoxDecoration(color:i==currentQuestion?_academicGreen:markedForReview.contains(questions[i]['id'].toString())?const Color(0xFFFFE9A5):_answered(questions[i])?const Color(0xFFD8F0E1):const Color(0xFFE7ECE8),borderRadius:BorderRadius.circular(7),border:Border.all(color:i==currentQuestion?_academicGreen:const Color(0xFFD6E0D9))),child:Text('${i+1}',style:TextStyle(color:i==currentQuestion?Colors.white:const Color(0xFF254336),fontWeight:FontWeight.w900,fontSize:10))))]),
      const SizedBox(height:8),Wrap(spacing:12,runSpacing:5,children:[_legend(const Color(0xFFD8F0E1),'Answered'),_legend(const Color(0xFFFFE9A5),'Review'),_legend(const Color(0xFFE7ECE8),'Unanswered')]),
