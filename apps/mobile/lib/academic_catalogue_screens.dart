@@ -1375,7 +1375,8 @@ class _AssessmentRunnerScreenState extends State<AssessmentRunnerScreen> with Wi
  Future<void> _persistAnswer(String id,dynamic answer) async {
   if(attempt==null||result!=null)return;
   try{
-   final r=await _academicDb.rpc('save_academic_assessment_answer',params:{'p_attempt_id':attempt!['attempt_id'],'p_question_id':id,'p_answer':answer});
+   final value=answer is String&&answer.trim().isEmpty?null:answer;
+   final r=await _academicDb.rpc('save_academic_assessment_answer',params:{'p_attempt_id':attempt!['attempt_id'],'p_question_id':id,'p_answer':value});
    final data=Map<String,dynamic>.from(r);
    if(mounted)setState(()=>saveStatus=data['status']=='saved'?'All answers saved securely':data['status']=='expired'?'Time expired':'Answer save pending');
   }catch(e){if(mounted)setState(()=>saveStatus='Answer not synced · check your connection');}
@@ -1400,14 +1401,14 @@ class _AssessmentRunnerScreenState extends State<AssessmentRunnerScreen> with Wi
   }
   if(result!=null||submitting)return;
   timer?.cancel();faceTimer?.cancel();for(final t in saveTimers.values){t.cancel();}saveTimers.clear();
-  for(final q in questions){if(q['question_type']=='short_text'){final id=q['id'].toString();final v=textControllers[id]?.text.trim()??'';if(v.isNotEmpty)answers[id]=v;else answers.remove(id);}}
+  for(final q in questions){if(q['question_type']=='short_text'){final id=q['id'].toString();final v=textControllers[id]?.text.trim()??'';answers[id]=v.isNotEmpty?v:null;}else{answers.putIfAbsent(id,()=>null);}}
   setState(()=>submitting=true);
   try{
    final r=await _academicDb.rpc('submit_academic_assessment',params:{'p_attempt_id':attempt!['attempt_id'],'p_answers':answers});
    result=Map<String,dynamic>.from(r);
    if(fullscreenActive){fullscreenActive=false;await SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);}
    if(mounted)setState(()=>submitting=false);
-  }catch(e){if(mounted){setState(()=>submitting=false);_startTimers();ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('Could not submit assessment: $e')));}}
+  }catch(e){if(mounted){setState(()=>submitting=false);if(secondsLeft>0)_startTimers();ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('Could not submit assessment: $e')));}}
  }
  Widget _cameraPanel(){
   if((assessment?['proctoring_mode']??'none')=='none')return const SizedBox.shrink();
