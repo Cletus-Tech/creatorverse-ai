@@ -31,6 +31,7 @@ var specs=[
 ,
  {title:'Student verification',table:'academic_student_profiles',fields:[field('Student account','user_id','select',true,'profiles'),field('Institution','institution_id','select',true,'academic_institutions'),field('Faculty','faculty_id','select',false,'academic_faculties'),field('Department','department_id','select',false,'academic_departments'),field('Programme','programme_id','select',false,'academic_programmes'),field('Programme level','programme_level_id','select',false,'academic_programme_levels'),field('Academic term','academic_term_id','select',false,'academic_terms'),field('Matriculation number','matric_number'),field('Admission number','admission_number'),field('Academic year','academic_year'),field('Semester','semester'),field('Student status','student_status','select',true,['prospective','current','deferred','graduated']),field('Study mode','study_mode','select',true,['full_time','part_time','distance','online']),field('Verification status','verification_status','select',true,['pending','verified','rejected']),field('Verification notes','verification_notes','textarea')]},
  {title:'Course registrations',table:'academic_course_enrolments',fields:[field('Student account','user_id','select',true,'profiles'),field('Course','course_id','select',true,'academic_courses'),field('Academic term','term_id','select',true,'academic_terms'),field('Registration status','status','select',true,['registered','dropped','completed'])]},
+ {title:'Attendance records',table:'academic_attendance_records',fields:[field('Timetable event','event_id','select',true,'academic_timetable_events'),field('Student account','user_id','select',true,'profiles'),field('Attendance status','status','select',true,['present','late','absent','excused']),field('Notes','notes','textarea')]},
  {title:'Timetable events',table:'academic_timetable_events',fields:[field('Institution','institution_id','select',true,'academic_institutions'),field('Faculty','faculty_id','select',false,'academic_faculties'),field('Department','department_id','select',false,'academic_departments'),field('Programme','programme_id','select',false,'academic_programmes'),field('Programme level','programme_level_id','select',false,'academic_programme_levels'),field('Academic term','term_id','select',false,'academic_terms'),field('Course','course_id','select',false,'academic_courses'),field('Event title','title','text',true),field('Description','description','textarea'),field('Event type','event_type','select',true,['lecture','tutorial','lab','exam','deadline','other']),field('Starts at','starts_at','datetime-local',true),field('Ends at','ends_at','datetime-local',true),field('Venue','venue'),field('Room','room'),field('Lecturer','lecturer_name'),field('Online meeting URL','meeting_url','url'),field('Publish event','published','checkbox')]}
 
 ];
@@ -76,6 +77,7 @@ function mount(root,db,user,role){
       if(payload.proctoring_mode==='strict'&&(!payload.require_camera||!payload.require_fullscreen))throw Error('Strict proctoring requires camera and fullscreen monitoring.');
       payload.updated_at=new Date().toISOString();
     }
+    if(spec.table==='academic_attendance_records'){payload.recorded_by=user.id;payload.recorded_at=new Date().toISOString();}
     if(spec.table==='academic_timetable_events'){
       if(payload.starts_at)payload.starts_at=new Date(payload.starts_at).toISOString();
       if(payload.ends_at)payload.ends_at=new Date(payload.ends_at).toISOString();
@@ -125,7 +127,7 @@ function mount(root,db,user,role){
   {label:'Assessment monitoring',items:['Assessment attempts','Proctoring event log']},
   {label:'News & admissions',items:['News & admission updates']},
   {label:'Pre-varsity groups & requests',items:['Aspirant groups','Aspirant group invite links','Aspirant group requests']},
-  {label:'University operations',items:['Student verification','Course registrations','Timetable events']},
+  {label:'University operations',items:['Student verification','Course registrations','Timetable events','Attendance records']},
   {label:'Community moderation',items:['Class groups','Group memberships','Group discussions']}
  ];
  groups.forEach(function(g){var og=el('optgroup');og.label=g.label;g.items.forEach(function(title){var op=el('option','',title);op.value=title;og.appendChild(op);});picker.appendChild(og);});
