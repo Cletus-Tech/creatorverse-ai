@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#046A38"><title>University Student Profile | CreatorVerse Academic</title><meta name="description" content="Set up and verify your university academic profile.">
+<link rel="stylesheet" href="tokens.css"><link rel="stylesheet" href="components.css"><link rel="stylesheet" href="pages.css"><link rel="stylesheet" href="responsive.css"><link rel="stylesheet" href="division-hub.css"><link rel="stylesheet" href="site-shell-base.css"><link rel="stylesheet" href="site-shell-finish.css"><link rel="stylesheet" href="academic-redesign.css?v=20261211-3">
+<style>
+.acad-profile{max-width:820px;margin:22px auto;padding:0 16px 44px;color:#eef7f2}.profile-hero{padding:23px;border-radius:20px;background:linear-gradient(145deg,#075b3b,#0b8750);border:1px solid #29434a}.profile-hero small{color:#ffe28a;font-size:10px;font-weight:900;letter-spacing:1.2px}.profile-hero h1{font:900 clamp(25px,5vw,36px) 'Space Grotesk',sans-serif;margin:10px 0}.profile-hero p{color:#e1f0e7;line-height:1.6}.profile-form{display:grid;gap:13px;margin-top:16px;padding:19px;border:1px solid #29434a;border-radius:17px;background:#102329}.profile-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.profile-form label{display:grid;gap:6px;color:#b6c9c1;font-size:11px;font-weight:800}.profile-form input,.profile-form select{width:100%;min-width:0;padding:12px;border:1px solid #36525a;border-radius:10px;background:#07151a;color:#f1f7f4;font:inherit}.profile-status{padding:12px;border-radius:11px;background:#ffffff08;color:#b6c9c1;font-size:11px;line-height:1.6}.profile-status.verified{background:#18a87820;color:#9debd2}.profile-status.rejected{background:#e45d5d18;color:#ffc2c2}.profile-save{padding:13px 16px;border:0;border-radius:10px;background:#e6bc55;color:#17251f;font-size:12px;font-weight:900;cursor:pointer}.profile-save:disabled{opacity:.6}.profile-note{color:#9baeb0;font-size:10px;line-height:1.6}.profile-back{display:inline-block;margin-bottom:15px;color:#9debd2;text-decoration:none;font-size:12px;font-weight:800}@media(max-width:620px){.profile-grid{grid-template-columns:1fr}.profile-form{padding:14px}}
+</style></head><body><div id="site-header"></div><main class="acad-profile"><a class="profile-back" href="academic-tertiary.html">← University portal</a><header class="profile-hero"><small>UNIVERSITY · STUDENT IDENTITY</small><h1>Your academic profile.</h1><p>Choose your verified institution, faculty, department, programme, level and current academic term. Administrators review the information before official course registration and timetable access are enabled.</p></header>
+<div id="profileStatus" class="profile-status" style="margin-top:14px">Checking your account…</div>
+<form id="profileForm" class="profile-form" hidden>
+<div class="profile-grid">
+<label>Institution<select id="institution" required><option value="">Select institution</option></select></label>
+<label>Faculty / School<select id="faculty" required><option value="">Select faculty or school</option></select></label>
+<label>Department<select id="department" required><option value="">Select department</option></select></label>
+<label>Programme<select id="programme" required><option value="">Select programme</option></select></label>
+<label>Level / Stage<select id="level" required><option value="">Select level</option></select></label>
+<label>Academic term<select id="term" required><option value="">Select current term</option></select></label>
+<label>Academic year<input id="academicYear" readonly placeholder="Selected from academic term"></label>
+<label>Semester<input id="semester" readonly placeholder="Selected from academic term"></label>
+<label>Matriculation number<input id="matric" maxlength="80" placeholder="Your matric number"></label>
+<label>Admission number<input id="admission" maxlength="80" placeholder="Optional"></label>
+<label>Student status<select id="studentStatus"><option value="prospective">Prospective</option><option value="current">Currently enrolled</option><option value="deferred">Deferred</option><option value="graduated">Graduated</option></select></label>
+<label>Study mode<select id="studyMode"><option value="full_time">Full time</option><option value="part_time">Part time</option><option value="distance">Distance learning</option><option value="online">Online</option></select></label>
+</div>
+<p class="profile-note">Changing your institution, programme, level, academic term, student status or identification details sends the profile back for re-verification. Your verification status cannot be changed from this form.</p>
+<button id="saveProfile" class="profile-save" type="submit">Save academic profile</button>
+</form></main><div id="site-footer"></div>
+<script src="layout.js"></script><script src="nav.js"></script><script src="config.js"></script><script src="cv-data.js"></script><script src="auth.js"></script><script src="site.js"></script><script src="academic-student-profile.js"></script></body></html>
