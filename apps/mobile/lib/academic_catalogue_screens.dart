@@ -304,7 +304,7 @@ class _AcademicAspirantCommentsSheetState extends State<AcademicAspirantComments
    ])),
    Expanded(child:FutureBuilder<List<Map<String,dynamic>>>(future:comments,builder:(context,s){if(s.connectionState!=ConnectionState.done)return const Center(child:CircularProgressIndicator(color:_academicGreen));if(s.hasError)return const _AcademicEmpty(title:'Replies unavailable',detail:'Please try again.');final rows=s.data??[];if(rows.isEmpty)return const _AcademicEmpty(title:'No replies yet',detail:'Be the first to help this aspirant.');return ListView(padding:const EdgeInsets.symmetric(horizontal:16),children:[for(final r in rows)Container(margin:const EdgeInsets.only(bottom:8),padding:const EdgeInsets.all(11),decoration:BoxDecoration(color:const Color(0xFFF5F8F6),borderRadius:BorderRadius.circular(12)),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text((r['author'] as Map?)?['full_name']??'Aspirant',style:const TextStyle(fontSize:10,fontWeight:FontWeight.w900)),const SizedBox(height:4),Text(r['body']??'',style:const TextStyle(fontSize:12,height:1.45)),Align(alignment:Alignment.centerRight,child:TextButton(onPressed:()=>setState((){replyingTo=r['id'].toString();replyName=((r['author'] as Map?)?['full_name']??'Aspirant').toString();}),child:const Text('Reply',style:TextStyle(fontSize:10,color:_academicGreen))))]))]);})),
    if(replyingTo!=null)Padding(padding:const EdgeInsets.fromLTRB(14,0,14,5),child:Row(children:[Expanded(child:Text('Replying to $replyName',style:const TextStyle(color:_academicGreen,fontSize:10,fontWeight:FontWeight.w800))),TextButton(onPressed:()=>setState((){replyingTo=null;replyName='';}),child:const Text('Cancel'))])),
-   Padding(padding:const EdgeInsets.fromLTRB(12,6,12,12),child:Row(children:[Expanded(child:TextField(controller:input,minLines:1,maxLines:3,decoration:InputDecoration(hintText:'Write a reply…',filled:true,fillColor:const Color(0xFFF5F8F6),border:OutlineInputBorder(borderRadius:BorderRadius.circular(20),borderSide:BorderSide.none)))),const SizedBox(width:8),IconButton.filled(onPressed:sending?null:_send,style:IconButton.styleFrom(backgroundColor:_academicGreen),icon:sending?const SizedBox(width:16,height:16,child:CircularProgressIndicator(strokeWidth:2,color:Colors.white)):const Icon(Icons.send_rounded))])),
+   Padding(padding:const EdgeInsets.fromLTRB(12,6,12,12),child:Row(children:[Expanded(child:TextField(controller:input,minLines:1,maxLines:3,maxLength:1000,decoration:InputDecoration(hintText:'Write a reply…',filled:true,fillColor:const Color(0xFFF5F8F6),border:OutlineInputBorder(borderRadius:BorderRadius.circular(20),borderSide:BorderSide.none)))),const SizedBox(width:8),IconButton.filled(onPressed:sending?null:_send,style:IconButton.styleFrom(backgroundColor:_academicGreen),icon:sending?const SizedBox(width:16,height:16,child:CircularProgressIndicator(strokeWidth:2,color:Colors.white)):const Icon(Icons.send_rounded))])),
   ])),
  );
 }
@@ -704,6 +704,8 @@ class _AcademicCourseRegistrationScreenState extends State<AcademicCourseRegistr
    for(final c in courses){
     final id=c['id'].toString(),existing=enrolments.where((e)=>e['course_id'].toString()==id).toList();
     final registered=existing.isNotEmpty&&existing.first['status']=='registered';
+    final completed=existing.isNotEmpty&&existing.first['status']=='completed';
+    if(completed)continue;
     if(selected.contains(id)&&!registered){
      if(existing.isNotEmpty){await _academicDb.from('academic_course_enrolments').update({'status':'registered'}).eq('id',existing.first['id']);}
      else{await _academicDb.from('academic_course_enrolments').insert({'user_id':user.id,'course_id':c['id'],'term_id':term,'status':'registered'});}
@@ -733,7 +735,7 @@ class _AcademicCourseRegistrationScreenState extends State<AcademicCourseRegistr
       if(error!=null)Padding(padding:const EdgeInsets.only(top:10),child:Text(error!,style:const TextStyle(color:Colors.red))),
       if(notice!=null)Padding(padding:const EdgeInsets.only(top:10),child:Text(notice!,style:const TextStyle(color:_academicGreen,fontWeight:FontWeight.w800))),
       const SizedBox(height:12),
-      for(final c in courses)Container(margin:const EdgeInsets.only(bottom:8),decoration:BoxDecoration(color:Colors.white,borderRadius:BorderRadius.circular(14),border:Border.all(color:const Color(0xFFE1EAE4))),child:CheckboxListTile(value:selected.contains(c['id'].toString()),activeColor:_academicGreen,controlAffinity:ListTileControlAffinity.leading,onChanged:(v)=>setState(()=>v==true?selected.add(c['id'].toString()):selected.remove(c['id'].toString())),title:Text('${c['course_code']} · ${c['title']}',style:const TextStyle(fontWeight:FontWeight.w900,fontSize:12,color:Color(0xFF17251F))),subtitle:Text('${c['credit_units']??'—'} credit units · ${c['description']??''}',maxLines:2,overflow:TextOverflow.ellipsis,style:const TextStyle(color:_academicMuted,fontSize:10)))),
+      for(final c in courses)Container(margin:const EdgeInsets.only(bottom:8),decoration:BoxDecoration(color:Colors.white,borderRadius:BorderRadius.circular(14),border:Border.all(color:const Color(0xFFE1EAE4))),child:CheckboxListTile(value:selected.contains(c['id'].toString()),activeColor:_academicGreen,controlAffinity:ListTileControlAffinity.leading,enabled:!enrolments.any((e)=>e['course_id'].toString()==c['id'].toString()&&e['status']=='completed'),onChanged:(v){setState((){if(v==true){selected.add(c['id'].toString());}else{selected.remove(c['id'].toString());}});},title:Text('${c['course_code']} · ${c['title']}',style:const TextStyle(fontWeight:FontWeight.w900,fontSize:12,color:Color(0xFF17251F))),subtitle:Text('${enrolments.any((e)=>e['course_id'].toString()==c['id'].toString()&&e['status']=='completed')?'Completed · ':''}${c['credit_units']??'—'} credit units · ${c['description']??''}',maxLines:2,overflow:TextOverflow.ellipsis,style:const TextStyle(color:_academicMuted,fontSize:10)))),
       const SizedBox(height:8),FilledButton.icon(onPressed:saving?null:_save,icon:saving?const SizedBox(width:17,height:17,child:CircularProgressIndicator(strokeWidth:2,color:Colors.white)):const Icon(Icons.save_outlined),label:Text(saving?'Saving registration…':'Save course registration'),style:FilledButton.styleFrom(backgroundColor:_academicGreen,foregroundColor:Colors.white,padding:const EdgeInsets.symmetric(vertical:14))),
      ]),
  );
@@ -795,7 +797,7 @@ class _AcademicStudentProfileScreenState extends State<AcademicStudentProfileScr
  final db=_academicDb;
  final matric=TextEditingController(), admission=TextEditingController(), year=TextEditingController(), semester=TextEditingController();
  List<Map<String,dynamic>> institutions=[],faculties=[],departments=[],programmes=[],levels=[],terms=[];
- String? institutionId,facultyId,departmentId,programmeId,levelId,termId,status='current',mode='full_time';
+ String? institutionId,facultyId,departmentId,programmeId,levelId,termId,status='prospective',mode='full_time';
  String verificationStatus='pending';
  bool loading=true,saving=false;
  String? error,notice;
