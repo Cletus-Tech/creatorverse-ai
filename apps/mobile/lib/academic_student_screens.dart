@@ -4,10 +4,10 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 final _studentDb = Supabase.instance.client;
-const _studentPanel = Color(0xFF102329);
-const _studentGreen = Color(0xFF18A878);
-const _studentGold = Color(0xFFE6BC55);
-const _studentMuted = Color(0xFF9BAEAA);
+const _studentPanel = Color(0xFFFFFFFF);
+const _studentGreen = Color(0xFF046A38);
+const _studentGold = Color(0xFFFFC72C);
+const _studentMuted = Color(0xFF718078);
 
 Uri? _safeAcademicUri(String value) {
   final uri = Uri.tryParse(value);
@@ -68,9 +68,9 @@ class _AcademicOverviewScreenState extends State<AcademicOverviewScreen> {
   @override
   Widget build(BuildContext context) => Scaffold(
     backgroundColor:const Color(0xFFF5F8F6),
-    appBar:AppBar(title:const Text('My academic dashboard'),backgroundColor:const Color(0xFF087443),foregroundColor:Colors.white),
+    appBar:AppBar(title:const Text('My academic dashboard'),backgroundColor:const Color(0xFF046A38),foregroundColor:Colors.white),
     body:FutureBuilder<Map<String,dynamic>>(future:data,builder:(context,snapshot){
-      if(snapshot.connectionState!=ConnectionState.done)return const Center(child:CircularProgressIndicator(color:Color(0xFF087443)));
+      if(snapshot.connectionState!=ConnectionState.done)return const Center(child:CircularProgressIndicator(color:Color(0xFF046A38)));
       if(snapshot.hasError)return _StudentEmpty(title:'Dashboard unavailable',detail:snapshot.error.toString());
       final result=snapshot.data!;
       final tasks=result['tasks'] as List<Map<String,dynamic>>;
