@@ -323,14 +323,16 @@ class AcademicNewsFeedScreen extends StatefulWidget {
  @override State<AcademicNewsFeedScreen> createState()=>_AcademicNewsFeedScreenState();
 }
 class _AcademicNewsFeedScreenState extends State<AcademicNewsFeedScreen>{
- final search=TextEditingController();late Future<List<Map<String,dynamic>>> news;String category='all';
- @override void initState(){super.initState();news=_load();}
- @override void dispose(){search.dispose();super.dispose();}
+ final search=TextEditingController();late Future<List<Map<String,dynamic>>> news;String category='all';RealtimeChannel? channel;
+ @override void initState(){super.initState();news=_load();channel=_academicDb.channel('academic-news-feed').onPostgresChanges(event:PostgresChangeEvent.all,schema:'public',table:'academic_news',callback:(_){if(mounted)setState(()=>news=_load());}).subscribe();}
+ @override void dispose(){search.dispose();final c=channel;if(c!=null)unawaited(c.unsubscribe());super.dispose();}
  Future<List<Map<String,dynamic>>> _load() async {
+  var universityVerified=false;final user=_academicDb.auth.currentUser;if(user!=null){final p=await _academicDb.from('academic_student_profiles').select('verification_status,profile_completed,student_status').eq('user_id',user.id).maybeSingle();universityVerified=p!=null&&p['verification_status']=='verified'&&p['profile_completed']==true&&p['student_status']=='current';}
+  final audienceFilter=universityVerified?'audience.eq.all,audience.eq.prevarsity,audience.eq.university':'audience.eq.all,audience.eq.prevarsity';
   final rows=await _academicDb.from('academic_news')
    .select('id,title,summary,body,news_type,audience,source_name,source_url,image_url,tags,published_at,is_pinned,academic_institutions(name),academic_exam_boards(name)')
    .eq('published',true).eq('verification_status','verified')
-   .or('audience.eq.all,audience.eq.prevarsity')
+   .or(audienceFilter)
    .order('is_pinned',ascending:false).order('published_at',ascending:false).limit(40);
   return List<Map<String,dynamic>>.from(rows);
  }
@@ -782,8 +784,9 @@ class AcademicTimetableScreen extends StatefulWidget {
  @override State<AcademicTimetableScreen> createState()=>_AcademicTimetableScreenState();
 }
 class _AcademicTimetableScreenState extends State<AcademicTimetableScreen>{
- late Future<List<Map<String,dynamic>>> events;
- @override void initState(){super.initState();events=_load();}
+ late Future<List<Map<String,dynamic>>> events;RealtimeChannel? channel;
+ @override void initState(){super.initState();events=_load();final user=_academicDb.auth.currentUser;if(user!=null)channel=_academicDb.channel('academic-timetable-${user.id}').onPostgresChanges(event:PostgresChangeEvent.all,schema:'public',table:'academic_timetable_events',callback:(_){if(mounted)setState(()=>events=_load());}).subscribe();}
+ @override void dispose(){final c=channel;if(c!=null)unawaited(c.unsubscribe());super.dispose();}
  Future<List<Map<String,dynamic>>> _load() async {
   final user=_academicDb.auth.currentUser;if(user==null)throw StateError('Sign in to view your timetable.');
   final p=await _academicDb.from('academic_student_profiles').select('verification_status,profile_completed,student_status').eq('user_id',user.id).maybeSingle();
