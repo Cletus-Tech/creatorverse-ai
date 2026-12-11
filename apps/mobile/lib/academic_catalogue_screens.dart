@@ -684,7 +684,7 @@ class _AcademicCourseRegistrationScreenState extends State<AcademicCourseRegistr
  Future<void> _load() async {
   try{
    final user=_academicDb.auth.currentUser;if(user==null)throw StateError('Sign in to register courses.');
-   final p=await _academicDb.from('academic_student_profiles').select('institution_id,faculty_id,department_id,programme_id,programme_level_id,academic_term_id,academic_year,semester,verification_status,profile_completed').eq('user_id',user.id).maybeSingle();
+   final p=await _academicDb.from('academic_student_profiles').select('institution_id,faculty_id,department_id,programme_id,programme_level_id,academic_term_id,academic_year,semester,verification_status,profile_completed,student_status').eq('user_id',user.id).maybeSingle();
    if(p==null){if(mounted)setState((){profile=null;courses=[];enrolments=[];selected={};loading=false;});return;}
    profile=Map<String,dynamic>.from(p);
    if(p['verification_status']!='verified'||p['profile_completed']!=true){if(mounted)setState((){courses=[];enrolments=[];selected={};loading=false;});return;}
@@ -749,6 +749,10 @@ class _AcademicTimetableScreenState extends State<AcademicTimetableScreen>{
  @override void initState(){super.initState();events=_load();}
  Future<List<Map<String,dynamic>>> _load() async {
   final user=_academicDb.auth.currentUser;if(user==null)throw StateError('Sign in to view your timetable.');
+  final p=await _academicDb.from('academic_student_profiles').select('verification_status,profile_completed,student_status').eq('user_id',user.id).maybeSingle();
+  if(p==null)throw StateError('Set up your university academic profile first.');
+  if(p['verification_status']!='verified'||p['profile_completed']!=true)throw StateError('Your academic profile is awaiting administrator verification.');
+  if(p['student_status']!='current')throw StateError('The university timetable is available to verified currently enrolled students.');
   final rows=await _academicDb.from('academic_timetable_events').select('id,title,description,event_type,starts_at,ends_at,venue,room,lecturer_name,meeting_url,academic_courses(course_code,title)').eq('published',true).gte('ends_at',DateTime.now().toUtc().toIso8601String()).order('starts_at').limit(100);
   return List<Map<String,dynamic>>.from(rows);
  }
@@ -864,7 +868,7 @@ class _AcademicStudentProfileScreenState extends State<AcademicStudentProfileScr
    const SizedBox(height:18),
    if(error!=null)Container(padding:const EdgeInsets.all(12),margin:const EdgeInsets.only(bottom:12),decoration:BoxDecoration(color:Colors.red.withValues(alpha:.12),borderRadius:BorderRadius.circular(10)),child:Text(error!,style:const TextStyle(color:Colors.redAccent))),
    if(notice!=null)Container(padding:const EdgeInsets.all(12),margin:const EdgeInsets.only(bottom:12),decoration:BoxDecoration(color:_academicGreen.withValues(alpha:.12),borderRadius:BorderRadius.circular(10)),child:Text(notice!,style:const TextStyle(color:_academicGreen))),
-   Container(padding:const EdgeInsets.all(12),margin:const EdgeInsets.only(bottom:12),decoration:BoxDecoration(color:verificationStatus=='verified'?const Color(0xFFEAF4ED):const Color(0xFFFFF4D2),borderRadius:BorderRadius.circular(10)),child:Text(verificationStatus=='verified'?'VERIFIED · Your university course registration and timetable are unlocked.':'PENDING VERIFICATION · You can prepare your profile, but official course registration and timetable access unlock after an administrator verifies your details.',style:TextStyle(color:verificationStatus=='verified'?_academicGreen:const Color(0xFF765A14),fontSize:11,fontWeight:FontWeight.w800))),
+   Container(padding:const EdgeInsets.all(12),margin:const EdgeInsets.only(bottom:12),decoration:BoxDecoration(color:verificationStatus=='verified'?const Color(0xFFEAF4ED):const Color(0xFFFFF4D2),borderRadius:BorderRadius.circular(10)),child:Text(verificationStatus=='verified'?'VERIFIED · Your university course registration and timetable are unlocked.':verificationStatus=='rejected'?'REVIEW REQUIRED · Check the administrator notes and update your academic details.':'PENDING VERIFICATION · You can prepare your profile, but official course registration and timetable access unlock after an administrator verifies your details.',style:TextStyle(color:verificationStatus=='verified'?_academicGreen:const Color(0xFF765A14),fontSize:11,fontWeight:FontWeight.w800))),
    if(institutions.isEmpty)const _AcademicEmpty(title:'No verified institutions available',detail:'The directory needs published institution records before a profile can be completed.'),
    if(selectedInstitution!=null)Padding(padding:const EdgeInsets.only(bottom:14),child:Row(children:[if((selectedInstitution['logo_url']??'').toString().isNotEmpty)ClipRRect(borderRadius:BorderRadius.circular(10),child:SizedBox(width:54,height:54,child:Image.network(selectedInstitution['logo_url'],fit:BoxFit.contain,errorBuilder:(_,__,___)=>const Icon(Icons.account_balance,color:_academicGreen,size:34))))else const CircleAvatar(backgroundColor:Color(0x2220B889),child:Icon(Icons.account_balance,color:_academicGreen)),const SizedBox(width:12),Expanded(child:Text(selectedInstitution['name']??'Selected institution',style:const TextStyle(fontWeight:FontWeight.w800)))])),
    _select('University / Institution',institutions,institutionId,_chooseInstitution,required:true),
