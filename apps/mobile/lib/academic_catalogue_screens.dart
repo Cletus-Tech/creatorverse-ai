@@ -80,8 +80,100 @@ class PreVarsityPortalScreen extends StatelessWidget {
    const SizedBox(height:9),
    _AcademicFeatureCard(icon:Icons.groups_2_outlined,number:'ASPIRANT COMMUNITY',title:'Ask, discuss & find your people',detail:'Post questions, share admission experiences and reply to fellow aspirants.',tint:const Color(0xFFFFF4D2),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const AcademicAspirantCommunityScreen()))),
    const SizedBox(height:9),
+   _AcademicFeatureCard(icon:Icons.forum_outlined,number:'WHATSAPP & STUDY GROUPS',title:'Find your school community',detail:'Request access to verified university-aspirant and examination study groups.',tint:const Color(0xFFE8F3EC),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const AcademicAspirantGroupsScreen()))),
+   const SizedBox(height:9),
    _AcademicFeatureCard(icon:Icons.quiz_outlined,number:'PRACTICE CENTRE',title:'JAMB & entrance CBT practice',detail:'Timed practice, question navigation, saved attempts and performance history.',tint:const Color(0xFFE8F3EC),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const AcademicAssessmentsScreen()))),
   ]),
+ );
+}
+
+class AcademicAspirantGroupsScreen extends StatefulWidget {
+ const AcademicAspirantGroupsScreen({super.key});
+ @override State<AcademicAspirantGroupsScreen> createState()=>_AcademicAspirantGroupsScreenState();
+}
+class _AcademicAspirantGroupsScreenState extends State<AcademicAspirantGroupsScreen>{
+ final search=TextEditingController();String kind='all';late Future<List<Map<String,dynamic>>> groups;bool busy=false;
+ @override void initState(){super.initState();groups=_load();}
+ @override void dispose(){search.dispose();super.dispose();}
+ Future<List<Map<String,dynamic>>> _load() async {
+  final raw=await _academicDb.from('academic_aspirant_groups')
+   .select('id,name,description,group_type,institution_id,exam_board_id,state_region,tags,is_official,request_required,academic_institutions(name),academic_exam_boards(name)')
+   .eq('published',true).eq('verification_status','verified').order('name').limit(100);
+  final rows=List<Map<String,dynamic>>.from(raw),user=_academicDb.auth.currentUser;
+  if(user==null)return rows;
+  final reqRaw=await _academicDb.from('academic_aspirant_group_requests').select('id,group_id,status,requested_at').eq('user_id',user.id).order('requested_at',ascending:false);
+  final requests=<String,Map<String,dynamic>>{};
+  for(final r in List<Map<String,dynamic>>.from(reqRaw)){requests.putIfAbsent(r['group_id'].toString(),()=>r);}
+  final inviteIds=rows.where((g)=>g['request_required']!=true||requests[g['id'].toString()]?['status']=='approved').map((g)=>g['id'].toString()).toList();
+  final invites=<String,String>{};
+  if(inviteIds.isNotEmpty){
+   final inv=await _academicDb.from('academic_aspirant_group_invites').select('group_id,invite_url').inFilter('group_id',inviteIds);
+   for(final x in List<Map<String,dynamic>>.from(inv)){invites[x['group_id'].toString()]=x['invite_url'].toString();}
+  }
+  for(final g in rows){g['request']=requests[g['id'].toString()];g['invite_url']=invites[g['id'].toString()];}
+  return rows;
+ }
+ Future<void> _refresh() async {if(!mounted)return;final next=_load();setState(()=>groups=next);await next;}
+ String _type(String raw)=>({'whatsapp':'WhatsApp group','study_circle':'Study circle','exam_prep':'Exam preparation','school_aspirants':'School aspirants'}[raw]??'Aspirant group');
+ Future<void> _request(Map<String,dynamic> group) async {
+  final user=_academicDb.auth.currentUser;
+  if(user==null){ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Sign in to request a group invite.')));return;}
+  final req=group['request'] as Map?;
+  if(req?['status']=='pending'){
+   final yes=await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(title:const Text('Cancel request?'),content:Text('Cancel your request to join ${group['name']}?'),actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Keep request')),FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('Cancel request'))]));
+   if(yes!=true)return;
+   try{await _academicDb.from('academic_aspirant_group_requests').update({'status':'cancelled'}).eq('id',req!['id']).eq('user_id',user.id);await _refresh();}
+   catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('Could not cancel request: $e')));}
+   return;
+  }
+  if(group['request_required']!=true){
+   final url=(group['invite_url']??'').toString();final uri=Uri.tryParse(url);
+   if(uri!=null&&uri.scheme=='https'){await launchUrl(uri,mode:LaunchMode.externalApplication);return;}
+   ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('The group invite is not available. Please contact support.')));return;
+  }
+  if(req?['status']=='approved'){final uri=Uri.tryParse((group['invite_url']??'').toString());if(uri!=null&&uri.scheme=='https')await launchUrl(uri,mode:LaunchMode.externalApplication);return;}
+  setState(()=>busy=true);
+  try{await _academicDb.from('academic_aspirant_group_requests').insert({'group_id':group['id'],'user_id':user.id,'message':''});await _refresh();if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Your request has been sent for admin review.')));}
+  catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('Could not send request: $e')));}
+  if(mounted)setState(()=>busy=false);
+ }
+ @override Widget build(BuildContext context)=>Scaffold(
+  backgroundColor:const Color(0xFFF5F8F6),appBar:AppBar(title:const Text('Aspirant WhatsApp groups')),
+  body:FutureBuilder<List<Map<String,dynamic>>>(future:groups,builder:(context,s){
+   if(s.connectionState!=ConnectionState.done)return const Center(child:CircularProgressIndicator(color:_academicGreen));
+   if(s.hasError)return const _AcademicEmpty(title:'Group directory unavailable',detail:'Please check your connection and try again.');
+   final all=s.data??[],term=search.text.trim().toLowerCase();
+   final rows=all.where((g){
+    final t=(g['group_type']??'').toString(),tags=(g['tags'] is List?(g['tags'] as List).join(' '):'');
+    final school=(g['academic_institutions'] is Map?(g['academic_institutions'] as Map)['name']??'':'').toString();
+    final exam=(g['academic_exam_boards'] is Map?(g['academic_exam_boards'] as Map)['name']??'':'').toString();
+    return (kind=='all'||kind==t)&& (term.isEmpty||['name','description','state_region'].any((k)=>(g[k]??'').toString().toLowerCase().contains(term))||school.toLowerCase().contains(term)||exam.toLowerCase().contains(term)||tags.toLowerCase().contains(term));
+   }).toList();
+   Widget chip(String value,String label)=>Padding(padding:const EdgeInsets.only(right:7),child:ChoiceChip(label:Text(label),selected:kind==value,selectedColor:const Color(0xFFFFE9A5),backgroundColor:Colors.white,labelStyle:TextStyle(color:kind==value?const Color(0xFF16452D):const Color(0xFF5C6B62),fontSize:10,fontWeight:FontWeight.w800),side:const BorderSide(color:Color(0xFFE1EAE4)),onSelected:(_)=>setState(()=>kind=value)));
+   return RefreshIndicator(color:_academicGreen,onRefresh:_refresh,child:ListView(padding:const EdgeInsets.fromLTRB(16,14,16,28),children:[
+    Container(padding:const EdgeInsets.all(18),decoration:BoxDecoration(borderRadius:BorderRadius.circular(18),gradient:const LinearGradient(colors:[Color(0xFF046A38),Color(0xFF0B8750)])),child:const Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+     Text('VERIFIED ASPIRANT GROUPS',style:TextStyle(color:Color(0xFFFFD95A),fontSize:9,fontWeight:FontWeight.w900,letterSpacing:1.1)),
+     SizedBox(height:8),Text('Find your school community.',style:TextStyle(color:Colors.white,fontSize:21,fontWeight:FontWeight.w900)),
+     SizedBox(height:6),Text('Discover exam-preparation circles and school-specific WhatsApp groups. Request access and track approval securely inside CreatorVerse.',style:TextStyle(color:Color(0xFFE5F2E9),fontSize:11,height:1.5)),
+    ])),
+    const SizedBox(height:13),TextField(controller:search,onChanged:(_)=>setState((){}),decoration:InputDecoration(prefixIcon:const Icon(Icons.search,color:_academicGreen),hintText:'Search school, examination or state…',filled:true,fillColor:Colors.white,border:OutlineInputBorder(borderRadius:BorderRadius.circular(13),borderSide:const BorderSide(color:Color(0xFFE1EAE4))))),
+    const SizedBox(height:10),SingleChildScrollView(scrollDirection:Axis.horizontal,child:Row(children:[chip('all','All groups'),chip('whatsapp','WhatsApp'),chip('study_circle','Study circles'),chip('exam_prep','Exam prep'),chip('school_aspirants','School aspirants')])),
+    const SizedBox(height:15),Row(mainAxisAlignment:MainAxisAlignment.spaceBetween,children:[const Text('AVAILABLE GROUPS',style:TextStyle(color:_academicGreen,fontSize:10,fontWeight:FontWeight.w900,letterSpacing:1.1)),Text('${rows.length} groups',style:const TextStyle(color:_academicMuted,fontSize:10))]),
+    const SizedBox(height:9),
+    if(rows.isEmpty)_AcademicEmpty(title:all.isEmpty?'No verified groups published yet':'No matching groups',detail:all.isEmpty?'The admin team will publish verified school and examination groups here.':'Try another school, examination or group type.'),
+    for(final g in rows)Container(margin:const EdgeInsets.only(bottom:10),padding:const EdgeInsets.all(14),decoration:BoxDecoration(color:Colors.white,borderRadius:BorderRadius.circular(15),border:Border.all(color:const Color(0xFFE1EAE4))),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+     Row(children:[Expanded(child:Text(g['name']??'Aspirant group',style:const TextStyle(color:Color(0xFF17251F),fontSize:14,fontWeight:FontWeight.w900))),if(g['is_official']==true)const Icon(Icons.verified,color:_academicGreen,size:16)]),
+     const SizedBox(height:5),Wrap(spacing:6,runSpacing:6,children:[Container(padding:const EdgeInsets.symmetric(horizontal:8,vertical:4),decoration:BoxDecoration(color:const Color(0xFFEAF4ED),borderRadius:BorderRadius.circular(20)),child:Text(_type((g['group_type']??'').toString()),style:const TextStyle(color:_academicGreen,fontSize:9,fontWeight:FontWeight.w900))),if((g['state_region']??'').toString().isNotEmpty)Text(g['state_region'],style:const TextStyle(color:_academicMuted,fontSize:10))]),
+     const SizedBox(height:7),if((g['academic_institutions'] is Map?(g['academic_institutions'] as Map)['name']??'':'').toString().isNotEmpty)Text((g['academic_institutions'] as Map)['name'].toString(),style:const TextStyle(color:Color(0xFF47584E),fontSize:11,fontWeight:FontWeight.w800)),
+     if((g['academic_exam_boards'] is Map?(g['academic_exam_boards'] as Map)['name']??'':'').toString().isNotEmpty)Text((g['academic_exam_boards'] as Map)['name'].toString(),style:const TextStyle(color:Color(0xFF47584E),fontSize:11,fontWeight:FontWeight.w800)),
+     if((g['description']??'').toString().isNotEmpty)Padding(padding:const EdgeInsets.only(top:6),child:Text(g['description'],style:const TextStyle(color:Color(0xFF68776F),fontSize:11,height:1.45))),
+     const SizedBox(height:11),SizedBox(width:double.infinity,child:FilledButton(onPressed:busy?null:()=>_request(g),style:FilledButton.styleFrom(backgroundColor:g['request_required']==true&&((g['request'] as Map?)?['status']=='pending')?const Color(0xFFFFE9A5):_academicGreen,foregroundColor:g['request_required']==true&&((g['request'] as Map?)?['status']=='pending')?const Color(0xFF5D4711):Colors.white),child:Text(
+      g['request_required']!=true?'Join group':((g['request'] as Map?)?['status']=='pending'?'Request pending · Cancel':((g['request'] as Map?)?['status']=='approved'?'Open approved invite':((g['request'] as Map?)?['status']=='declined'?'Request again':'Request to join'))),
+      style:const TextStyle(fontWeight:FontWeight.w900,fontSize:11),
+     ))),
+    ])),
+   ]));
+  }),
  );
 }
 
