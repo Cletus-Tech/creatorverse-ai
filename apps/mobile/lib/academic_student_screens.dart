@@ -43,12 +43,12 @@ class AcademicOverviewScreen extends StatefulWidget {
 }
 class _AcademicOverviewScreenState extends State<AcademicOverviewScreen>{
  late Future<Map<String,dynamic>> data;RealtimeChannel? channel;final TextEditingController searchController=TextEditingController();String searchTerm='';
- @override void initState(){super.initState();data=_load();final user=_studentDb.auth.currentUser;if(user!=null)channel=_studentDb.channel('academic-dashboard-${user.id}')
+ @override void initState(){super.initState();data=_load();final user=_studentDb.auth.currentUser;if(user!=null){channel=_studentDb.channel('academic-dashboard-${user.id}')
   .onPostgresChanges(event:PostgresChangeEvent.all,schema:'public',table:'academic_timetable_events',callback:(_)=>_refreshFromRealtime())
   .onPostgresChanges(event:PostgresChangeEvent.all,schema:'public',table:'academic_attendance_records',callback:(_)=>_refreshFromRealtime())
   .onPostgresChanges(event:PostgresChangeEvent.all,schema:'public',table:'academic_news',callback:(_)=>_refreshFromRealtime())
   .onPostgresChanges(event:PostgresChangeEvent.all,schema:'public',table:'academic_assessment_attempts',callback:(_)=>_refreshFromRealtime())
-  .subscribe();
+  .subscribe();}
  }
  void _refreshFromRealtime(){if(mounted)setState(()=>data=_load());}
  @override void dispose(){final c=channel;if(c!=null)unawaited(c.unsubscribe());searchController.dispose();super.dispose();}
