@@ -1,5 +1,6 @@
 name: Academic portal mobile validation
 on:
+  workflow_dispatch:
   pull_request:
     branches: [main]
     paths:
