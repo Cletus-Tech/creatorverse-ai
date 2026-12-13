@@ -1,0 +1,57 @@
+/* CreatorVerse Academic — unified emerald & gold academic experience.
+   Presentation-only layer: preserves existing routes, data contracts and auth logic. */
+:root{
+  --cv-acad-green:#087443;--cv-acad-green-2:#0b8a55;--cv-acad-deep:#064b32;
+  --cv-acad-gold:#f2c94c;--cv-acad-ink:#17251f;--cv-acad-muted:#68776f;
+  --cv-acad-line:#e2eae5;--cv-acad-surface:#fff;--cv-acad-soft:#f4f8f5;
+  --cv-acad-shadow:0 14px 36px rgba(12,57,37,.08);
+}
+body[data-page^="academic"],body[data-page="tertiary"],body[data-page="exam"]{background:#f5f8f6;color:var(--cv-acad-ink)}
+.acad-shell,.tertiary-page,.cv-hub.cv-subpage{max-width:1180px!important;margin:24px auto!important;padding:0 20px 64px!important;color:var(--cv-acad-ink)}
+.acad-shell .hub-back,.tertiary-page .hub-back,.cv-hub.cv-subpage .hub-back{display:inline-flex;align-items:center;gap:8px;margin:4px 0 18px;color:var(--cv-acad-green);font-weight:800;text-decoration:none}
+.acad-head h1,.acad-head h2,.tertiary-hero h1,.cv-hub h1,.cv-hub h2{color:var(--cv-acad-ink);letter-spacing:-1.1px}
+.acad-kicker,.tertiary-kicker,.hub-eyebrow{color:var(--cv-acad-green)!important;font-size:10px;font-weight:900;letter-spacing:1.5px}
+.acad-head p,.acad-muted,.tertiary-hero p,.tertiary-heading p,.cv-hub p{color:var(--cv-acad-muted);line-height:1.7}
+.acad-panel,.tertiary-section,.tertiary-hero,.planner-wrap,.hub-feature-panel{background:var(--cv-acad-surface)!important;border:1px solid var(--cv-acad-line)!important;border-radius:22px!important;box-shadow:var(--cv-acad-shadow)}
+.acad-panel,.tertiary-section{padding:clamp(18px,3vw,28px)!important;margin:16px 0!important}
+.acad-panel.acad-head{position:relative;overflow:hidden;padding:clamp(24px,4vw,42px)!important;background:linear-gradient(125deg,#075b3b,#0b8a55)!important;border:0!important;color:#fff}
+.acad-panel.acad-head:after,.tertiary-hero:after{content:"";position:absolute;right:-65px;top:-110px;width:280px;height:280px;border:42px solid rgba(242,201,76,.22);border-radius:50%;pointer-events:none}
+.acad-panel.acad-head .acad-kicker{color:#ffe28a!important}
+.acad-panel.acad-head h1,.acad-panel.acad-head h2,.acad-panel.acad-head p{color:#fff!important;position:relative;z-index:1}
+.acad-grid,.acad-path-grid,.institution-card-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.acad-stat,.acad-card,.acad-path-card,.institution-card,.acad-row,.acad-empty{background:#fff!important;color:var(--cv-acad-ink)!important;border:1px solid var(--cv-acad-line)!important;border-radius:17px!important;box-shadow:0 8px 24px rgba(13,62,40,.045);transition:transform .2s ease,border-color .2s ease,box-shadow .2s ease}
+.acad-stat{padding:18px!important}.acad-stat strong{color:var(--cv-acad-green)!important;font-size:28px!important}.acad-stat span,.acad-card span,.acad-path-card span,.institution-card small,.acad-row p,.acad-row small{color:var(--cv-acad-muted)!important}
+.acad-card,.acad-path-card{padding:22px!important;min-height:180px!important;text-decoration:none!important}
+.acad-card:hover,.acad-path-card:hover,.institution-card:hover{transform:translateY(-3px);border-color:#a8d2b9!important;box-shadow:0 15px 32px rgba(13,92,55,.10)}
+.acad-path-icon{width:46px!important;height:46px!important;border-radius:14px!important;background:#e8f5ed!important;color:var(--cv-acad-green)!important}
+.acad-path-card b,.acad-card b,.institution-card strong{color:var(--cv-acad-ink)!important;font-size:16px!important}
+.acad-path-card em,.acad-card em,.institution-card em{color:var(--cv-acad-green)!important}
+.acad-btn,.planner-form button,.hub-button{background:var(--cv-acad-green)!important;border:1px solid var(--cv-acad-green)!important;color:#fff!important;border-radius:11px!important;padding:12px 17px!important;font-weight:800}
+.acad-btn.secondary{background:#fff!important;color:var(--cv-acad-green)!important;border-color:#b8d5c3!important}
+.acad-form input,.acad-form textarea,.acad-form select,.acad-input,.planner-form input,.planner-form textarea,.planner-form select,.tertiary-search input{background:#fff!important;color:var(--cv-acad-ink)!important;border:1px solid #d5e2da!important;border-radius:11px!important;padding:12px 14px!important}
+.acad-form label,.planner-form label,.tertiary-label{color:#3b5145!important}
+.acad-row{padding:17px!important}.acad-row h3{color:var(--cv-acad-ink)!important}
+.acad-empty{border-style:dashed!important;color:var(--cv-acad-muted)!important;padding:24px!important}
+.acad-workspace-groups{border-color:var(--cv-acad-line)!important}
+.acad-workspace-group h3{color:var(--cv-acad-green)!important}
+.acad-workspace-group a,.acad-topnav a,.tertiary-shortcuts a{color:var(--cv-acad-green)!important;border-color:#d4e5da!important;background:#fff;border-radius:10px;padding:10px 13px}
+.tertiary-hero{position:relative;overflow:hidden;padding:clamp(25px,4vw,44px)!important;background:linear-gradient(125deg,#075b3b,#0b8a55)!important;color:#fff!important}
+.tertiary-hero h1,.tertiary-hero p,.tertiary-hero .hub-eyebrow{position:relative;z-index:1;color:#fff!important}
+.tertiary-hero .hub-eyebrow{color:#ffe28a!important}
+.tertiary-shortcuts a{background:rgba(255,255,255,.12)!important;border-color:rgba(255,255,255,.3)!important;color:#fff!important}
+.tertiary-section{background:#fff!important}
+.tertiary-search button,.tertiary-filters button{border:1px solid #d7e5dc;border-radius:10px;background:#fff;color:#456052;padding:10px 14px}
+.tertiary-filters button.active{background:var(--cv-acad-green)!important;color:#fff!important;border-color:var(--cv-acad-green)!important}
+.institution-card{padding:18px!important;text-align:left!important;min-height:145px}
+.academic-crumb{color:var(--cv-acad-green)!important}.academic-crumb-sep{color:#9eafa5!important}
+.planner-wrap{padding:clamp(18px,3vw,30px)!important}.planner-form{background:var(--cv-acad-soft)!important;border:1px solid var(--cv-acad-line)!important;border-radius:16px!important}
+.planner-filters button{background:#fff!important;color:#496052!important;border:1px solid var(--cv-acad-line)!important;border-radius:99px!important}
+.planner-filters button.active{background:var(--cv-acad-green)!important;color:#fff!important;border-color:var(--cv-acad-green)!important}
+.planner-task{background:#fff!important;border:1px solid var(--cv-acad-line)!important;border-radius:14px!important}.planner-task strong{color:var(--cv-acad-ink)!important}.planner-task small{color:var(--cv-acad-muted)!important}
+@media(max-width:760px){.acad-shell,.tertiary-page,.cv-hub.cv-subpage{padding:0 14px 48px!important;margin:16px auto!important}.acad-grid,.acad-path-grid,.institution-card-grid{grid-template-columns:1fr}.acad-stat{min-width:0}.acad-panel,.tertiary-section{border-radius:17px!important}.acad-card,.acad-path-card{min-height:145px!important;padding:18px!important}.acad-workspace-groups{grid-template-columns:1fr!important}.tertiary-hero{border-radius:18px!important}}
+@media(prefers-reduced-motion:reduce){.acad-card,.acad-path-card,.institution-card{transition:none!important}}
+/* Explicit dark theme compatibility; only activates when the host theme is dark. */
+html[data-theme="dark"] body[data-page^="academic"],html[data-theme="dark"] body[data-page="tertiary"],html[data-theme="dark"] body[data-page="exam"]{background:#081710;color:#edf7f0}
+html[data-theme="dark"] .acad-panel:not(.acad-head),html[data-theme="dark"] .tertiary-section,html[data-theme="dark"] .acad-stat,html[data-theme="dark"] .acad-card,html[data-theme="dark"] .acad-path-card,html[data-theme="dark"] .institution-card,html[data-theme="dark"] .acad-row,html[data-theme="dark"] .acad-empty,html[data-theme="dark"] .planner-wrap{background:#10251b!important;color:#edf7f0!important;border-color:#254c38!important}
+html[data-theme="dark"] .acad-head h1,html[data-theme="dark"] .acad-head h2,html[data-theme="dark"] .acad-card b,html[data-theme="dark"] .acad-path-card b,html[data-theme="dark"] .institution-card strong,html[data-theme="dark"] .acad-row h3,html[data-theme="dark"] .cv-hub h1,html[data-theme="dark"] .cv-hub h2{color:#edf7f0!important}
+html[data-theme="dark"] .acad-form input,html[data-theme="dark"] .acad-form textarea,html[data-theme="dark"] .acad-form select,html[data-theme="dark"] .acad-input,html[data-theme="dark"] .planner-form input,html[data-theme="dark"] .planner-form textarea,html[data-theme="dark"] .planner-form select,html[data-theme="dark"] .tertiary-search input{background:#081710!important;color:#edf7f0!important;border-color:#315b43!important}
