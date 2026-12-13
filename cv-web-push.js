@@ -117,9 +117,18 @@
     setButtonText("Browser notifications enabled", true);
   }
 
+  function addStyles() {
+    if (document.getElementById("cv-browser-push-styles")) return;
+    var style = document.createElement("style");
+    style.id = "cv-browser-push-styles";
+    style.textContent = ".cv-browser-push-button{display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:9px 14px;border:1px solid var(--border-color,rgba(120,150,135,.35));border-radius:10px;background:var(--accent, #087b55);color:#fff;font:600 12px/1.3 inherit;cursor:pointer}.cv-browser-push-button:disabled{opacity:.68;cursor:default}.cv-morning-push-card{display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap;margin:0 0 22px;padding:16px 18px;border:1px solid var(--border-color,rgba(120,150,135,.3));border-radius:16px;background:var(--surface,rgba(10,40,30,.55))}.cv-morning-push-card strong{display:block;font-size:15px}.cv-morning-push-card p{margin:5px 0 0;color:var(--text-secondary,#9aaba5);font-size:12px;line-height:1.5;max-width:560px}";
+    document.head.appendChild(style);
+  }
+
   function init() {
     if (initialized) return;
     initialized = true;
+    addStyles();
     buttons().forEach(function (button) {
       button.addEventListener("click", async function () {
         button.disabled = true;
@@ -134,6 +143,14 @@
     });
     refreshState().catch(function (error) {
       console.warn("CreatorVerse browser push status:", error);
+    });
+    if (window.CV_SB && window.CV_SB.auth) {
+      window.CV_SB.auth.onAuthStateChange(function () {
+        refreshState().catch(function (error) { console.warn("CreatorVerse push auth refresh:", error); });
+      });
+    }
+    window.addEventListener("focus", function () {
+      refreshState().catch(function (error) { console.warn("CreatorVerse push focus refresh:", error); });
     });
   }
 
