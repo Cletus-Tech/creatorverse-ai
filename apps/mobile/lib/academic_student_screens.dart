@@ -124,7 +124,47 @@ class _AcademicOverviewScreenState extends State<AcademicOverviewScreen>{
      stat((r['groups']??0).toString(),'Active groups',Icons.groups_2_outlined),
     ]),
     section('Upcoming lectures','Your published timetable for the next seven days',visibleLectures.isEmpty?const Text('No matching upcoming lectures were found.',style:TextStyle(color:_studentMuted,fontSize:11)):Column(children:visibleLectures.take(3).map((event){final d=DateTime.tryParse((event['starts_at']??'').toString())?.toLocal();final course=event['academic_courses'] is Map?(event['academic_courses'] as Map)['course_code']?.toString()??'':'';return Container(margin:const EdgeInsets.only(bottom:8),padding:const EdgeInsets.all(11),decoration:BoxDecoration(color:const Color(0xFFF7FAF8),borderRadius:BorderRadius.circular(12),border:Border.all(color:const Color(0xFFE5ECE7))),child:Row(children:[Container(width:48,height:48,decoration:BoxDecoration(color:const Color(0xFFEAF5ED),borderRadius:BorderRadius.circular(11)),child:Column(mainAxisAlignment:MainAxisAlignment.center,children:[Text(d==null?'--':_dayLabel(d),style:const TextStyle(color:_studentGreen,fontSize:9,fontWeight:FontWeight.w900)),Text(d==null?'--':d.day.toString(),style:const TextStyle(color:_studentGreen,fontSize:17,fontWeight:FontWeight.w900))])),const SizedBox(width:10),Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(event['title']??'Academic lecture',style:const TextStyle(fontSize:12,fontWeight:FontWeight.w900,color:Color(0xFF17251F))),const SizedBox(height:3),Text('${course.isEmpty?'':'$course · '}${_time(event['starts_at']?.toString())} · ${event['venue']??event['room']??'Venue pending'}',style:const TextStyle(color:_studentMuted,fontSize:9))])),const Icon(Icons.chevron_right,color:_studentGreen)]));}).toList())),
-    section('Weekly schedule','Your next five days at a glance',SingleChildScrollView(scrollDirection:Axis.horizontal,child:Row(children:List.generate(5,(i){final day=DateTime.now().add(Duration(days:i));final count=visibleLectures.where((e){final d=DateTime.tryParse((e['starts_at']??'').toString())?.toLocal();return d!=null&&d.year==day.year&&d.month==day.month&&d.day==day.day;}).length;return Container(width:67,margin:const EdgeInsets.only(right:7),padding:const EdgeInsets.symmetric(vertical:10),decoration:BoxDecoration(color:i==0?_studentGreen:const Color(0xFFF3F7F4),borderRadius:BorderRadius.circular(12),border:Border.all(color:const Color(0xFFE3EBE5))),child:Column(children:[Text(_dayLabel(day),style:TextStyle(color:i==0?Colors.white:_studentMuted,fontSize:9,fontWeight:FontWeight.w800)),const SizedBox(height:5),Text(day.day.toString(),style:TextStyle(color:i==0?Colors.white:const Color(0xFF17251F),fontSize:17,fontWeight:FontWeight.w900)),const SizedBox(height:4),Text('$count class${count==1?'':'es'}',style:TextStyle(color:i==0?Colors.white70:_studentMuted,fontSize:8))]));}))))),
+    section(
+      'Weekly schedule',
+      'Your next five days at a glance',
+      SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: Row(
+          children: List.generate(5, (i) {
+            final day = DateTime.now().add(Duration(days: i));
+            final count = visibleLectures.where((event) {
+              final eventDay = DateTime.tryParse((event['starts_at'] ?? '').toString())?.toLocal();
+              return eventDay != null && eventDay.year == day.year &&
+                  eventDay.month == day.month && eventDay.day == day.day;
+            }).length;
+            return Container(
+              width: 67,
+              margin: const EdgeInsets.only(right: 7),
+              padding: const EdgeInsets.symmetric(vertical: 10),
+              decoration: BoxDecoration(
+                color: i == 0 ? _studentGreen : const Color(0xFFF3F7F4),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: const Color(0xFFE3EBE5)),
+              ),
+              child: Column(
+                children: [
+                  Text(_dayLabel(day), style: TextStyle(
+                    color: i == 0 ? Colors.white : _studentMuted,
+                    fontSize: 9, fontWeight: FontWeight.w800)),
+                  const SizedBox(height: 5),
+                  Text(day.day.toString(), style: TextStyle(
+                    color: i == 0 ? Colors.white : const Color(0xFF17251F),
+                    fontSize: 17, fontWeight: FontWeight.w900)),
+                  const SizedBox(height: 4),
+                  Text('$count class${count == 1 ? '' : 'es'}', style: TextStyle(
+                    color: i == 0 ? Colors.white70 : _studentMuted, fontSize: 8)),
+                ],
+              ),
+            );
+          }),
+        ),
+      ),
+    ),
     section('Campus news & updates','Verified admission, examination and university notices',visibleNews.isEmpty?const Text('No matching verified news was found.',style:TextStyle(color:_studentMuted,fontSize:11)):Column(children:visibleNews.map((item)=>Container(margin:const EdgeInsets.only(bottom:9),child:Row(children:[if(item['image_url']!=null&&item['image_url'].toString().isNotEmpty)ClipRRect(borderRadius:BorderRadius.circular(9),child:SizedBox(width:70,height:58,child:Image.network(item['image_url'],fit:BoxFit.cover,errorBuilder:(_,__,___)=>Container(width:70,height:58,color:const Color(0xFFEAF5ED),child:const Icon(Icons.newspaper,color:_studentGreen)))))else Container(width:70,height:58,decoration:BoxDecoration(color:const Color(0xFFEAF5ED),borderRadius:BorderRadius.circular(9)),child:const Icon(Icons.newspaper,color:_studentGreen)),const SizedBox(width:10),Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(item['title']??'Academic update',maxLines:2,overflow:TextOverflow.ellipsis,style:const TextStyle(fontSize:11,fontWeight:FontWeight.w900,color:Color(0xFF17251F))),const SizedBox(height:3),Text('${item['source_name']??item['news_type']??'Academic notice'} · ${item['published_at']??''}',maxLines:1,overflow:TextOverflow.ellipsis,style:const TextStyle(fontSize:8,color:_studentMuted))]))]))).toList())),
     section('Upcoming study tasks','Your next revision sessions and deadlines',visibleTasks.isEmpty?const Text('No matching pending tasks were found.',style:TextStyle(color:_studentMuted,fontSize:11)):Column(children:visibleTasks.map((task)=>ListTile(contentPadding:EdgeInsets.zero,leading:const Icon(Icons.menu_book_outlined,color:_studentGreen),title:Text(task['title']??'Study task',style:const TextStyle(fontSize:11,fontWeight:FontWeight.w800)),subtitle:Text('${task['priority']??'normal'} · ${task['due_at']??'No due date'}',style:const TextStyle(fontSize:9,color:_studentMuted)))).toList())),
     section('Recent assessments','Your latest practice and examination activity',attempts.isEmpty?const Text('Your assessment results will appear here after an attempt.',style:TextStyle(color:_studentMuted,fontSize:11)):Column(children:attempts.map((a)=>ListTile(contentPadding:EdgeInsets.zero,leading:const Icon(Icons.assignment_turned_in_outlined,color:_studentGreen),title:Text(a['academic_assessments'] is Map?(a['academic_assessments'] as Map)['title']?.toString()??'Assessment':'Assessment',style:const TextStyle(fontSize:11,fontWeight:FontWeight.w800)),subtitle:Text('${a['status']} · ${a['score']??'—'} / ${a['max_score']??'—'} · ${a['proctoring_status']??''}',style:const TextStyle(fontSize:9,color:_studentMuted)))).toList())),
