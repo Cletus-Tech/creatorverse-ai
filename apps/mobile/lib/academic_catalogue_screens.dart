@@ -481,11 +481,6 @@ class _UniversityStudentPortalScreenState extends State<UniversityStudentPortalS
  );
 }
 
-class _AcademicTag extends StatelessWidget {
- final IconData icon;final String label;
- const _AcademicTag({required this.icon,required this.label});
- @override Widget build(BuildContext context)=>Container(padding:const EdgeInsets.symmetric(horizontal:10,vertical:7),decoration:BoxDecoration(color:Colors.white.withValues(alpha:.13),borderRadius:BorderRadius.circular(30),border:Border.all(color:Colors.white.withValues(alpha:.18))),child:Row(mainAxisSize:MainAxisSize.min,children:[Icon(icon,size:13,color:_academicGold),const SizedBox(width:5),Text(label,style:const TextStyle(color:Colors.white,fontSize:9,fontWeight:FontWeight.w800,letterSpacing:.6))]));
-}
 class _AcademicFeatureCard extends StatelessWidget {
  final IconData icon;final String number,title,detail;final Color tint;final VoidCallback onTap;
  const _AcademicFeatureCard({required this.icon,required this.number,required this.title,required this.detail,required this.tint,required this.onTap});
@@ -498,15 +493,6 @@ class _AcademicFeatureCard extends StatelessWidget {
    const SizedBox(height:5),Text(detail,style:const TextStyle(color:Color(0xFF68776F),fontSize:11,height:1.45)),
    const SizedBox(height:8),const Text('EXPLORE  →',style:TextStyle(color:_academicGreen,fontSize:10,fontWeight:FontWeight.w900,letterSpacing:.5)),
   ])),
- ]))));
-}
-class _AcademicToolTile extends StatelessWidget {
- final IconData icon;final String title,detail;final VoidCallback onTap;
- const _AcademicToolTile({required this.icon,required this.title,required this.detail,required this.onTap});
- @override Widget build(BuildContext context)=>Material(color:_academicPanel,borderRadius:BorderRadius.circular(15),child:InkWell(onTap:onTap,borderRadius:BorderRadius.circular(15),child:Container(padding:const EdgeInsets.all(13),decoration:BoxDecoration(borderRadius:BorderRadius.circular(15),border:Border.all(color:const Color(0xFFE1EAE4))),child:Column(crossAxisAlignment:CrossAxisAlignment.start,mainAxisAlignment:MainAxisAlignment.center,children:[
-  Icon(icon,color:_academicGreen,size:21),const SizedBox(height:9),
-  Text(title,style:const TextStyle(fontWeight:FontWeight.w900,fontSize:12,color:Color(0xFF17251F))),
-  const SizedBox(height:3),Text(detail,style:const TextStyle(color:Color(0xFF68776F),fontSize:10)),
  ]))));
 }
 class AcademicPathwaysScreen extends StatelessWidget {
@@ -522,11 +508,6 @@ class AcademicProgressScreen extends StatelessWidget {
   Card(color:_academicPanel,child:ListTile(leading:const Icon(Icons.receipt_long_outlined,color:_academicGreen),title:const Text('Academic records',style:TextStyle(fontWeight:FontWeight.w800)),subtitle:const Text('Semester results, GPA and cumulative CGPA',style:TextStyle(color:_academicMuted)),trailing:const Icon(Icons.chevron_right),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const student.AcademicRecordsScreen())))),
   Card(color:_academicPanel,child:ListTile(leading:const Icon(Icons.event_note_outlined,color:_academicGreen),title:const Text('Study planner',style:TextStyle(fontWeight:FontWeight.w800)),subtitle:const Text('Revision tasks and deadlines',style:TextStyle(color:_academicMuted)),trailing:const Icon(Icons.chevron_right),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const StudyPlannerScreen())))),
  ]));
-}
-class _AcademicEntry extends StatelessWidget {
- final IconData icon;final String title,detail;final VoidCallback onTap;
- const _AcademicEntry({required this.icon,required this.title,required this.detail,required this.onTap});
- @override Widget build(BuildContext context)=>Card(color:_academicPanel,child:ListTile(contentPadding:const EdgeInsets.all(16),leading:CircleAvatar(backgroundColor:_academicGreen.withValues(alpha:.15),child:Icon(icon,color:_academicGreen)),title:Text(title,style:const TextStyle(fontWeight:FontWeight.w800)),subtitle:Padding(padding:const EdgeInsets.only(top:5),child:Text(detail,style:const TextStyle(color:_academicMuted,height:1.4))),trailing:const Icon(Icons.chevron_right),onTap:onTap));
 }
 class AcademicAdminHubScreen extends StatelessWidget {
  const AcademicAdminHubScreen({super.key});
