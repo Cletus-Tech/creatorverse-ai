@@ -65,3 +65,84 @@ html[data-cv-theme="light"] body[data-page="academic"] :is(svg,i,.icon,.material
 html[data-cv-theme="light"] body[data-page="academic"] :is(.acad-stat span,.acad-card span,.acad-path-card span,.institution-card small,.acad-row p,.acad-row small,.planner-task small,.edu-greeting p,.edu-description,.academic-meta,.course-meta,.exam-meta){color:var(--cv-acad-subtle)!important}
 html[data-cv-theme="light"] body[data-page="academic"] :is(input,textarea,select,.acad-input){color:var(--cv-acad-field-text)!important;background:var(--cv-acad-field)!important}
 @media(prefers-reduced-motion:reduce){html[data-cv-theme] body[data-page="academic"] *{scroll-behavior:auto!important;transition-duration:.01ms!important}}
+
+/* Contrast pass: cover the EduPortal home and legacy academic components too. */
+html[data-cv-theme="light"] body[data-page="academic"]{
+ --edu-surface:#fff;--edu-surface-soft:#f4f8f5;--edu-ink:#17251f;
+ --edu-muted:#52665a;--edu-subtle:#62766a;--edu-line:#d7e3da;
+ --edu-icon:#087443;--edu-field:#fff;--edu-field-text:#17251f;
+}
+html[data-cv-theme="dark"] body[data-page="academic"]{
+ --edu-surface:#10251b;--edu-surface-soft:#0b1c13;--edu-ink:#f0f7f1;
+ --edu-muted:#c0d1c5;--edu-subtle:#a9beaf;--edu-line:#31543d;
+ --edu-icon:#70e0a0;--edu-field:#091b12;--edu-field-text:#f0f7f1;
+}
+html[data-cv-theme] body[data-page="academic"] :is(
+ .edu-user,.edu-greeting h1,.edu-section-head h2,.edu-stat strong,
+ .edu-session-copy strong,.edu-side-panel h3,.edu-mini-stat strong,
+ .acad-head h1,.acad-head h2,.acad-panel h1,.acad-panel h2,.acad-panel h3,
+ .acad-card b,.acad-path-card b,.institution-card strong,.acad-row h3,
+ .planner-task strong,.profile-identity,.tertiary-section h1,
+ .tertiary-section h2,.tertiary-section h3,.tertiary-heading h1,
+ .tertiary-heading h2,.tertiary-heading h3
+){color:var(--edu-ink)!important;-webkit-text-fill-color:currentColor!important}
+html[data-cv-theme] body[data-page="academic"] :is(
+ .edu-greeting p,.edu-stat span,.edu-session-copy span,.edu-status,
+ .edu-mini-stat,.acad-head p,.acad-muted,.acad-card span,.acad-path-card span,
+ .institution-card small,.acad-row p,.acad-row small,.acad-empty,
+ .planner-task small,.profile-note,.tertiary-heading p,.catalogue-status,
+ .catalogue-empty,.muted,.tertiary-label
+){color:var(--edu-muted)!important;-webkit-text-fill-color:currentColor!important}
+html[data-cv-theme] body[data-page="academic"] :is(
+ .edu-stat,.edu-session,.edu-side-panel,.acad-panel:not(.acad-head),
+ .acad-stat,.acad-card,.acad-path-card,.institution-card,.acad-row,
+ .acad-empty,.planner-wrap,.planner-task,.profile-field,.profile-identity,
+ .tertiary-section,.catalogue-card,.catalogue-item,.acad-workspace-group,
+ .edu-search,.edu-card,.edu-panel,.edu-stat-card
+){
+ background:var(--edu-surface)!important;color:var(--edu-ink)!important;border-color:var(--edu-line)!important;
+}
+html[data-cv-theme] body[data-page="academic"] :is(
+ .edu-tools a,.acad-form,.planner-form,.acad-workspace-groups,
+ .acad-workspace-group a,.acad-topnav a,.tertiary-shortcuts a,
+ .tertiary-search input,.tertiary-filters button,.planner-filters button
+){background:var(--edu-surface-soft)!important;color:var(--edu-ink)!important;border-color:var(--edu-line)!important}
+html[data-cv-theme] body[data-page="academic"] :is(
+ input,textarea,select,.acad-input,.edu-search input,.planner-form input,
+ .planner-form textarea,.planner-form select,.tertiary-search input,
+ .profile-field input,.profile-field textarea,.profile-field select,
+ .acad-course-line input,.acad-course-line select
+){
+ background:var(--edu-field)!important;color:var(--edu-field-text)!important;
+ border-color:var(--edu-line)!important;caret-color:var(--edu-icon)!important;
+}
+html[data-cv-theme] body[data-page="academic"] :is(input,textarea)::placeholder{color:var(--edu-subtle)!important;opacity:1!important}
+html[data-cv-theme] body[data-page="academic"] :is(
+ .edu-eyebrow,.edu-section-head a,.edu-search span,.edu-search button,
+ .edu-stat-icon,.edu-session-icon,.edu-tools a,.edu-bottom-nav a b,
+ .edu-bottom-nav a.active,.acad-path-icon,.acad-path-card em,
+ .acad-card em,.acad-workspace-group h3,.academic-crumb
+){color:var(--edu-icon)!important}
+html[data-cv-theme] body[data-page="academic"] .edu-bottom-nav{
+ background:color-mix(in srgb,var(--edu-surface) 94%,transparent)!important;border-color:var(--edu-line)!important;
+}
+html[data-cv-theme] body[data-page="academic"] .edu-bottom-nav a{color:var(--edu-muted)!important}
+html[data-cv-theme] body[data-page="academic"] .edu-bottom-nav a.active{color:var(--edu-icon)!important}
+html[data-cv-theme] body[data-page="academic"] :is(
+ .edu-brand-mark,.edu-hero,.edu-nav-card.exam,.edu-side-feature,
+ .tertiary-hero,.acad-btn:not(.secondary),.planner-form button,.hub-button
+){color:#fff!important}
+html[data-cv-theme="dark"] body[data-page="academic"] :is(
+ .edu-nav-card.university,.edu-session-tag,.acad-btn.secondary,
+ .planner-filters button,.tertiary-filters button
+){background:#183b29!important;color:#f0d995!important;border-color:#426b4f!important}
+html[data-cv-theme] body[data-page="academic"] :is(button,a,input,select,textarea):focus-visible{
+ outline:2px solid var(--edu-icon)!important;outline-offset:3px
+}
+html[data-cv-theme="dark"] body[data-page="academic"] :is(.acad-form label,.planner-form label,.profile-field label){
+ color:#d5e4d9!important
+}
+html[data-cv-theme="light"] body[data-page="academic"] :is(.acad-form label,.planner-form label,.profile-field label){
+ color:#3b5145!important
+}
+html[data-cv-theme] body[data-page="academic"] svg{opacity:1!important}
