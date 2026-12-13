@@ -1,7 +1,7 @@
 (function () {
   "use strict";
 
-  var VAPID_PUBLIC_KEY = "BKl1aPXuDKOJiBCWSk8-rP1TI0r4KP7QwLwXN7F4JHl1LzzvwXYfMQ76mZYYJ71UMg0jtyQw8cEDmBTG_BOKFnw";
+  var VAPID_PUBLIC_KEY = "BKhzOQZedpTUbte8bh-6hfwVwndf1ZMDNrsg0uOmzhPdps4msr1Kq4RSJImfLtnNVIzGjE3Ayc_vSm19WN2mW30";
   var initialized = false;
 
   function buttons() {
