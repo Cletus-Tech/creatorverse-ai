@@ -1179,7 +1179,10 @@ class _AcademicCourseResourcesScreenState extends State<_AcademicCourseResources
    var url=row['external_url']?.toString();final path=row['storage_path']?.toString();
    if((url==null||url.isEmpty)&&path!=null&&path.isNotEmpty){final signed=await _academicDb.storage.from('academic-resources').createSignedUrl(path,3600);url=signed;}
    if(url==null||url.isEmpty)throw Exception('This resource is not currently available.');
-   if(row['resource_type']=='video'&&_isDirectVideoUrl(url)){await Navigator.push(context,MaterialPageRoute(builder:(_)=>AcademicVideoPlayerScreen(url:url!,title:row['title']??'Video lesson',onStarted:()=>_touchProgress(row),onCompleted:()=>_setProgress(row,true))));return;}
+   if(row['resource_type']=='video'&&_isDirectVideoUrl(url)){
+    if(!mounted)return;
+    await Navigator.push(context,MaterialPageRoute(builder:(_)=>AcademicVideoPlayerScreen(url:url!,title:row['title']??'Video lesson',onStarted:()=>_touchProgress(row),onCompleted:()=>_setProgress(row,true))));return;
+   }
    final uri=Uri.tryParse(url);if(uri==null||!await launchUrl(uri,mode:LaunchMode.externalApplication))throw Exception('Could not open this resource.');
    await _touchProgress(row);
   }catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('Could not open resource: $e')));}
@@ -1515,12 +1518,12 @@ class _AssessmentRunnerScreenState extends State<AssessmentRunnerScreen> with Wi
  @override Widget build(BuildContext context){
   if(loading)return Scaffold(appBar:AppBar(title:const Text('Assessment')),body:error!=null?_AcademicEmpty(title:'Cannot start assessment',detail:error!):const Center(child:CircularProgressIndicator(color:_academicGreen)));
   if(error!=null)return Scaffold(appBar:AppBar(title:const Text('Assessment')),body:_AcademicEmpty(title:'Cannot start assessment',detail:error!));
-  if(result!=null)return Scaffold(appBar:AppBar(title:const Text('Assessment result')),body:Center(child:Padding(padding:const EdgeInsets.all(24),child:Column(mainAxisSize:MainAxisSize.min,children:[
+  if(result!=null){return Scaffold(appBar:AppBar(title:const Text('Assessment result')),body:Center(child:Padding(padding:const EdgeInsets.all(24),child:Column(mainAxisSize:MainAxisSize.min,children:[
    Icon(result!['status']=='flagged'?Icons.flag_circle_outlined:Icons.verified_outlined,color:result!['status']=='flagged'?Colors.orange:_academicGreen,size:52),const SizedBox(height:12),
    Text(result!['status']=='flagged'?'Flagged for review':result!['status']=='expired'?'Time expired':'${result!['percentage']??0}%',style:const TextStyle(fontSize:34,fontWeight:FontWeight.w900,color:_academicGreen),textAlign:TextAlign.center),
    if(result!['status']!='flagged')Text('${result!['score']??0} / ${result!['max_score']??0} points',style:const TextStyle(color:_academicMuted)),
    const SizedBox(height:12),Text(result!['message']??(result!['status']=='flagged'?'Your attempt has been sent to the academic administrator for review.':result!['status']=='expired'?'Your saved answers were scored when time expired.':'Your result has been scored and saved securely.'),textAlign:TextAlign.center,style:const TextStyle(color:_academicMuted,height:1.45)),
-  ]))));
+  ]))));}
   if(questions.isEmpty)return Scaffold(appBar:AppBar(title:const Text('Assessment')),body:const _AcademicEmpty(title:'No questions loaded',detail:'The assessment could not load its reviewed questions.'));
   final q=questions[currentQuestion];
   return PopScope(canPop:false,onPopInvokedWithResult:(didPop,popResult){if(!didPop&&mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Submit the assessment before leaving this screen.')));},
