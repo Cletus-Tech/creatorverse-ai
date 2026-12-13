@@ -128,7 +128,7 @@ class _AcademicDashboardNavCard extends StatelessWidget {
    padding:const EdgeInsets.all(14),
    decoration:BoxDecoration(borderRadius:BorderRadius.circular(17),border:Border.all(color:foreground.withValues(alpha:.08))),
    child:Column(crossAxisAlignment:CrossAxisAlignment.start,mainAxisAlignment:MainAxisAlignment.spaceBetween,children:[
-    Row(children:[Icon(icon,color:foreground,size:27),const Spacer(),Icon(Icons.arrow_forward_rounded,color:foreground,size:17)]),
+    Row(children:[Icon(icon,color:foreground,size:27),const Spacer(),Icon(Icons.arrow_forward,color:foreground,size:17)]),
     Text(title,style:TextStyle(color:foreground,fontSize:13,fontWeight:FontWeight.w900,height:1.2)),
     Text(detail,style:TextStyle(color:foreground.withValues(alpha:.82),fontSize:10,height:1.35),maxLines:3,overflow:TextOverflow.ellipsis),
    ]),
