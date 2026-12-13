@@ -22,3 +22,13 @@ The app and website share the same Supabase project and user identity. This does
 ## Over-the-air updates
 
 See [OTA_SETUP.md](OTA_SETUP.md) for the one-time Shorebird setup, Android signing-key setup, first release, and the rules for Dart patches versus native Android releases.
+
+
+## Academic dashboard appearance
+
+The academic dashboard offers two saved appearance modes:
+
+- **EduPortal Light:** ivory canvas, white surfaces, emerald green and warm gold accents.
+- **CreatorVerse Dark:** forest green (`#07140F`), emerald (`#194433`), champagne gold (`#D6B36A`) and ivory (`#EAF2E9`).
+
+Use the Light/Dark control in the academic dashboard header to switch modes. The selection is persisted locally with the `cv_academic_light_theme` preference.
