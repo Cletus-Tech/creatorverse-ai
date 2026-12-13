@@ -56,15 +56,16 @@ class _AcademicHubScreenState extends State<AcademicHubScreen> {
   final metadata=user?.userMetadata??const <String,dynamic>{};
   final rawName=(metadata['full_name']??metadata['name']??'').toString().trim();
   final firstName=rawName.isEmpty?'there':rawName.split(RegExp(r'\s+')).first;
-  final bg=_lightTheme?const Color(0xFFF5F7F3):const Color(0xFF07151A);
-  final surface=_lightTheme?Colors.white:const Color(0xFF102329);
-  final primary=_lightTheme?const Color(0xFF046A38):const Color(0xFF18A878);
-  final accent=_lightTheme?const Color(0xFFFFC72C):const Color(0xFFE6BC55);
-  final heading=_lightTheme?const Color(0xFF17251F):const Color(0xFFF2F7F5);
-  final bodyText=_lightTheme?const Color(0xFF68776F):const Color(0xFF9BAEAA);
-  final border=_lightTheme?const Color(0xFFE2E9E2):const Color(0xFF20383D);
-  final softTint=_lightTheme?const Color(0xFFE8F3EC):const Color(0xFF18343A);
-  final cardGold=_lightTheme?const Color(0xFFFFF4D2):const Color(0xFF302D20);
+  // EduPortal light palette and the official CreatorVerse forest/emerald/gold dark palette.
+  final bg=_lightTheme?const Color(0xFFF5F7F3):const Color(0xFF07140F);
+  final surface=_lightTheme?Colors.white:const Color(0xFF10251B);
+  final primary=_lightTheme?const Color(0xFF087443):const Color(0xFF194433);
+  final accent=_lightTheme?const Color(0xFFF2C94C):const Color(0xFFD6B36A);
+  final heading=_lightTheme?const Color(0xFF17251F):const Color(0xFFEAF2E9);
+  final bodyText=_lightTheme?const Color(0xFF68776F):const Color(0xFFA9BBAE);
+  final border=_lightTheme?const Color(0xFFE2EAE5):const Color(0xFF294838);
+  final softTint=_lightTheme?const Color(0xFFE8F3EC):const Color(0xFF173629);
+  final cardGold=_lightTheme?const Color(0xFFFFF4D2):const Color(0xFF2A2A1E);
   final theme=ThemeData(
    useMaterial3:true,
    brightness:_lightTheme?Brightness.light:Brightness.dark,
@@ -98,13 +99,26 @@ class _AcademicHubScreenState extends State<AcademicHubScreen> {
           Text('EDUPORTAL',style:TextStyle(fontWeight:FontWeight.w900,fontSize:17,color:primary,letterSpacing:.3)),
           Text('CREATORVERSE ACADEMIC',style:TextStyle(fontWeight:FontWeight.w800,fontSize:9,color:bodyText,letterSpacing:1.05)),
          ])),
-         IconButton(
-          tooltip:_lightTheme?'Switch to CreatorVerse dark theme':'Switch to EduPortal light theme',
-          onPressed:_toggleTheme,
-          icon:Icon(_lightTheme?Icons.dark_mode_outlined:Icons.light_mode_outlined,color:primary,size:23),
+         Material(
+          color:_lightTheme?const Color(0xFFEAF2EC):const Color(0xFF194433),
+          borderRadius:BorderRadius.circular(22),
+          child:InkWell(
+           borderRadius:BorderRadius.circular(22),
+           onTap:_toggleTheme,
+           child:Padding(
+            padding:const EdgeInsets.symmetric(horizontal:9,vertical:7),
+            child:Row(mainAxisSize:MainAxisSize.min,children:[
+             Icon(_lightTheme?Icons.light_mode_outlined:Icons.dark_mode_outlined,color:_lightTheme?const Color(0xFF087443):const Color(0xFFD6B36A),size:17),
+             const SizedBox(width:5),
+             Text(_lightTheme?'Light':'Dark',style:TextStyle(color:_lightTheme?const Color(0xFF194433):const Color(0xFFEAF2E9),fontSize:10,fontWeight:FontWeight.w900)),
+             const SizedBox(width:3),
+             Icon(Icons.swap_horiz,color:_lightTheme?const Color(0xFF087443):const Color(0xFFD6B36A),size:15),
+            ]),
+           ),
+          ),
          ),
          IconButton(tooltip:'Notifications',onPressed:()=>_open(context,const student.AcademicOverviewScreen()),icon:Icon(Icons.notifications_none_outlined,color:primary,size:23)),
-         CircleAvatar(radius:17,backgroundColor:_lightTheme?const Color(0xFFE5F1E8):const Color(0xFF18343A),child:Text(firstName.isEmpty?'S':firstName[0].toUpperCase(),style:TextStyle(color:primary,fontWeight:FontWeight.w900))),
+         CircleAvatar(radius:17,backgroundColor:_lightTheme?const Color(0xFFE5F1E8):const Color(0xFF173629),child:Text(firstName.isEmpty?'S':firstName[0].toUpperCase(),style:TextStyle(color:primary,fontWeight:FontWeight.w900))),
         ]),
         const SizedBox(height:19),
         Text('Hi, $firstName',style:TextStyle(fontSize:23,fontWeight:FontWeight.w900,color:heading,letterSpacing:-.5)),
@@ -126,8 +140,8 @@ class _AcademicHubScreenState extends State<AcademicHubScreen> {
          padding:const EdgeInsets.all(19),
          decoration:BoxDecoration(
           borderRadius:BorderRadius.circular(20),
-          gradient:LinearGradient(begin:Alignment.topLeft,end:Alignment.bottomRight,colors:_lightTheme?[const Color(0xFF075B38),const Color(0xFF0B8955)]:[const Color(0xFF102B2D),const Color(0xFF075B43)]),
-          border:Border.all(color:_lightTheme?Colors.transparent:const Color(0xFF1B5142)),
+          gradient:LinearGradient(begin:Alignment.topLeft,end:Alignment.bottomRight,colors:_lightTheme?[const Color(0xFF075B38),const Color(0xFF0B8955)]:[const Color(0xFF194433),const Color(0xFF07140F)]),
+          border:Border.all(color:_lightTheme?Colors.transparent:const Color(0xFF294838)),
           boxShadow:[BoxShadow(color:primary.withValues(alpha:.13),blurRadius:18,offset:const Offset(0,8))],
          ),
          child:Stack(children:[
