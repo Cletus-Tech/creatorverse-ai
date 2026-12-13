@@ -7,6 +7,8 @@ import 'package:video_player/video_player.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'academic_student_screens.dart' as student;
+import 'main.dart' as app;
+import 'academic_temp_file_cleanup.dart';
 export 'academic_student_screens.dart';
 
 const _academicPanel = Color(0xFFFFFFFF), _academicGreen = Color(0xFF046A38), _academicGold = Color(0xFFFFC72C), _academicMuted = Color(0xFF718078);
@@ -62,8 +64,8 @@ class PreVarsityPortalScreen extends StatefulWidget {
 }
 class _PreVarsityPortalScreenState extends State<PreVarsityPortalScreen>{
  String previousBillboardPage='learning';
- @override void initState(){super.initState();previousBillboardPage=student.cvBillboardActivePage.value;student.cvBillboardActivePage.value='academic';}
- @override void dispose(){if(student.cvBillboardActivePage.value=='academic')student.cvBillboardActivePage.value=previousBillboardPage;super.dispose();}
+ @override void initState(){super.initState();previousBillboardPage=app.cvBillboardActivePage.value;app.cvBillboardActivePage.value='academic';}
+ @override void dispose(){if(app.cvBillboardActivePage.value=='academic')app.cvBillboardActivePage.value=previousBillboardPage;super.dispose();}
  @override Widget build(BuildContext context)=>Scaffold(
   backgroundColor:const Color(0xFFF5F8F6),appBar:AppBar(title:const Text('Pre-varsity portal')),
   body:ListView(padding:const EdgeInsets.all(16),children:[
@@ -71,8 +73,8 @@ class _PreVarsityPortalScreenState extends State<PreVarsityPortalScreen>{
     const Text('YOUR NEXT CHAPTER BEGINS NOW',style:TextStyle(color:Color(0xFFFFD95A),fontSize:9,fontWeight:FontWeight.w900,letterSpacing:1)),
     const SizedBox(height:9),const Text('Prepare with confidence.',style:TextStyle(color:Colors.white,fontSize:23,fontWeight:FontWeight.w900)),
     const SizedBox(height:6),const Text('Lessons, past questions, admission intelligence and a community of aspirants.',style:TextStyle(color:Color(0xFFE5F2E9),fontSize:12,height:1.5)),
-    const SizedBox(height:14),student.CreatorVerseBillboard(placement:'academic'),
-   ]),
+    const SizedBox(height:14),app.CreatorVerseBillboard(placement:'academic'),
+   ])),
    const SizedBox(height:19),const Text('EXPLORE EXAMINATION PATHWAYS',style:TextStyle(color:Color(0xFF046A38),fontSize:10,fontWeight:FontWeight.w900,letterSpacing:1.1)),
    const SizedBox(height:9),
    for(final e in [
@@ -405,8 +407,8 @@ class UniversityStudentPortalScreen extends StatefulWidget {
 }
 class _UniversityStudentPortalScreenState extends State<UniversityStudentPortalScreen>{
  String previousBillboardPage='learning';
- @override void initState(){super.initState();previousBillboardPage=student.cvBillboardActivePage.value;student.cvBillboardActivePage.value='academic';}
- @override void dispose(){if(student.cvBillboardActivePage.value=='academic')student.cvBillboardActivePage.value=previousBillboardPage;super.dispose();}
+ @override void initState(){super.initState();previousBillboardPage=app.cvBillboardActivePage.value;app.cvBillboardActivePage.value='academic';}
+ @override void dispose(){if(app.cvBillboardActivePage.value=='academic')app.cvBillboardActivePage.value=previousBillboardPage;super.dispose();}
  @override Widget build(BuildContext context)=>Scaffold(
   backgroundColor:const Color(0xFFF5F8F6),appBar:AppBar(title:const Text('University portal')),
   body:ListView(padding:const EdgeInsets.all(16),children:[
@@ -415,7 +417,7 @@ class _UniversityStudentPortalScreenState extends State<UniversityStudentPortalS
     SizedBox(height:9),Text('Stay in control of your academic life.',style:TextStyle(color:Colors.white,fontSize:22,fontWeight:FontWeight.w900,height:1.15)),
     SizedBox(height:7),Text('Set up your institution, faculty, department, programme and level to organise your courses and academic activity.',style:TextStyle(color:Color(0xFFE5F2E9),fontSize:12,height:1.5)),
    ])),
-   const SizedBox(height:14),student.CreatorVerseBillboard(placement:'academic'),
+   const SizedBox(height:14),app.CreatorVerseBillboard(placement:'academic'),
    const SizedBox(height:16),
    _AcademicFeatureCard(icon:Icons.search_rounded,number:'INSTITUTION DIRECTORY',title:'Find your university',detail:'Browse verified universities, polytechnics and colleges by type and location.',tint:const Color(0xFFE8F3EC),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const TertiaryInstitutionHubScreen()))),
    const SizedBox(height:9),
@@ -1406,7 +1408,7 @@ class _AssessmentRunnerScreenState extends State<AssessmentRunnerScreen> with Wi
    }
    lastFaceCount=faces.length;
   }catch(e){faceStatus='Camera check unavailable';await _record('camera_error',{'message':e.toString()});}
-  finally{if(shot!=null){try{await shot.delete();}catch(_){}}_takingPicture=false;if(mounted)setState((){});}
+  finally{if(shot!=null){try{await deleteAcademicTempFile(shot.path);}catch(_){}}_takingPicture=false;if(mounted)setState((){});}
  }
  void _queueSave(String id,dynamic answer){
   saveTimers[id]?.cancel();saveStatus='Saving answer…';
