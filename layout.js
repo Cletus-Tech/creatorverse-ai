@@ -11,6 +11,7 @@ if(f==='dashboard.html')cvEnsureStyle('dashboard-brand.css?v=20261115-forest-cha
 if(f==='learn.html')cvEnsureStyle('explore-brand.css?v=20261115-explore-full-1');
 if(f==='divisions.html')cvEnsureStyle('divisions-brand.css?v=20261115-all-spaces-1');
 cvEnsureStyle('site-shell-finish.css?v=20261117-stable-shell-1');
+if(f.indexOf('academic')===0)cvEnsureStyle('academic-theme-compat.css?v=20261213-1');
 var fav=document.querySelector('link[rel~="icon"]');if(!fav){fav=document.createElement('link');fav.rel='icon';document.head.appendChild(fav);}fav.type='image/svg+xml';fav.href='assets/creatorverse-brand.svg?v=20261115-connected-world-3d';
 var L=[['Home','index.html'],['Divisions','divisions.html'],['Courses','courses.html'],['Learning Paths','learn.html'],['About','about.html'],['Community','community.html'],['Campus Life','campus.html'],['AI Assistant','ai.html']];
 function active(file){return file===f?' is-active':''}
