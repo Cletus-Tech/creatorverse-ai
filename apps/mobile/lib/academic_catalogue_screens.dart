@@ -95,7 +95,6 @@ class _AcademicHomeSpaceCard extends StatelessWidget {
   Text(detail,style:const TextStyle(color:_academicMuted,fontSize:10,height:1.35),maxLines:2,overflow:TextOverflow.ellipsis),
  ]))));
  }
-}
 class _AcademicQuickAccess extends StatelessWidget {
  final IconData icon;final String title;final VoidCallback onTap;
  const _AcademicQuickAccess({required this.icon,required this.title,required this.onTap});
@@ -103,7 +102,6 @@ class _AcademicQuickAccess extends StatelessWidget {
   Icon(icon,color:_academicGreen,size:21),const SizedBox(height:6),Text(title,textAlign:TextAlign.center,style:const TextStyle(fontSize:9,fontWeight:FontWeight.w800,color:Color(0xFF425148))),
  ]))));
  }
-}
 
 class PreVarsityPortalScreen extends StatefulWidget {
  const PreVarsityPortalScreen({super.key});
