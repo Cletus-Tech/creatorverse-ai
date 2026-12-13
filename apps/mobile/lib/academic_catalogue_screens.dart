@@ -17,45 +17,92 @@ final _academicDb = Supabase.instance.client;
 class AcademicHubScreen extends StatelessWidget {
  const AcademicHubScreen({super.key});
  @override Widget build(BuildContext context)=>Scaffold(
-  backgroundColor:const Color(0xFFF5F8F6),
+  backgroundColor:const Color(0xFFF5F7F3),
   body:SafeArea(child:ListView(padding:const EdgeInsets.fromLTRB(16,12,16,30),children:[
    Row(children:[
-    Container(width:42,height:42,decoration:BoxDecoration(color:const Color(0xFF046A38),borderRadius:BorderRadius.circular(13)),child:const Icon(Icons.school_rounded,color:Color(0xFFFFC72C))),
-    const SizedBox(width:10),const Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-     Text('CREATORVERSE',style:TextStyle(fontWeight:FontWeight.w900,fontSize:15,color:Color(0xFF046A38),letterSpacing:.3)),
-     Text('ACADEMIC PORTAL',style:TextStyle(fontWeight:FontWeight.w800,fontSize:9,color:Color(0xFF738178),letterSpacing:1.1)),
+    Container(width:40,height:40,decoration:BoxDecoration(color:_academicGreen,borderRadius:BorderRadius.circular(12)),child:const Icon(Icons.school_rounded,color:_academicGold)),
+    const SizedBox(width:10),
+    const Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+     Text('CREATORVERSE',style:TextStyle(fontWeight:FontWeight.w900,fontSize:15,color:_academicGreen,letterSpacing:.2)),
+     Text('ACADEMIC PORTAL',style:TextStyle(fontWeight:FontWeight.w800,fontSize:9,color:_academicMuted,letterSpacing:1.1)),
     ])),
-    IconButton(onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const student.AcademicOverviewScreen())),icon:const Icon(Icons.notifications_none_rounded,color:Color(0xFF046A38))),
+    IconButton(onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const student.AcademicOverviewScreen())),icon:const Icon(Icons.notifications_none_rounded,color:_academicGreen)),
    ]),
-   const SizedBox(height:16),
-   Container(padding:const EdgeInsets.all(19),decoration:BoxDecoration(borderRadius:BorderRadius.circular(22),gradient:const LinearGradient(begin:Alignment.topLeft,end:Alignment.bottomRight,colors:[Color(0xFF034D2B),Color(0xFF087B46)])),
+   const SizedBox(height:13),
+   TextField(
+    textInputAction:TextInputAction.search,
+    onSubmitted:(_)=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const student.AcademicLibraryScreen())),
+    decoration:InputDecoration(
+     hintText:'Search courses, topics, mock tests…',
+     hintStyle:const TextStyle(fontSize:12,color:Color(0xFF849188)),
+     prefixIcon:const Icon(Icons.search_rounded,size:20,color:_academicMuted),
+     suffixIcon:IconButton(onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const student.AcademicLibraryScreen())),icon:const Icon(Icons.tune_rounded,size:19,color:_academicGreen)),
+     filled:true,fillColor:Colors.white,contentPadding:const EdgeInsets.symmetric(vertical:11),
+     border:OutlineInputBorder(borderRadius:BorderRadius.circular(14),borderSide:const BorderSide(color:Color(0xFFE2E9E2))),
+     enabledBorder:OutlineInputBorder(borderRadius:BorderRadius.circular(14),borderSide:const BorderSide(color:Color(0xFFE2E9E2))),
+    ),
+   ),
+   const SizedBox(height:14),
+   Container(padding:const EdgeInsets.all(17),decoration:BoxDecoration(borderRadius:BorderRadius.circular(19),gradient:const LinearGradient(begin:Alignment.topLeft,end:Alignment.bottomRight,colors:[Color(0xFF075B38),Color(0xFF078454)])),
     child:Stack(children:[
-     Positioned(right:-25,top:-36,child:Container(width:140,height:140,decoration:BoxDecoration(shape:BoxShape.circle,border:Border.all(color:const Color(0xFFFFC72C).withValues(alpha:.18),width:22)))),
+     Positioned(right:-20,top:-34,child:Container(width:120,height:120,decoration:BoxDecoration(shape:BoxShape.circle,border:Border.all(color:_academicGold.withValues(alpha:.22),width:17)))),
      Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-      const Text('LEARN • PREPARE • PROGRESS',style:TextStyle(color:Color(0xFFFFD95A),fontWeight:FontWeight.w900,fontSize:9,letterSpacing:1.2)),
-      const SizedBox(height:11),const Text('Your academic journey\nstarts here.',style:TextStyle(color:Colors.white,fontWeight:FontWeight.w900,fontSize:25,height:1.12)),
-      const SizedBox(height:8),const Text('Prepare for your next examination, discover your university and manage your student life — all in one place.',style:TextStyle(color:Color(0xFFE5F2E9),fontSize:12,height:1.5)),
-      const SizedBox(height:16),FilledButton(onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const PreVarsityPortalScreen())),style:FilledButton.styleFrom(backgroundColor:const Color(0xFFFFC72C),foregroundColor:const Color(0xFF153B27)),child:const Text('Explore learning portal',style:TextStyle(fontWeight:FontWeight.w900))),
+      const Text('CREATORVERSE • LEARN & GROW',style:TextStyle(color:Color(0xFFFFD95A),fontWeight:FontWeight.w900,fontSize:9,letterSpacing:1)),
+      const SizedBox(height:8),
+      const Text('Excel in Your Exams!',style:TextStyle(color:Colors.white,fontWeight:FontWeight.w900,fontSize:22,height:1.1)),
+      const SizedBox(height:5),
+      const Text('Live prep classes, learning resources and mock tests.',style:TextStyle(color:Color(0xFFE5F2E9),fontSize:11,height:1.4)),
+      const SizedBox(height:12),
+      FilledButton(onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const PreVarsityPortalScreen())),style:FilledButton.styleFrom(backgroundColor:_academicGold,foregroundColor:const Color(0xFF173B29),padding:const EdgeInsets.symmetric(horizontal:14,vertical:9)),child:const Text('Explore exam prep  →',style:TextStyle(fontWeight:FontWeight.w900,fontSize:11))),
+      const SizedBox(height:8),
+      app.CreatorVerseBillboard(placement:'academic'),
      ]),
     ]),
    ),
-   const SizedBox(height:18),
-   const Text('YOUR ACADEMIC SPACES',style:TextStyle(color:Color(0xFF046A38),fontSize:10,fontWeight:FontWeight.w900,letterSpacing:1.2)),
+   const SizedBox(height:17),
+   Row(children:[const Expanded(child:Text('YOUR LEARNING SPACES',style:TextStyle(color:_academicGreen,fontSize:10,fontWeight:FontWeight.w900,letterSpacing:1))),TextButton(onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const PreVarsityPortalScreen())),child:const Text('See all',style:TextStyle(color:_academicGreen,fontSize:11,fontWeight:FontWeight.w800)))]),
+   LayoutBuilder(builder:(context,c){
+    final wide=c.maxWidth>500;
+    return GridView.count(shrinkWrap:true,physics:const NeverScrollableScrollPhysics(),crossAxisCount:wide?2:2,mainAxisSpacing:10,crossAxisSpacing:10,childAspectRatio:wide?1.8:1.08,children:[
+     _AcademicHomeSpaceCard(icon:Icons.fact_check_rounded,title:'Pre-Varsity & Exam Prep',detail:'Practice tests, syllabus & revision guides',tint:const Color(0xFFE8F3EC),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const PreVarsityPortalScreen()))),
+     _AcademicHomeSpaceCard(icon:Icons.account_balance_rounded,title:'University Portal',detail:'Course registry, lecture materials & CGPA tracker',tint:const Color(0xFFFFF1C7),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const UniversityStudentPortalScreen()))),
+    ]);
+   }),
+   const SizedBox(height:17),
+   const Text('QUICK ACCESS',style:TextStyle(color:_academicGreen,fontSize:10,fontWeight:FontWeight.w900,letterSpacing:1)),
    const SizedBox(height:9),
-   _AcademicFeatureCard(icon:Icons.auto_stories_rounded,number:'01 · PRE-VARSITY',title:'Exam preparation & admission',detail:'JAMB UTME, WAEC, NECO, GCE, JUPEB, Pre-degree, tutorials, news and aspirant community.',tint:const Color(0xFFE8F3EC),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const PreVarsityPortalScreen()))),
-   const SizedBox(height:11),
-   _AcademicFeatureCard(icon:Icons.account_balance_rounded,number:'02 · UNIVERSITY',title:'University & student portal',detail:'Find institutions, explore faculties and departments, register your courses and manage academic life.',tint:const Color(0xFFFFF4D2),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const UniversityStudentPortalScreen()))),
-   const SizedBox(height:19),
-   const Text('STUDENT TOOLKIT',style:TextStyle(color:Color(0xFF046A38),fontSize:10,fontWeight:FontWeight.w900,letterSpacing:1.2)),
-   const SizedBox(height:10),
-   GridView.count(shrinkWrap:true,physics:const NeverScrollableScrollPhysics(),crossAxisCount:2,mainAxisSpacing:10,crossAxisSpacing:10,childAspectRatio:1.55,children:[
-    _AcademicToolTile(icon:Icons.dashboard_rounded,title:'My dashboard',detail:'Activity & progress',onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const student.AcademicOverviewScreen()))),
-    _AcademicToolTile(icon:Icons.account_circle_outlined,title:'Academic profile',detail:'Institution & programme',onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const AcademicStudentProfileScreen()))),
-    _AcademicToolTile(icon:Icons.calculate_outlined,title:'GPA calculator',detail:'Estimate your grades',onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const GpaCalculatorScreen()))),
-    _AcademicToolTile(icon:Icons.event_note_outlined,title:'Study planner',detail:'Tasks & deadlines',onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const StudyPlannerScreen()))),
+   GridView.count(shrinkWrap:true,physics:const NeverScrollableScrollPhysics(),crossAxisCount:4,mainAxisSpacing:7,crossAxisSpacing:7,childAspectRatio:.9,children:[
+    _AcademicQuickAccess(icon:Icons.menu_book_rounded,title:'Courses',onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const student.AcademicLibraryScreen()))),
+    _AcademicQuickAccess(icon:Icons.quiz_rounded,title:'Mock tests',onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const AcademicAssessmentsScreen()))),
+    _AcademicQuickAccess(icon:Icons.calculate_rounded,title:'GPA',onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const GpaCalculatorScreen()))),
+    _AcademicQuickAccess(icon:Icons.calendar_month_rounded,title:'Planner',onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const StudyPlannerScreen()))),
    ]),
+   const SizedBox(height:17),
+   Row(children:[const Expanded(child:Text('KEEP LEARNING',style:TextStyle(color:_academicGreen,fontSize:10,fontWeight:FontWeight.w900,letterSpacing:1))),TextButton(onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const student.AcademicLibraryScreen())),child:const Text('See all',style:TextStyle(color:_academicGreen,fontSize:11,fontWeight:FontWeight.w800)))]),
+   _AcademicFeatureCard(icon:Icons.play_circle_outline_rounded,number:'LEARNING LIBRARY',title:'Video lessons & study materials',detail:'Browse published lessons, notes and learning resources by subject.',tint:const Color(0xFFE8F3EC),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const student.AcademicLibraryScreen()))),
+   const SizedBox(height:9),
+   _AcademicFeatureCard(icon:Icons.groups_2_outlined,number:'STUDENT COMMUNITY',title:'Connect with other learners',detail:'Join academic discussions, ask questions and find study groups.',tint:const Color(0xFFFFF4D2),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const AcademicAspirantCommunityScreen()))),
   ])),
  );
+}
+
+class _AcademicHomeSpaceCard extends StatelessWidget {
+ final IconData icon;final String title,detail;final Color tint;final VoidCallback onTap;
+ const _AcademicHomeSpaceCard({required this.icon,required this.title,required this.detail,required this.tint,required this.onTap});
+ @override Widget build(BuildContext context)=>Material(color:Colors.white,borderRadius:BorderRadius.circular(16),child:InkWell(onTap:onTap,borderRadius:BorderRadius.circular(16),child:Container(padding:const EdgeInsets.all(13),decoration:BoxDecoration(borderRadius:BorderRadius.circular(16),border:Border.all(color:const Color(0xFFE1E9E1))),child:Column(crossAxisAlignment:CrossAxisAlignment.start,mainAxisAlignment:MainAxisAlignment.spaceBetween,children:[
+  Row(children:[Container(width:35,height:35,decoration:BoxDecoration(color:tint,borderRadius:BorderRadius.circular(10)),child:Icon(icon,color:_academicGreen,size:20)),const Spacer(),const Icon(Icons.chevron_right_rounded,color:_academicGreen,size:20)]),
+  Text(title,style:const TextStyle(color:Color(0xFF17251F),fontWeight:FontWeight.w900,fontSize:12)),
+  Text(detail,style:const TextStyle(color:_academicMuted,fontSize:10,height:1.35),maxLines:2,overflow:TextOverflow.ellipsis),
+ ]))));
+ }
+}
+class _AcademicQuickAccess extends StatelessWidget {
+ final IconData icon;final String title;final VoidCallback onTap;
+ const _AcademicQuickAccess({required this.icon,required this.title,required this.onTap});
+ @override Widget build(BuildContext context)=>Material(color:Colors.white,borderRadius:BorderRadius.circular(13),child:InkWell(onTap:onTap,borderRadius:BorderRadius.circular(13),child:Container(padding:const EdgeInsets.symmetric(vertical:11,horizontal:3),decoration:BoxDecoration(borderRadius:BorderRadius.circular(13),border:Border.all(color:const Color(0xFFE4EAE4))),child:Column(mainAxisAlignment:MainAxisAlignment.center,children:[
+  Icon(icon,color:_academicGreen,size:21),const SizedBox(height:6),Text(title,textAlign:TextAlign.center,style:const TextStyle(fontSize:9,fontWeight:FontWeight.w800,color:Color(0xFF425148))),
+ ]))));
+ }
 }
 
 class PreVarsityPortalScreen extends StatefulWidget {
