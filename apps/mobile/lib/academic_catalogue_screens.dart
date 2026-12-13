@@ -22,7 +22,6 @@ class AcademicHubScreen extends StatefulWidget {
 
 class _AcademicHubScreenState extends State<AcademicHubScreen> {
  bool _lightTheme=true;
- bool _themeLoaded=false;
 
  @override void initState(){
   super.initState();
@@ -36,7 +35,6 @@ class _AcademicHubScreenState extends State<AcademicHubScreen> {
   } catch (_) {
    if(mounted)setState(()=>_lightTheme=true);
   }
-  if(mounted)setState(()=>_themeLoaded=true);
  }
  Future<void> _toggleTheme() async {
   final next=!_lightTheme;
