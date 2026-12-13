@@ -1,32 +1,128 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#070d1d"><title>Academic | CreatorVerse</title><meta name="description" content="Your connected CreatorVerse Academic dashboard."><link rel="stylesheet" href="tokens.css"><link rel="stylesheet" href="components.css"><link rel="stylesheet" href="pages.css"><link rel="stylesheet" href="responsive.css"><link rel="stylesheet" href="division-hub.css"><link rel="stylesheet" href="site-shell-base.css"><link rel="stylesheet" href="site-shell-finish.css"><style>
-.acad-shell{max-width:1000px;margin:28px auto;padding:0 18px 44px}
-.acad-head{margin:18px 0 24px}.acad-kicker{color:#e6bc55;font-size:10px;letter-spacing:1.4px;font-weight:900}
-.acad-head h1{font:800 clamp(28px,5vw,42px) 'Space Grotesk',sans-serif;margin:9px 0}
-.acad-muted{color:#9baeb0;line-height:1.6}.acad-head p{max-width:650px;color:#9baeb0;line-height:1.65;margin:0}
-.acad-path-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
-.acad-path-card{display:flex;flex-direction:column;gap:12px;min-height:210px;padding:22px;border:1px solid #29434a;border-radius:17px;background:linear-gradient(155deg,#102329,#0a1920);color:#eef7f2;text-decoration:none;transition:border-color .18s,transform .18s}
-.acad-path-card:hover,.acad-path-card:focus-visible{border-color:#18a878;transform:translateY(-2px);outline:none}
-.acad-path-icon{width:40px;height:40px;display:grid;place-items:center;border-radius:12px;background:#18a87820;color:#8de0c6;font-size:19px;font-weight:900}
-.acad-path-card b{font-size:17px;line-height:1.3}.acad-path-card span{color:#9baeb0;font-size:12px;line-height:1.6}
-.acad-path-card em{margin-top:auto;color:#8de0c6;font-style:normal;font-size:12px;font-weight:800}
-.acad-workspace-link{display:flex;align-items:center;gap:8px;margin-top:22px;padding-top:18px;border-top:1px solid #29434a;color:#9baeb0;font-size:12px}
-.acad-workspace-link a{color:#8de0c6;font-weight:800;text-decoration:none}.acad-admin-link{margin-left:auto;color:#e6bc55!important}
-@media(max-width:760px){.acad-path-grid{grid-template-columns:1fr}.acad-path-card{min-height:150px;padding:18px}.acad-workspace-link{flex-wrap:wrap}}
-</style><link rel="stylesheet" href="academic-redesign.css?v=20261211-1"></head><body data-page="academic"><div id="site-header"></div><main class="acad-shell">
-<a class="hub-back" href="index.html">← All divisions</a>
-<header class="acad-head">
-<span class="acad-kicker">CREATORVERSE · ACADEMIC</span>
-<h1>Choose your academic environment</h1>
-<p>CreatorVerse Academic is built around higher education and the examination journey that leads into university.</p>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f5f7f3">
+<title>EduPortal | CreatorVerse Academic</title>
+<meta name="description" content="Your CreatorVerse learning dashboard for exam preparation and university study.">
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="components.css">
+<link rel="stylesheet" href="pages.css">
+<link rel="stylesheet" href="responsive.css">
+<link rel="stylesheet" href="division-hub.css">
+<link rel="stylesheet" href="site-shell-base.css">
+<link rel="stylesheet" href="site-shell-finish.css">
+<link rel="stylesheet" href="academic-redesign.css?v=20261213-2">
+<style>
+:root{--edu-green:#087443;--edu-green2:#0c8a55;--edu-gold:#f2c94c;--edu-ink:#17251f;--edu-muted:#718078;--edu-line:#e2eae5;--edu-soft:#f4f8f5}
+body[data-page="academic"]{background:#f5f7f3!important;color:var(--edu-ink)!important}
+.edu-wrap{max-width:1180px;margin:0 auto;padding:22px 22px 100px}
+.edu-top{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:20px}
+.edu-brand{display:flex;align-items:center;gap:10px;color:var(--edu-green);font-weight:950;letter-spacing:.3px;font-size:19px}
+.edu-brand-mark{width:40px;height:40px;display:grid;place-items:center;border-radius:12px;background:var(--edu-green);color:var(--edu-gold);font-size:22px;box-shadow:0 7px 18px #08744322}
+.edu-user{display:flex;align-items:center;gap:10px;color:var(--edu-ink);font-size:13px;font-weight:750}
+.edu-avatar{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:#e6f2e9;color:var(--edu-green);font-weight:900}
+.edu-notice{width:38px;height:38px;border:1px solid var(--edu-line);border-radius:12px;background:#fff;color:var(--edu-green);font-size:18px}
+.edu-layout{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(270px,.8fr);gap:22px;align-items:start}
+.edu-main,.edu-side{min-width:0}
+.edu-greeting{margin:6px 0 17px}
+.edu-eyebrow{color:var(--edu-green);font-size:10px;font-weight:950;letter-spacing:1.5px}
+.edu-greeting h1{font-size:clamp(25px,4vw,34px);line-height:1.15;letter-spacing:-1px;color:var(--edu-ink);margin:7px 0}
+.edu-greeting p{color:var(--edu-muted);font-size:13px;margin:0}
+.edu-search{display:flex;align-items:center;gap:10px;background:#fff;border:1px solid var(--edu-line);border-radius:13px;padding:0 13px;margin:17px 0}
+.edu-search span{font-size:18px;color:#8a9a91}
+.edu-search input{width:100%;height:47px;border:0!important;outline:0;background:transparent!important;color:var(--edu-ink)!important;box-shadow:none!important;font-size:13px}
+.edu-search button{border:0;background:transparent;color:var(--edu-green);font-size:18px;padding:8px;cursor:pointer}
+.edu-hero{position:relative;overflow:hidden;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:178px;padding:23px;border-radius:20px;background:linear-gradient(120deg,#075b3b,#0b8a55);color:#fff;box-shadow:0 15px 34px #075b3b20}
+.edu-hero:after{content:"";position:absolute;width:220px;height:220px;border:30px solid #f2c94c26;border-radius:50%;right:-70px;top:-105px}
+.edu-hero-copy{position:relative;z-index:1;max-width:420px}
+.edu-hero-kicker{font-size:9px;font-weight:900;letter-spacing:1.3px;color:#ffe28a}
+.edu-hero h2{font-size:clamp(21px,3vw,29px);line-height:1.1;margin:9px 0 6px;color:#fff;letter-spacing:-.5px}
+.edu-hero p{font-size:12px;color:#e5f2e9;margin:0 0 15px}
+.edu-cta{display:inline-flex;align-items:center;gap:8px;background:var(--edu-gold);color:#173b29!important;text-decoration:none;padding:10px 15px;border-radius:999px;font-size:11px;font-weight:950}
+.edu-hero-art{position:relative;z-index:1;flex:0 0 120px;height:112px;display:grid;place-items:center;color:#ffdc69;font-size:70px;filter:drop-shadow(0 8px 8px #003d2a66)}
+.edu-section-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:22px 0 11px}
+.edu-section-head h2{font-size:15px;color:var(--edu-ink);margin:0;font-weight:900}
+.edu-section-head a{font-size:11px;color:var(--edu-green);font-weight:850;text-decoration:none}
+.edu-nav-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.edu-nav-card{min-height:148px;display:flex;flex-direction:column;justify-content:space-between;gap:10px;padding:16px;border-radius:17px;text-decoration:none!important;color:#fff!important;box-shadow:0 9px 22px #0c533019;transition:transform .18s,box-shadow .18s}
+.edu-nav-card:hover{transform:translateY(-3px);box-shadow:0 14px 26px #0c533026}
+.edu-nav-card.exam{background:linear-gradient(145deg,#087443,#075c3c)}
+.edu-nav-card.university{background:linear-gradient(145deg,#f4c83f,#e7ad1e);color:#193c2b!important}
+.edu-nav-icon{font-size:27px;line-height:1}
+.edu-nav-card strong{font-size:14px;line-height:1.25;max-width:190px}
+.edu-nav-card small{font-size:10px;line-height:1.4;opacity:.88}
+.edu-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}
+.edu-stat{background:#fff;border:1px solid var(--edu-line);border-radius:14px;padding:12px;min-width:0}
+.edu-stat-icon{font-size:17px;color:var(--edu-green)}
+.edu-stat strong{display:block;color:var(--edu-ink);font-size:19px;line-height:1.2;margin:6px 0 3px}
+.edu-stat span{display:block;color:var(--edu-muted);font-size:9px;line-height:1.3}
+.edu-session{display:flex;align-items:center;gap:11px;padding:12px;background:#fff;border:1px solid var(--edu-line);border-radius:14px;margin-bottom:9px}
+.edu-session-icon{width:38px;height:38px;display:grid;place-items:center;border-radius:11px;background:#e8f4ec;color:var(--edu-green);font-size:18px}
+.edu-session-copy{flex:1;min-width:0}
+.edu-session-copy strong{display:block;font-size:11px;color:var(--edu-ink)}
+.edu-session-copy span{display:block;font-size:9px;color:var(--edu-muted);margin-top:3px}
+.edu-session-tag{font-size:9px;font-weight:850;color:#805c00;background:#fff1bd;border-radius:999px;padding:6px 8px;white-space:nowrap}
+.edu-side-panel{background:#fff;border:1px solid var(--edu-line);border-radius:18px;padding:17px;margin-bottom:14px;box-shadow:0 10px 28px #0c392510}
+.edu-side-panel h3{font-size:14px;margin:0 0 12px;color:var(--edu-ink)}
+.edu-side-feature{display:flex;flex-direction:column;gap:10px;padding:16px;border-radius:14px;background:linear-gradient(145deg,#087443,#075b3b);color:#fff;text-decoration:none}
+.edu-side-feature .art{font-size:38px;color:#f8d65e}
+.edu-side-feature strong{font-size:14px}
+.edu-side-feature span{font-size:10px;color:#e5f2e9;line-height:1.5}
+.edu-progress{height:7px;border-radius:99px;background:#ffffff40;overflow:hidden}
+.edu-progress i{display:block;width:68%;height:100%;background:var(--edu-gold);border-radius:99px}
+.edu-mini-stat{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 0;color:var(--edu-muted);font-size:11px}
+.edu-mini-stat strong{color:var(--edu-ink);font-size:15px}
+.edu-tools{display:flex;gap:8px;flex-wrap:wrap}
+.edu-tools a{display:grid;place-items:center;width:38px;height:38px;border-radius:11px;background:#f0f6f1;border:1px solid var(--edu-line);color:var(--edu-green);text-decoration:none;font-size:16px}
+.edu-bottom-nav{position:fixed;z-index:50;left:50%;bottom:12px;transform:translateX(-50%);width:min(520px,calc(100% - 24px));display:flex;justify-content:space-around;gap:6px;padding:9px 10px calc(9px + env(safe-area-inset-bottom));border:1px solid #dfe8e1;border-radius:18px;background:#ffffffed;backdrop-filter:blur(16px);box-shadow:0 10px 35px #0b392222}
+.edu-bottom-nav a{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:52px;color:#718078!important;text-decoration:none!important;font-size:9px;font-weight:750}
+.edu-bottom-nav a b{font-size:17px;line-height:1;color:var(--edu-green)}
+.edu-bottom-nav a.active{color:var(--edu-green)!important}
+.edu-status{font-size:10px;color:var(--edu-muted);margin:12px 0 0}
+@media(max-width:760px){.edu-wrap{padding:14px 15px 110px}.edu-layout{grid-template-columns:1fr}.edu-side{display:grid;grid-template-columns:1fr 1fr;gap:12px}.edu-side-panel{margin:0}.edu-hero{min-height:160px;padding:19px}.edu-hero-art{flex-basis:84px;font-size:54px}.edu-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.edu-stat{padding:11px}.edu-stat strong{font-size:18px}.edu-nav-card{min-height:145px;padding:14px}}
+@media(max-width:430px){.edu-side{grid-template-columns:1fr}.edu-hero-art{display:none}.edu-brand{font-size:17px}.edu-user{font-size:11px}}
+</style>
+</head>
+<body data-page="academic">
+<div id="site-header"></div>
+<main class="edu-wrap">
+<header class="edu-top">
+ <div class="edu-brand"><span class="edu-brand-mark">🎓</span><span>EDUPORTAL</span></div>
+ <div class="edu-user"><span class="edu-avatar" id="eduAvatar">S</span><span id="eduGreeting">Hi, Student! 👋</span><button class="edu-notice" type="button" aria-label="Notifications" onclick="location.href='academic-news.html'">♧</button></div>
 </header>
-<section class="acad-path-grid" aria-label="Academic pathways">
-
-<a class="acad-path-card" href="academic-secondary.html"><span class="acad-path-icon" aria-hidden="true">01</span><b>University Entrance &amp; Examinations</b><span>JAMB/UTME, WAEC, NECO, GCE, Post-UTME, exam preparation, official examination portals and admission guidance.</span><em>Explore examination centre →</em></a>
-<a class="acad-path-card" href="academic-tertiary.html"><span class="acad-path-icon" aria-hidden="true">02</span><b>University &amp; Tertiary Education</b><span>Institutions, faculties, departments, programmes, levels, semesters, courses and student records.</span><em>Find your institution →</em></a>
-<a class="acad-path-card" href="academic-news.html"><span class="acad-path-icon" aria-hidden="true">03</span><b>Admission &amp; Academic News</b><span>Verified JAMB, WAEC, NECO, scholarship and university admission updates from official sources.</span><em>Read latest updates →</em></a>
-<a class="acad-path-card" href="community.html?category=Education"><span class="acad-path-icon" aria-hidden="true">04</span><b>Pre-varsity Community</b><span>Ask questions, share JAMB experiences and connect with other university aspirants.</span><em>Join the discussion →</em></a>
-<a class="acad-path-card" href="academic-aspirant-groups.html"><span class="acad-path-icon" aria-hidden="true">05</span><b>WhatsApp &amp; Study Groups</b><span>Discover verified aspirant groups and request access to school-specific communities.</span><em>Find a group →</em></a>
+<div class="edu-layout">
+<section class="edu-main">
+ <div class="edu-greeting"><span class="edu-eyebrow">CREATORVERSE · ACADEMIC</span><h1>Your learning, in one place.</h1><p>Prepare for exams, explore courses and stay on top of your university journey.</p></div>
+ <form class="edu-search" id="eduSearch"><span>⌕</span><input id="eduSearchInput" type="search" placeholder="Search courses, topics, mock tests…" aria-label="Search courses, topics and mock tests"><button type="submit" aria-label="Search">⚙</button></form>
+ <section class="edu-hero"><div class="edu-hero-copy"><span class="edu-hero-kicker">LEARN · PRACTISE · SUCCEED</span><h2>Excel in Your Exams! 🚀</h2><p>Live prep classes, practice tests and guided revision resources.</p><a class="edu-cta" href="academic-secondary.html">Join exam preparation <span>→</span></a></div><div class="edu-hero-art" aria-hidden="true">📚</div></section>
+ <div class="edu-section-head"><h2>Navigation Cards</h2><a href="academic-pathways.html">See all</a></div>
+ <section class="edu-nav-cards">
+  <a class="edu-nav-card exam" href="academic-secondary.html"><span class="edu-nav-icon">📝</span><strong>Pre-Varsity &amp; Exam Prep</strong><small>Practice tests, syllabi &amp; revision guides</small></a>
+  <a class="edu-nav-card university" href="academic-tertiary.html"><span class="edu-nav-icon">🏛️</span><strong>University Portal</strong><small>Course registry, lecture materials &amp; CGPA tracker</small></a>
+ </section>
+ <div class="edu-section-head"><h2>Quick Stats</h2><a href="academic-progress.html">See all</a></div>
+ <section class="edu-stats" aria-label="Learning statistics">
+  <div class="edu-stat"><span class="edu-stat-icon">◷</span><strong id="eduStudyTime">—</strong><span>Study Time</span></div>
+  <div class="edu-stat"><span class="edu-stat-icon">◎</span><strong id="eduMockAverage">—</strong><span>Mock Average</span></div>
+  <div class="edu-stat"><span class="edu-stat-icon">▣</span><strong id="eduActiveCourses">—</strong><span>Active Courses</span></div>
+  <div class="edu-stat"><span class="edu-stat-icon">♨</span><strong id="eduDayStreak">—</strong><span>Day Streak</span></div>
+ </section>
+ <div class="edu-section-head"><h2>Upcoming Live Sessions</h2><a href="academic-timetable.html">See all</a></div>
+ <a class="edu-session" href="academic-timetable.html"><span class="edu-session-icon">◉</span><span class="edu-session-copy"><strong>Explore upcoming classes</strong><span>View your academic timetable and live learning sessions</span></span><span class="edu-session-tag">View schedule</span></a>
+ <p class="edu-status" id="academicHomeStatus" aria-live="polite"></p>
 </section>
-<div class="acad-workspace-link"><a href="academic-dashboard.html">My learning dashboard</a><span>Lessons · practice · progress · study planning</span><a href="academic-profile.html">My university academic profile</a><a class="acad-admin-link" href="academic-admin.html" id="academicAdminLink" hidden>Academic administration</a></div>
-<p class="acad-muted" id="academicHomeStatus" aria-live="polite"></p>
-</main><div id="site-footer"></div><script src="layout.js"></script><script src="nav.js"></script><script src="config.js"></script><script src="cv-data.js"></script><script src="auth.js"></script><script src="site.js"></script><script src="academic-home.js"></script></body></html>
+<aside class="edu-side">
+ <section class="edu-side-panel"><h3>Featured Learning Space</h3><a class="edu-side-feature" href="academic-secondary.html"><span class="art">🎓</span><strong>Pre-Varsity &amp; Exam Prep</strong><span>Practice tests, syllabi and revision guides. Build your preparation step by step.</span><div class="edu-progress" aria-label="Learning progress preview"><i></i></div></a></section>
+ <section class="edu-side-panel"><h3>Your Academic Shortcuts</h3><div class="edu-mini-stat"><span>University profile</span><strong>↗</strong></div><div class="edu-mini-stat"><span>Study planner</span><strong>↗</strong></div><div class="edu-tools"><a href="academic-profile.html" aria-label="Academic profile">♙</a><a href="academic-planner.html" aria-label="Study planner">▤</a><a href="academic-library.html" aria-label="Learning library">⌕</a><a href="academic-news.html" aria-label="Academic news">▧</a></div></section>
+</aside>
+</div>
+</main>
+<nav class="edu-bottom-nav" aria-label="Academic navigation">
+ <a class="active" href="academic.html"><b>⌂</b>Home</a><a href="academic-library.html"><b>▤</b>Courses</a><a href="academic-timetable.html"><b>◉</b>Live</a><a href="academic-progress.html"><b>▥</b>Analytics</a><a href="academic-profile.html"><b>♙</b>Profile</a>
+</nav>
+<div id="site-footer"></div>
+<script src="layout.js"></script><script src="nav.js"></script><script src="config.js"></script><script src="cv-data.js"></script><script src="auth.js"></script><script src="site.js"></script><script src="academic-home.js?v=20261213-2"></script>
+</body>
+</html>
