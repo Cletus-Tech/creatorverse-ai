@@ -608,16 +608,23 @@ class _UniversityStudentPortalScreenState extends State<UniversityStudentPortalS
 class _AcademicFeatureCard extends StatelessWidget {
  final IconData icon;final String number,title,detail;final Color tint;final VoidCallback onTap;
  const _AcademicFeatureCard({required this.icon,required this.number,required this.title,required this.detail,required this.tint,required this.onTap});
- @override Widget build(BuildContext context)=>Material(color:_academicPanel,borderRadius:BorderRadius.circular(18),child:InkWell(borderRadius:BorderRadius.circular(18),onTap:onTap,child:Container(padding:const EdgeInsets.all(16),decoration:BoxDecoration(borderRadius:BorderRadius.circular(18),border:Border.all(color:const Color(0xFFE0E9E3))),child:Row(children:[
-  Container(width:52,height:58,decoration:BoxDecoration(color:tint,borderRadius:BorderRadius.circular(15)),child:Icon(icon,color:_academicGreen,size:26)),
-  const SizedBox(width:13),
-  Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-   Text(number,style:const TextStyle(color:_academicGold,fontSize:9,fontWeight:FontWeight.w900,letterSpacing:1)),
-   const SizedBox(height:4),Text(title,style:const TextStyle(fontWeight:FontWeight.w900,fontSize:15,color:Color(0xFF17251F))),
-   const SizedBox(height:5),Text(detail,style:const TextStyle(color:Color(0xFF68776F),fontSize:11,height:1.45)),
-   const SizedBox(height:8),const Text('EXPLORE  →',style:TextStyle(color:_academicGreen,fontSize:10,fontWeight:FontWeight.w900,letterSpacing:.5)),
-  ])),
- ]))));
+ @override Widget build(BuildContext context){
+  final colors=Theme.of(context).colorScheme;
+  final dark=Theme.of(context).brightness==Brightness.dark;
+  final text=dark?const Color(0xFFF2F7F5):const Color(0xFF17251F);
+  final mutedText=dark?const Color(0xFF9BAEAA):const Color(0xFF68776F);
+  final border=dark?const Color(0xFF20383D):const Color(0xFFE0E9E3);
+  return Material(color:colors.surface,borderRadius:BorderRadius.circular(18),child:InkWell(borderRadius:BorderRadius.circular(18),onTap:onTap,child:Container(padding:const EdgeInsets.all(16),decoration:BoxDecoration(borderRadius:BorderRadius.circular(18),border:Border.all(color:border)),child:Row(children:[
+   Container(width:52,height:58,decoration:BoxDecoration(color:tint,borderRadius:BorderRadius.circular(15)),child:Icon(icon,color:colors.primary,size:26)),
+   const SizedBox(width:13),
+   Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+    Text(number,style:TextStyle(color:colors.secondary,fontSize:9,fontWeight:FontWeight.w900,letterSpacing:1)),
+    const SizedBox(height:4),Text(title,style:TextStyle(fontWeight:FontWeight.w900,fontSize:15,color:text)),
+    const SizedBox(height:5),Text(detail,style:TextStyle(color:mutedText,fontSize:11,height:1.45)),
+    const SizedBox(height:8),Text('EXPLORE  →',style:TextStyle(color:colors.primary,fontSize:10,fontWeight:FontWeight.w900,letterSpacing:.5)),
+   ])),
+  ]))));
+ }
 }
 class AcademicPathwaysScreen extends StatelessWidget {
  const AcademicPathwaysScreen({super.key});
