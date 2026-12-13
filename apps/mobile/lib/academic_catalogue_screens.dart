@@ -97,41 +97,26 @@ class _AcademicHubScreenState extends State<AcademicHubScreen> {
           Text('EDUPORTAL',style:TextStyle(fontWeight:FontWeight.w900,fontSize:17,color:primary,letterSpacing:.3)),
           Text('CREATORVERSE ACADEMIC',style:TextStyle(fontWeight:FontWeight.w800,fontSize:9,color:bodyText,letterSpacing:1.05)),
          ])),
+         Material(
+          color:_lightTheme?const Color(0xFFE8F3EC):const Color(0xFF173629),
+          borderRadius:BorderRadius.circular(22),
+          child:InkWell(
+           borderRadius:BorderRadius.circular(22),
+           onTap:_toggleTheme,
+           child:Padding(
+            padding:const EdgeInsets.symmetric(horizontal:10,vertical:8),
+            child:Row(mainAxisSize:MainAxisSize.min,children:[
+             Icon(_lightTheme?Icons.light_mode_outlined:Icons.dark_mode_outlined,color:primary,size:17),
+             const SizedBox(width:5),
+             Text(_lightTheme?'Light':'Dark',style:TextStyle(color:primary,fontSize:11,fontWeight:FontWeight.w800)),
+            ]),
+           ),
+          ),
+         ),
          IconButton(tooltip:'Notifications',onPressed:()=>_open(context,const student.AcademicOverviewScreen()),icon:Icon(Icons.notifications_none_outlined,color:primary,size:23)),
          CircleAvatar(radius:17,backgroundColor:_lightTheme?const Color(0xFFE5F1E8):const Color(0xFF173629),child:Text(firstName.isEmpty?'S':firstName[0].toUpperCase(),style:TextStyle(color:primary,fontWeight:FontWeight.w900))),
         ]),
-        const SizedBox(height:12),
-        Container(
-         padding:const EdgeInsets.symmetric(horizontal:12,vertical:10),
-         decoration:BoxDecoration(
-          color:surface,
-          borderRadius:BorderRadius.circular(15),
-          border:Border.all(color:border),
-         ),
-         child:Row(children:[
-          Icon(Icons.palette_outlined,color:primary,size:20),
-          const SizedBox(width:9),
-          Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-           Text('Appearance',style:TextStyle(color:heading,fontSize:12,fontWeight:FontWeight.w800)),
-           Text(_lightTheme?'EduPortal light theme':'CreatorVerse dark theme',style:TextStyle(color:bodyText,fontSize:10)),
-          ])),
-          SegmentedButton<bool>(
-           showSelectedIcon:false,
-           segments:const [
-            ButtonSegment<bool>(value:true,icon:Icon(Icons.light_mode_outlined,size:15),label:Text('Light')),
-            ButtonSegment<bool>(value:false,icon:Icon(Icons.dark_mode_outlined,size:15),label:Text('Dark')),
-           ],
-           selected:<bool>{_lightTheme},
-           onSelectionChanged:(selection){if(selection.isNotEmpty&&selection.first!=_lightTheme)_toggleTheme();},
-           style:ButtonStyle(
-            visualDensity:VisualDensity.compact,
-            textStyle:const WidgetStatePropertyAll(TextStyle(fontSize:11,fontWeight:FontWeight.w700)),
-            padding:const WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal:9,vertical:7)),
-           ),
-          ),
-         ]),
-        ),
-        const SizedBox(height:19),
+        const SizedBox(height:20),
         Text('Hi, $firstName',style:TextStyle(fontSize:23,fontWeight:FontWeight.w900,color:heading,letterSpacing:-.5)),
         const SizedBox(height:4),
         Text('Your learning journey, all in one place.',style:TextStyle(fontSize:12,color:bodyText)),
