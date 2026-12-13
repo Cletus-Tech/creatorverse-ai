@@ -136,15 +136,6 @@ class _AcademicDashboardNavCard extends StatelessWidget {
  );
 }
 
-class _AcademicHomeSpaceCard extends StatelessWidget {
- final IconData icon;final String title,detail;final Color tint;final VoidCallback onTap;
- const _AcademicHomeSpaceCard({required this.icon,required this.title,required this.detail,required this.tint,required this.onTap});
- @override Widget build(BuildContext context)=>Material(color:Colors.white,borderRadius:BorderRadius.circular(16),child:InkWell(onTap:onTap,borderRadius:BorderRadius.circular(16),child:Container(padding:const EdgeInsets.all(13),decoration:BoxDecoration(borderRadius:BorderRadius.circular(16),border:Border.all(color:const Color(0xFFE1E9E1))),child:Column(crossAxisAlignment:CrossAxisAlignment.start,mainAxisAlignment:MainAxisAlignment.spaceBetween,children:[
-  Row(children:[Container(width:35,height:35,decoration:BoxDecoration(color:tint,borderRadius:BorderRadius.circular(10)),child:Icon(icon,color:_academicGreen,size:20)),const Spacer(),const Icon(Icons.chevron_right_rounded,color:_academicGreen,size:20)]),
-  Text(title,style:const TextStyle(color:Color(0xFF17251F),fontWeight:FontWeight.w900,fontSize:12)),
-  Text(detail,style:const TextStyle(color:_academicMuted,fontSize:10,height:1.35),maxLines:2,overflow:TextOverflow.ellipsis),
- ]))));
- }
 class _AcademicQuickAccess extends StatelessWidget {
  final IconData icon;final String title;final VoidCallback onTap;
  const _AcademicQuickAccess({required this.icon,required this.title,required this.onTap});
