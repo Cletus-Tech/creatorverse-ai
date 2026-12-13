@@ -87,7 +87,7 @@ function mount(root,db,user,role){
       payload.tags=String(payload.tags||'').split(',').map(x=>x.trim()).filter(Boolean);
       if(payload.published){
         if(payload.verification_status!=='verified')throw Error('Verify this update before publishing it.');
-        if(!payload.source_url||!/^https?:\\/\\//i.test(payload.source_url))throw Error('Add a valid official source URL before publishing.');
+        if(!payload.source_url||!/^https?:\/\//i.test(payload.source_url))throw Error('Add a valid official source URL before publishing.');
         if(!payload.published_at)payload.published_at=new Date().toISOString();
       }
       if(payload.published_at)payload.published_at=new Date(payload.published_at).toISOString();
