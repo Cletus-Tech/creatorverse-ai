@@ -420,6 +420,7 @@ begin
  if v_count<>v_expected then raise exception 'Grade every submitted manual response before finalising this result';end if;
  v_final:=coalesce(v_attempt.score,0)+v_manual_score;
  update public.academic_assessment_attempts set score=v_final,grading_status='graded',
+  status=case when status='flagged' then 'submitted' else status end,
   graded_by=v_user,graded_at=now(),grader_feedback=nullif(btrim(p_feedback),'')
  where id=p_attempt_id;
  return jsonb_build_object('status','graded','score',v_final,'max_score',v_attempt.max_score,
