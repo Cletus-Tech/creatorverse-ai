@@ -269,7 +269,7 @@ begin
    else v_options:=v_q.options;end if;
    v_result:=v_result||jsonb_build_array(jsonb_build_object(
     'id',v_q.id,'prompt',v_q.prompt,'question_type',v_q.question_type,'options',v_options,
-    'question_payload',coalesce(v_q.question_payload,'{}'::jsonb)-'rubric','points',v_q.points,'sort_order',v_index
+    'question_payload',coalesce(v_q.question_payload,'{}'::jsonb)-'rubric'-'accepted_answers'-'tolerance'-'hotspot_target'-'correct_answer'-'answer_tolerance','points',v_q.points,'sort_order',v_index
    ));
   end if;
  end loop;
