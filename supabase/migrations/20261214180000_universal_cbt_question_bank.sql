@@ -127,10 +127,10 @@ begin
    raise exception 'Ordering questions need at least two items and a complete ordered answer key';
   end if;
   if v_type='matching' and (
-   jsonb_object_length(v_answer)<>jsonb_array_length(v_payload->'match_pairs')
+   (select count(*) from jsonb_object_keys(v_answer))<>jsonb_array_length(v_payload->'match_pairs')
    or exists(select 1 from jsonb_array_elements(v_payload->'match_pairs') p where nullif(p->>'id','') is null or not (v_answer ? (p->>'id')))
    or exists(select 1 from jsonb_each_text(v_answer) a(key,value) where not exists(select 1 from jsonb_array_elements(v_payload->'match_options') o where o->>'id'=a.value))
-   or (select count(distinct a.value) from jsonb_each_text(v_answer) a(key,value))<>jsonb_object_length(v_answer)
+   or (select count(distinct a.value) from jsonb_each_text(v_answer) a(key,value))<>(select count(*) from jsonb_object_keys(v_answer))
   ) then raise exception 'Matching answer keys must map every left item to a unique valid right option'; end if;
   if v_type='ordering' and (
    exists(select 1 from jsonb_array_elements(v_payload->'order_items') o where nullif(o->>'id','') is null or nullif(o->>'text','') is null)
