@@ -18,7 +18,7 @@ async function load(){
  attempts.forEach(function(attempt){
   var card=el('section','aqb-panel aqb-list'),manual=(questions.data||[]).filter(q=>q.assessment_id===attempt.assessment_id&&isManual(q)&&attempt.answers&&attempt.answers[q.id]!=null&&(!Array.isArray(attempt.question_order)||attempt.question_order.length===0||attempt.question_order.includes(q.id)));
   card.append(el('h2','',titles[attempt.assessment_id]||'Assessment'),el('p','aqb-muted','Candidate: '+attempt.user_id+' · Submitted: '+new Date(attempt.submitted_at).toLocaleString()+' · Status: '+attempt.status+' · Auto-marked: '+(attempt.score||0)+' / '+(attempt.max_score||0)));
-  var scores={},scoreFields=[];
+  var scores={},scoreFields=[];if(attempt.status==='flagged'&&!manual.length)card.appendChild(el('p','aqb-feedback error','This attempt was auto-submitted by proctoring and contains no subjective responses. Review the event history, then finalise the objective score to resolve the flag.'));
   manual.forEach(function(q,index){
    var answer=attempt.answers&&attempt.answers[q.id],box=el('div','aqb-row');box.style.cssText='padding:14px 0;border-bottom:1px solid #dce5df';
    box.append(el('p','', (index+1)+'. '+q.prompt),el('span','aqb-tag',q.question_type.replace(/_/g,' ')+' · '+q.points+' marks'));
@@ -27,12 +27,12 @@ async function load(){
    var field=el('label','aqb-field');field.appendChild(el('span','', 'Awarded marks (0–'+q.points+')'));var input=el('input');input.type='number';input.min='0';input.max=String(q.points);input.step='0.01';input.value='0';field.appendChild(input);box.appendChild(field);scoreFields.push({id:q.id,max:Number(q.points),input:input});card.appendChild(box);
   });
   var feedback=el('label','aqb-field');feedback.style.marginTop='12px';feedback.appendChild(el('span','','Examiner feedback'));var note=el('textarea');note.rows=3;note.placeholder='Feedback visible according to the result release policy';feedback.appendChild(note);card.appendChild(feedback);
-  var save=el('button','aqb-button','Finalise grading');save.type='button';save.addEventListener('click',async function(){
+  var save=el('button','aqb-button',attempt.status==='flagged'&&!manual.length?'Resolve proctoring review':'Finalise grading');save.type='button';save.addEventListener('click',async function(){
    var payload={};for(var i=0;i<scoreFields.length;i++){var f=scoreFields[i],n=Number(f.input.value);if(!Number.isFinite(n)||n<0||n>f.max){showError('Check the mark entered for each question.');return;}payload[f.id]=n;}
    if(Object.keys(payload).length!==manual.length){showError('All subjective questions must be graded.');return;}
    save.disabled=true;save.textContent='Saving grade…';
    try{var out=await db.rpc('admin_grade_academic_assessment_attempt',{p_attempt_id:attempt.id,p_question_scores:payload,p_feedback:note.value||null});if(out.error)throw out.error;save.textContent='Graded · '+out.data.percentage+'%';await load();}
-   catch(e){showError(e.message||'Could not save grading.');save.disabled=false;save.textContent='Finalise grading';}
+   catch(e){showError(e.message||'Could not save grading.');save.disabled=false;save.textContent=attempt.status==='flagged'&&!manual.length?'Resolve proctoring review':'Finalise grading';}
   });card.appendChild(save);root.appendChild(card);
  });
 }
