@@ -18,11 +18,24 @@ function handleFlag(message){
  if(submitted)return;submitted=true;clearInterval(timer);Object.keys(saveTimers).forEach(function(k){clearTimeout(saveTimers[k])});
  showResult({status:'flagged',message:message||'The proctoring threshold was reached. Your examination was automatically submitted and locked for administrator review.'});
 }
+function pauseForMonitoringDisconnect(){
+ if(monitorDisconnected||submitted)return;monitorDisconnected=true;
+ clearInterval(timer);clearInterval(saveTimer);stopMonitor();
+ host.querySelectorAll('input,textarea,button,select').forEach(function(node){node.disabled=true;});
+ setMonitorText('Strict monitoring connection lost · exam paused · reconnect to submit the violation');
+}
+function retryMonitoringAfterReconnect(){
+ if(!monitorDisconnected||submitted||!attempt)return;
+ db.rpc('record_academic_assessment_proctoring_event',{p_attempt_id:attempt.attempt_id,p_event_type:'camera_error',p_details:{reason:'strict_monitoring_connection_restored_after_disconnect'}})
+ .then(function(r){if(r.error)throw r.error;monitorDisconnected=false;if(r.data&&r.data.status==='flagged')handleFlag('Strict monitoring was interrupted. Your exam was automatically submitted and locked for administrator review.');else if(r.data&&r.data.status==='expired')showResult(r.data);})
+ .catch(function(e){console.warn('Strict monitoring is still unavailable',e);});
+}
+window.addEventListener('online',retryMonitoringAfterReconnect);
 function recordEvent(type,details){
- if(!attempt||submitted||!assessment||assessment.proctoring_mode==='none')return;
+ if(!attempt||submitted||monitorDisconnected||!assessment||assessment.proctoring_mode==='none')return;
  db.rpc('record_academic_assessment_proctoring_event',{p_attempt_id:attempt.attempt_id,p_event_type:type,p_details:details||{}})
  .then(function(r){if(r.error)throw r.error;if(r.data&&r.data.status==='flagged')handleFlag('The proctoring threshold was reached. Your examination was automatically submitted and locked for administrator review.');})
- .catch(function(e){console.warn('Proctoring event could not be recorded',e);setMonitorText('Monitoring connection interrupted · reconnecting');});
+ .catch(function(e){console.warn('Proctoring event could not be recorded',e);setMonitorText('Monitoring connection interrupted · reconnecting');if(assessment.proctoring_mode==='strict')pauseForMonitoringDisconnect();});
 }
 function focusChange(isAway,source){
  if(away===isAway)return;away=isAway;
