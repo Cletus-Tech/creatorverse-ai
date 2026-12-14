@@ -71,7 +71,7 @@ function mount(root,db,user,role){
       payload.updated_at=new Date().toISOString();
     }
     if(spec.table==='academic_assessments'){
-      if(payload.proctoring_mode==='strict'){payload.require_camera=true;payload.require_fullscreen=true;payload.auto_submit_on_violation=true;if(controls.require_camera)controls.require_camera.checked=true;if(controls.require_fullscreen)controls.require_fullscreen.checked=true;if(controls.auto_submit_on_violation)controls.auto_submit_on_violation.checked=true;}
+      if(payload.proctoring_mode==='strict'){payload.require_camera=true;payload.require_fullscreen=true;payload.auto_submit_on_violation=true;if(payload.max_focus_losses==null)payload.max_focus_losses=1;if(payload.max_proctoring_violations==null)payload.max_proctoring_violations=2;if(controls.require_camera)controls.require_camera.checked=true;if(controls.require_fullscreen)controls.require_fullscreen.checked=true;if(controls.auto_submit_on_violation)controls.auto_submit_on_violation.checked=true;}
       if(payload.proctoring_mode==='face_presence'){payload.require_camera=true;if(controls.require_camera)controls.require_camera.checked=true;}
       if(payload.opens_at)payload.opens_at=new Date(payload.opens_at).toISOString();
       if(payload.closes_at)payload.closes_at=new Date(payload.closes_at).toISOString();
