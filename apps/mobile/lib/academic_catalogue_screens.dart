@@ -1441,7 +1441,7 @@ class _AssessmentRunnerScreenState extends State<AssessmentRunnerScreen> with Wi
  CameraController? cameraController;
  FaceDetector? faceDetector;
  int secondsLeft=0,currentQuestion=0,missingFaceChecks=0;
- int? lastFaceCount;int multipleFaceChecks=0;DateTime? lastLookAwayEvent;
+ int? lastFaceCount;int multipleFaceChecks=0;DateTime? lastLookAwayEvent,cameraReadyAt;double? baselineYaw,baselinePitch,baselineRoll;
 
  @override void initState(){super.initState();WidgetsBinding.instance.addObserver(this);_start();}
  @override void dispose(){
@@ -1468,7 +1468,7 @@ class _AssessmentRunnerScreenState extends State<AssessmentRunnerScreen> with Wi
    if(cameraRequired)'This exam uses the front camera for on-device face-presence and head-direction checks. Temporary frames are processed locally and deleted after each check; images are not uploaded.',
    'The app records monitoring events such as a missing face, multiple faces or leaving the exam screen. These event records may be reviewed by an administrator.',
    if(fullscreen)'The exam uses immersive full-screen mode. This is not device-owner kiosk lockdown; leaving the app can still be possible and may be recorded.',
-   'This feature checks face presence only. It does not identify you or perform biometric identity matching.'
+   'The monitor checks face presence and significant head turns. It does not identify you or perform biometric identity matching.'
   ].join('\n\n');
   return await showDialog<bool>(context:context,barrierDismissible:false,builder:(ctx)=>AlertDialog(
    title:const Text('Examination monitoring & consent'),
@@ -1551,7 +1551,7 @@ class _AssessmentRunnerScreenState extends State<AssessmentRunnerScreen> with Wi
    final faces=await detector.processImage(InputImage.fromFilePath(shot.path));
    if(faces.isEmpty){
     multipleFaceChecks=0;missingFaceChecks++;
-    if(lastFaceCount!=0||missingFaceChecks%3==1)await _record('face_missing',{'face_count':0,'check':missingFaceChecks});
+    if(cameraReadyAt!=null&&DateTime.now().difference(cameraReadyAt!)>=const Duration(seconds:8)&&(lastFaceCount==1||missingFaceChecks%3==0))await _record('face_missing',{'face_count':0,'check':missingFaceChecks});
     faceStatus='No face detected';
    }else if(faces.length>1){
     missingFaceChecks=0;multipleFaceChecks++;
@@ -1561,7 +1561,8 @@ class _AssessmentRunnerScreenState extends State<AssessmentRunnerScreen> with Wi
     missingFaceChecks=0;multipleFaceChecks=0;
     if(lastFaceCount!=1)await _record('face_present',{'face_count':1});
     final yaw=faces.first.headEulerAngleY,pitch=faces.first.headEulerAngleX,roll=faces.first.headEulerAngleZ;
-    if(((yaw??0).abs()>25||(pitch??0).abs()>25||(roll??0).abs()>35)&&(lastLookAwayEvent==null||DateTime.now().difference(lastLookAwayEvent!)>const Duration(seconds:8))){lastLookAwayEvent=DateTime.now();await _record('face_looking_away',{'head_yaw_degrees':yaw,'head_pitch_degrees':pitch,'head_roll_degrees':roll});}
+    if(baselineYaw==null){baselineYaw=yaw??0;baselinePitch=pitch??0;baselineRoll=roll??0;faceStatus='Face position calibrated';}
+    else if((((yaw??baselineYaw!)-baselineYaw!).abs()>25||((pitch??baselinePitch!)-baselinePitch!).abs()>25||((roll??baselineRoll!)-baselineRoll!).abs()>35)&&(lastLookAwayEvent==null||DateTime.now().difference(lastLookAwayEvent!)>const Duration(seconds:8))){lastLookAwayEvent=DateTime.now();await _record('face_looking_away',{'head_yaw_degrees':yaw,'head_pitch_degrees':pitch,'head_roll_degrees':roll,'baseline_calibrated':true});}
     faceStatus='One face detected';
    }
    lastFaceCount=faces.length;
