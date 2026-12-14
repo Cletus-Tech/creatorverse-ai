@@ -27,10 +27,11 @@ function pauseForMonitoringDisconnect(){
 function retryMonitoringAfterReconnect(){
  if(!monitorDisconnected||submitted||!attempt)return;
  db.rpc('record_academic_assessment_proctoring_event',{p_attempt_id:attempt.attempt_id,p_event_type:'camera_error',p_details:{reason:'strict_monitoring_connection_restored_after_disconnect'}})
- .then(function(r){if(r.error)throw r.error;monitorDisconnected=false;if(r.data&&r.data.status==='flagged')handleFlag('Strict monitoring was interrupted. Your exam was automatically submitted and locked for administrator review.');else if(r.data&&r.data.status==='expired')showResult(r.data);})
+ .then(function(r){if(r.error)throw r.error;monitorDisconnected=false;if(r.data&&r.data.status==='flagged')handleFlag('Strict monitoring was interrupted. Your exam was automatically submitted and locked for administrator review.');else if(r.data&&r.data.status==='expired')showResult(r.data);else handleFlag('Strict monitoring was interrupted. Your examination was locked for administrator review.');})
  .catch(function(e){console.warn('Strict monitoring is still unavailable',e);});
 }
 window.addEventListener('online',retryMonitoringAfterReconnect);
+window.addEventListener('offline',function(){if(assessment&&assessment.proctoring_mode==='strict')pauseForMonitoringDisconnect();});
 function recordEvent(type,details){
  if(!attempt||submitted||monitorDisconnected||!assessment||assessment.proctoring_mode==='none')return;
  db.rpc('record_academic_assessment_proctoring_event',{p_attempt_id:attempt.attempt_id,p_event_type:type,p_details:details||{}})
