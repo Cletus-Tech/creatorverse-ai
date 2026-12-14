@@ -117,6 +117,7 @@ function startFaceMonitor(video){
  monitorFrame=requestAnimationFrame(loop);
 }
 async function loadFaceLandmarker(){
+ if(!window.vision)await new Promise(function(resolve,reject){var done=false;var timer=setTimeout(function(){if(!done){done=true;reject(Error('The secure face-detection component did not load. Check your connection and try again.'));}},15000);window.addEventListener('cv-vision-ready',function(){if(!done){done=true;clearTimeout(timer);resolve();}},{once:true});window.addEventListener('cv-vision-error',function(){if(!done){done=true;clearTimeout(timer);reject(Error('Face-detection could not be loaded. Check your connection and try again.'));}},{once:true});});
  if(!window.vision||!window.vision.FilesetResolver||!window.vision.FaceLandmarker)throw Error('The secure face-detection component did not load. Check your connection and try again.');
  var vision=window.vision,wasm='https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.22/wasm';
  var files=await vision.FilesetResolver.forVisionTasks(wasm),opts={baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task',delegate:'GPU'},runningMode:'VIDEO',numFaces:2,outputFaceBlendshapes:false,outputFacialTransformationMatrixes:false};
@@ -131,7 +132,7 @@ function renderQuestions(){
  if(cameraStream){
   var panel=el('div','assess-camera-panel'),video=el('video','assess-camera-preview');video.autoplay=true;video.muted=true;video.playsInline=true;video.srcObject=cameraStream;
   var status=el('p','assess-save-status','Starting camera monitor…');status.dataset.cameraStatus='1';panel.append(video,status);host.appendChild(panel);
-  video.play().then(function(){if(faceLandmarker)startFaceMonitor(video)}).catch(function(e){recordEvent('camera_error',{message:String(e.message||e).slice(0,160)});});
+  video.play().catch(function(e){recordEvent('camera_error',{message:String(e.message||e).slice(0,160)});});
   monitorStatus=status;
  }
  var clock=el('div','assess-timer','Time remaining: --:--');host.appendChild(clock);
