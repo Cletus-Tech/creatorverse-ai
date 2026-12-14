@@ -31,7 +31,7 @@ function renderQuestions(){
  questions.forEach(function(q,i){
   var type=q.question_type,payload=q.question_payload||{},card=el('article','assess-question');
   card.appendChild(el('h3','',(i+1)+'. '+q.prompt));
-  if(payload.passage)card.appendChild(el('div','assess-passage',payload.passage));
+  if(payload.passage)card.appendChild(el('div','assess-passage',payload.passage));if(payload.mathematical_expression)card.appendChild(el('div','assess-passage',payload.mathematical_expression));
   var saved=attempt.answers&&attempt.answers[q.id];
   function textField(multiline,placeholder,value){var node=el(multiline?'textarea':'input');if(!multiline)node.type='text';node.dataset.q=q.id;node.value=value==null?'':String(value);node.placeholder=placeholder||'Enter your answer';node.style.cssText='width:100%;box-sizing:border-box;padding:12px;border-radius:9px;background:#fff;color:#14251e;border:1px solid #b8c9c0;min-height:'+(multiline?'120px':'42px');node.addEventListener('input',function(){queueSave(q)});card.appendChild(node);return node;}
   if(type==='single_choice'||type==='multiple_choice'||type==='true_false'||(type==='passage'&&(q.options||[]).length)){
