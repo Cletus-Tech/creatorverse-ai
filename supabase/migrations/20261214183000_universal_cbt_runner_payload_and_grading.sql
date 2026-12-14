@@ -78,6 +78,7 @@ create table if not exists public.academic_assessment_proctoring_events (
 create index if not exists academic_assessment_proctoring_events_attempt_idx
  on public.academic_assessment_proctoring_events(attempt_id,created_at desc);
 alter table public.academic_assessment_proctoring_events enable row level security;
+drop policy if exists academic_assessment_proctoring_events_own_read on public.academic_assessment_proctoring_events;
 drop policy if exists academic_assessment_proctoring_events_admin_read on public.academic_assessment_proctoring_events;
 create policy academic_assessment_proctoring_events_admin_read on public.academic_assessment_proctoring_events
  for select to authenticated
@@ -328,7 +329,7 @@ begin
   proctoring_status=v_status where id=p_attempt_id;
  if v_flag then
   v_submit:=academic_private.submit_academic_assessment(p_attempt_id,'{}'::jsonb);
-  update public.academic_assessment_attempts set status='flagged',proctoring_status='flagged',submitted_at=coalesce(submitted_at,now())
+  update public.academic_assessment_attempts set status='flagged',proctoring_status='flagged',grading_status='pending_review',submitted_at=coalesce(submitted_at,now())
   where id=p_attempt_id;
  end if;
  return jsonb_build_object('status',case when v_flag then 'flagged' else 'in_progress' end,
@@ -336,6 +337,29 @@ begin
   'auto_submitted',v_flag,'submission',v_submit);
 end;
 $$;
+
+drop policy if exists academic_assessment_attempts_own_read on public.academic_assessment_attempts;
+
+create or replace function academic_private.get_my_academic_assessment_history()
+returns jsonb language plpgsql security definer set search_path=pg_catalog,public,auth,academic_private as $
+declare v_user uuid:=auth.uid();v_result jsonb;
+begin
+ if v_user is null then raise exception 'Sign in to view your assessment history';end if;
+ select coalesce(jsonb_agg(jsonb_build_object(
+  'id',a.id,'assessment_id',a.assessment_id,'title',a.title,'assessment_type',a.assessment_type,
+  'status',a.status,'grading_status',a.grading_status,'score',case when a.status='flagged' or a.grading_status='pending_review' then null else a.score end,
+  'max_score',a.max_score,'percentage',case when a.status<>'flagged' and a.grading_status<>'pending_review' and coalesce(a.max_score,0)>0 then round(a.score/a.max_score*100,2) else null end,
+  'started_at',a.started_at,'submitted_at',a.submitted_at,'proctoring_status',a.proctoring_status,
+  'proctoring_violation_count',a.proctoring_violation_count,'focus_loss_count',a.focus_loss_count
+ ) order by a.started_at desc),'[]'::jsonb) into v_result
+ from (
+  select t.*,e.title,e.assessment_type from public.academic_assessment_attempts t
+  join public.academic_assessments e on e.id=t.assessment_id
+  where t.user_id=v_user order by t.started_at desc limit 30
+ ) a;
+ return v_result;
+end;
+$;
 
 create or replace function academic_private.admin_grade_academic_assessment_attempt(
  p_attempt_id uuid,p_question_scores jsonb,p_feedback text default null
@@ -416,6 +440,10 @@ create or replace function public.record_academic_assessment_proctoring_event(p_
 returns jsonb language sql security invoker set search_path=pg_catalog,public,auth,academic_private as $$
  select academic_private.record_academic_assessment_proctoring_event(p_attempt_id,p_event_type,p_details);
 $$;
+create or replace function public.get_my_academic_assessment_history()
+returns jsonb language sql security invoker set search_path=pg_catalog,public,auth,academic_private as $
+ select academic_private.get_my_academic_assessment_history();
+$;
 create or replace function public.admin_grade_academic_assessment_attempt(p_attempt_id uuid,p_question_scores jsonb,p_feedback text default null)
 returns jsonb language sql security invoker set search_path=pg_catalog,public,auth,academic_private as $$
  select academic_private.admin_grade_academic_assessment_attempt(p_attempt_id,p_question_scores,p_feedback);
@@ -427,12 +455,14 @@ revoke all on function academic_private.save_academic_assessment_answer(uuid,uui
 revoke all on function academic_private.submit_academic_assessment(uuid,jsonb) from public,anon;
 revoke all on function academic_private.record_academic_assessment_proctoring_event(uuid,text,jsonb) from public,anon;
 revoke all on function academic_private.admin_grade_academic_assessment_attempt(uuid,jsonb,text) from public,anon;
+revoke all on function academic_private.get_my_academic_assessment_history() from public,anon;
 grant execute on function academic_private.start_academic_assessment(uuid) to authenticated;
 grant execute on function academic_private.get_academic_assessment_questions(uuid) to authenticated;
 grant execute on function academic_private.save_academic_assessment_answer(uuid,uuid,jsonb) to authenticated;
 grant execute on function academic_private.submit_academic_assessment(uuid,jsonb) to authenticated;
 grant execute on function academic_private.record_academic_assessment_proctoring_event(uuid,text,jsonb) to authenticated;
 grant execute on function academic_private.admin_grade_academic_assessment_attempt(uuid,jsonb,text) to authenticated;
+grant execute on function academic_private.get_my_academic_assessment_history() to authenticated;
 
 revoke all on function public.start_academic_assessment(uuid) from public,anon;
 revoke all on function public.get_academic_assessment_questions(uuid) from public,anon;
@@ -440,9 +470,11 @@ revoke all on function public.save_academic_assessment_answer(uuid,uuid,jsonb) f
 revoke all on function public.submit_academic_assessment(uuid,jsonb) from public,anon;
 revoke all on function public.record_academic_assessment_proctoring_event(uuid,text,jsonb) from public,anon;
 revoke all on function public.admin_grade_academic_assessment_attempt(uuid,jsonb,text) from public,anon;
+revoke all on function public.get_my_academic_assessment_history() from public,anon;
 grant execute on function public.start_academic_assessment(uuid) to authenticated;
 grant execute on function public.get_academic_assessment_questions(uuid) to authenticated;
 grant execute on function public.save_academic_assessment_answer(uuid,uuid,jsonb) to authenticated;
 grant execute on function public.submit_academic_assessment(uuid,jsonb) to authenticated;
 grant execute on function public.record_academic_assessment_proctoring_event(uuid,text,jsonb) to authenticated;
 grant execute on function public.admin_grade_academic_assessment_attempt(uuid,jsonb,text) to authenticated;
+grant execute on function public.get_my_academic_assessment_history() to authenticated;
