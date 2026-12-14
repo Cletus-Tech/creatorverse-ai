@@ -8,7 +8,7 @@ async function load(){
  if(busy||!db)return;busy=true;
  try{
   var [attempts,events]=await Promise.all([
-   db.from('academic_assessment_attempts').select('id,assessment_id,user_id,status,started_at,submitted_at,expires_at,proctoring_status,proctoring_violation_count,focus_loss_count,grading_status,academic_assessments(title)').in('status',['in_progress','flagged']).order('started_at',{ascending:false}).limit(100),
+   db.from('academic_assessment_attempts').select('id,assessment_id,user_id,status,started_at,submitted_at,expires_at,proctoring_status,proctoring_violation_count,focus_loss_count,last_proctoring_event_at,grading_status,academic_assessments(title)').in('status',['in_progress','flagged']).order('started_at',{ascending:false}).limit(100),
    db.from('academic_assessment_proctoring_events').select('id,attempt_id,assessment_id,user_id,event_type,details,created_at,academic_assessments(title)').order('created_at',{ascending:false}).limit(100)
   ]);
   if(attempts.error)throw attempts.error;if(events.error)throw events.error;
@@ -21,7 +21,7 @@ async function load(){
    card.append(el('h3','',title),el('span','aqb-tag',String(row.status).toUpperCase()+' · '+String(row.proctoring_status||'').toUpperCase()));
    card.append(el('p','aqb-muted','Candidate: '+row.user_id+' · Attempt: '+row.id));
    card.append(el('p','aqb-muted','Started: '+time(row.started_at)+' · Expires: '+time(row.expires_at)));
-   card.append(el('p','aqb-muted','Proctoring violations: '+row.proctoring_violation_count+' · Focus losses: '+row.focus_loss_count+' · Grading: '+row.grading_status));
+   card.append(el('p','aqb-muted','Proctoring violations: '+row.proctoring_violation_count+' · Focus losses: '+row.focus_loss_count+' · Last heartbeat/event: '+time(row.last_proctoring_event_at)+' · Grading: '+row.grading_status));
    if(row.status==='flagged')card.appendChild(el('p','aqb-feedback error','Automatically submitted and locked for administrator review.'));
    a.appendChild(card);
   });
