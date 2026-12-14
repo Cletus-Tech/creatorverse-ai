@@ -15,7 +15,9 @@ alter table public.academic_assessments
  add column if not exists max_proctoring_violations integer not null default 5,
  add column if not exists auto_submit_on_violation boolean not null default false,
  add column if not exists question_limit integer;
-do $$
+update public.academic_assessments set require_camera=true,require_fullscreen=true,auto_submit_on_violation=true,max_focus_losses=1,max_proctoring_violations=1 where proctoring_mode='strict';
+update public.academic_assessments set require_camera=true where proctoring_mode='face_presence' and require_camera=false;
+do $
 begin
  if not exists(select 1 from pg_constraint where conrelid='public.academic_assessments'::regclass and conname='academic_assessments_audience_check') then
   alter table public.academic_assessments add constraint academic_assessments_audience_check check(audience in ('prevarsity','university','all'));
@@ -26,6 +28,9 @@ begin
  if not exists(select 1 from pg_constraint where conrelid='public.academic_assessments'::regclass and conname='academic_assessments_proctoring_requirements_check') then
   alter table public.academic_assessments add constraint academic_assessments_proctoring_requirements_check
    check(((proctoring_mode not in ('face_presence','strict')) or require_camera) and (proctoring_mode<>'strict' or require_fullscreen));
+ end if;
+ if not exists(select 1 from pg_constraint where conrelid='public.academic_assessments'::regclass and conname='academic_assessments_strict_auto_submit_check') then
+  alter table public.academic_assessments add constraint academic_assessments_strict_auto_submit_check check(proctoring_mode<>'strict' or auto_submit_on_violation);
  end if;
  if not exists(select 1 from pg_constraint where conrelid='public.academic_assessments'::regclass and conname='academic_assessments_violation_limits_check') then
   alter table public.academic_assessments add constraint academic_assessments_violation_limits_check
