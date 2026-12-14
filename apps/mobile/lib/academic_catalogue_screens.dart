@@ -1418,7 +1418,7 @@ class _AcademicAssessmentsScreenState extends State<AcademicAssessmentsScreen>{
     if(h.connectionState!=ConnectionState.done)return const Padding(padding:EdgeInsets.all(16),child:Center(child:CircularProgressIndicator(color:_academicGreen)));
     if(h.hasError)return const Text('Could not load your assessment history.',style:TextStyle(color:_academicMuted));
     final history=h.data??[];if(history.isEmpty)return const _AcademicEmpty(title:'No assessment attempts yet',detail:'Your submitted and expired attempts will appear here.');
-    return Column(children:[for(final a in history)Card(color:_academicPanel,child:ListTile(leading:const Icon(Icons.history,color:_academicGreen),title:Text((a['title']??'Assessment').toString(),style:const TextStyle(fontWeight:FontWeight.w800)),subtitle:Text('${(a['status']??'attempt').toString().toUpperCase()} · ${a['score']??'—'} / ${a['max_score']??'—'} points · ${(a['proctoring_status']??'').toString().toUpperCase()} · ${a['proctoring_violation_count']??0} flags',style:const TextStyle(color:_academicMuted,fontSize:10))))]);
+    return Column(children:[for(final a in history)Card(color:_academicPanel,child:ListTile(leading:const Icon(Icons.history,color:_academicGreen),title:Text((a['title']??'Assessment').toString(),style:const TextStyle(fontWeight:FontWeight.w800)),subtitle:Text('${(a['status']??'attempt').toString().toUpperCase()} · ${a['grading_status']=='pending_review'?'Awaiting examiner review':'${a['score']??'—'} / ${a['max_score']??'—'} points'} · ${(a['proctoring_status']??'').toString().toUpperCase()} · ${a['proctoring_violation_count']??0} flags',style:const TextStyle(color:_academicMuted,fontSize:10))))]);
    }),
   ]);
  }));
