@@ -10,6 +10,58 @@ do $$ begin
  end if;
 end $$;
 
+alter table public.academic_assessments add column if not exists question_limit integer;
+do $ begin
+ if not exists(select 1 from pg_constraint where conrelid='public.academic_assessments'::regclass and conname='academic_assessments_question_limit_check') then
+  alter table public.academic_assessments add constraint academic_assessments_question_limit_check check(question_limit is null or question_limit between 1 and 500);
+ end if;
+end $;
+
+create or replace function public.start_academic_assessment(p_assessment_id uuid)
+returns jsonb language plpgsql security definer set search_path=pg_catalog,public,auth as $
+declare
+ v_user uuid:=auth.uid();v_assessment public.academic_assessments%rowtype;v_attempt public.academic_assessment_attempts%rowtype;
+ v_attempt_count integer;v_question_count integer;v_question_order jsonb:='[]'::jsonb;v_option_order jsonb:='{}'::jsonb;
+begin
+ if v_user is null then raise exception 'Sign in to start this assessment';end if;
+ select * into v_assessment from public.academic_assessments where id=p_assessment_id and published=true;
+ if not found then raise exception 'This assessment is not available';end if;
+ if v_assessment.opens_at is not null and now()<v_assessment.opens_at then raise exception 'This assessment has not opened yet';end if;
+ if v_assessment.closes_at is not null and now()>v_assessment.closes_at then raise exception 'This assessment has closed';end if;
+ if v_assessment.audience='university' and not exists(select 1 from public.academic_student_profiles p where p.user_id=v_user and p.verification_status='verified' and p.profile_completed=true and p.student_status='current') then
+  raise exception 'A verified current university student profile is required for this assessment';
+ end if;
+ select * into v_attempt from public.academic_assessment_attempts where assessment_id=p_assessment_id and user_id=v_user and status='in_progress' order by started_at desc limit 1 for update;
+ if found then
+  if now()<=v_attempt.expires_at then return jsonb_build_object('attempt_id',v_attempt.id,'started_at',v_attempt.started_at,'expires_at',v_attempt.expires_at,'duration_minutes',v_assessment.duration_minutes,'answers',v_attempt.answers,'resumed',true,'proctoring_mode',v_assessment.proctoring_mode,'require_camera',v_assessment.require_camera,'require_fullscreen',v_assessment.require_fullscreen,'max_focus_losses',v_assessment.max_focus_losses,'max_proctoring_violations',v_assessment.max_proctoring_violations,'auto_submit_on_violation',v_assessment.auto_submit_on_violation,'proctoring_status',v_attempt.proctoring_status);
+  end if;
+  perform public.submit_academic_assessment(v_attempt.id,'{}'::jsonb);
+ end if;
+ select count(*) into v_attempt_count from public.academic_assessment_attempts where assessment_id=p_assessment_id and user_id=v_user;
+ if v_attempt_count>=v_assessment.attempts_allowed then raise exception 'You have used all allowed attempts';end if;
+ select count(*) into v_question_count from public.academic_assessment_questions q join public.academic_assessment_answer_keys k on k.question_id=q.id where q.assessment_id=p_assessment_id and q.published=true;
+ if v_question_count=0 then raise exception 'This assessment has no fully prepared questions';end if;
+ select coalesce(jsonb_agg(chosen.id::text order by chosen.position),'[]'::jsonb) into v_question_order
+ from (select q.id,row_number() over(order by case when v_assessment.randomize_questions then random() else q.sort_order::double precision end) as position
+  from public.academic_assessment_questions q join public.academic_assessment_answer_keys k on k.question_id=q.id
+  where q.assessment_id=p_assessment_id and q.published=true
+  order by case when v_assessment.randomize_questions then random() else q.sort_order::double precision end
+  limit coalesce(v_assessment.question_limit,500)) chosen;
+ select coalesce(jsonb_object_agg(q.id::text,coalesce(opts.ordering,'[]'::jsonb)),'{}'::jsonb) into v_option_order
+ from public.academic_assessment_questions q
+ cross join lateral(select coalesce(jsonb_agg(x.ord order by case when v_assessment.randomize_options then random() else x.ord::double precision end),'[]'::jsonb) ordering
+  from jsonb_array_elements(q.options) with ordinality x(value,ord)) opts
+ where q.assessment_id=p_assessment_id and q.published=true
+  and exists(select 1 from jsonb_array_elements_text(v_question_order) chosen where chosen.value=q.id::text);
+ insert into public.academic_assessment_attempts(assessment_id,user_id,expires_at,question_order,option_order,proctoring_status)
+ values(p_assessment_id,v_user,now()+make_interval(mins=>v_assessment.duration_minutes),v_question_order,v_option_order,
+  case when v_assessment.proctoring_mode='none' then 'not_required' else 'pending' end) returning * into v_attempt;
+ return jsonb_build_object('attempt_id',v_attempt.id,'started_at',v_attempt.started_at,'expires_at',v_attempt.expires_at,
+  'duration_minutes',v_assessment.duration_minutes,'answers',v_attempt.answers,'resumed',false,'proctoring_mode',v_assessment.proctoring_mode,
+  'require_camera',v_assessment.require_camera,'require_fullscreen',v_assessment.require_fullscreen,'max_focus_losses',v_assessment.max_focus_losses,
+  'max_proctoring_violations',v_assessment.max_proctoring_violations,'auto_submit_on_violation',v_assessment.auto_submit_on_violation,'proctoring_status',v_attempt.proctoring_status);
+end;$;
+
 create or replace function public.get_academic_assessment_questions(p_attempt_id uuid)
 returns jsonb language plpgsql security definer set search_path=pg_catalog,public,auth as $$
 declare
@@ -112,7 +164,7 @@ begin
   'percentage',case when coalesce(v_attempt.max_score,0)>0 then round(v_final/v_attempt.max_score*100,2) else 0 end,'graded_at',now());
 end;$;
 
-revoke all on function public.get_academic_assessment_questions(uuid) from public,anon;
+revoke all on function public.start_academic_assessment(uuid) from public,anon;\ngrant execute on function public.start_academic_assessment(uuid) to authenticated;\nrevoke all on function public.get_academic_assessment_questions(uuid) from public,anon;
 revoke all on function public.submit_academic_assessment(uuid,jsonb) from public,anon;
 grant execute on function public.get_academic_assessment_questions(uuid) to authenticated;
 grant execute on function public.submit_academic_assessment(uuid,jsonb) to authenticated;\nrevoke all on function public.admin_grade_academic_assessment_attempt(uuid,jsonb,text) from public,anon;\ngrant execute on function public.admin_grade_academic_assessment_attempt(uuid,jsonb,text) to authenticated;
