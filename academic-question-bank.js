@@ -12,7 +12,7 @@ function parseCSV(text){
  var headers=rows.shift().map(function(h){return esc(h).toLowerCase().replace(/[\s-]+/g,'_');});
  return rows.map(function(values,index){var o={_row:index+2};headers.forEach(function(h,i){o[h]=values[i]===undefined?'':values[i];});return o;});
 }
-function parseAnswer(value,type){var v=esc(value);if(!v)throw Error('Missing correct_answer / grading_key');if(type==='multiple_choice')return v.split(/[|;]/).map(esc).filter(Boolean);if(type==='true_false')return (v.toLowerCase()==='true'||v.toLowerCase()==='yes')?'true':'false';if(type==='numerical')return v;if(type==='matching'||type==='ordering'){try{return JSON.parse(v);}catch(_){return v.split(/[|;]/).map(esc);}}return v;}
+function parseAnswer(value,type){var v=esc(value);if(!v)throw Error('Missing correct_answer / grading_key');if(type==='multiple_choice')return v.split(/[|;]/).map(esc).filter(Boolean);if(type==='true_false')return (v.toLowerCase()==='true'||v.toLowerCase()==='yes')?'true':'false';if(type==='numerical')return v;if(type==='matching'){var pairs=v.split(/[|;]/).map(esc).filter(Boolean),map={};pairs.forEach(function(pair){var at=pair.indexOf(':');if(at>0)map[pair.slice(0,at).trim()]=pair.slice(at+1).trim();});return Object.keys(map).length?map:v;}if(type==='ordering'){return v.split(/[|;]/).map(esc).filter(Boolean);}return v;}
 function toItem(r,defaults){
  var type=esc(r.question_type)||'single_choice',prompt=esc(r.prompt);
  if(!prompt)throw Error('Question prompt is empty');
@@ -23,7 +23,7 @@ function toItem(r,defaults){
  }
  var payload={};
  ['passage','media_url','image_url','audio_url','video_url','accepted_answers','tolerance','unit','code_language','starter_code','rubric','hotspot_image_url','hotspot_target','mathematical_expression'].forEach(function(k){if(esc(r[k]))payload[k]=esc(r[k]);});
- var accepted=esc(r.accepted_answers);if(accepted)payload.accepted_answers=accepted.split('|').map(esc);
+ var accepted=esc(r.accepted_answers);if(accepted)payload.accepted_answers=accepted.split('|').map(esc);\n var matchPairs=esc(r.matching_pairs);if(matchPairs)payload.match_pairs=matchPairs.split(';').map(function(pair){var at=pair.indexOf(':');return at>0?{id:pair.slice(0,at).trim(),prompt:pair.slice(at+1).trim()}:null;}).filter(Boolean);\n var matchOptions=esc(r.matching_options);if(matchOptions)payload.match_options=matchOptions.split(';').map(function(pair){var at=pair.indexOf(':');return at>0?{id:pair.slice(0,at).trim(),text:pair.slice(at+1).trim()}:null;}).filter(Boolean);\n var orderItems=esc(r.order_items);if(orderItems)payload.order_items=orderItems.split('|').map(function(text,index){return {id:String(index+1),text:esc(text)};});
  return {prompt:prompt,question_type:type,options:options,correct_answer:parseAnswer(r.correct_answer||r.grading_key,type),
   explanation:esc(r.explanation),points:Number(r.points||1),difficulty:esc(r.difficulty)||'medium',audience:esc(r.audience)||defaults.audience||'all',
   exam_board_id:esc(r.exam_board_id)||defaults.exam_board_id||null,subject_id:esc(r.subject_id)||defaults.subject_id||null,
@@ -32,7 +32,7 @@ function toItem(r,defaults){
   tags:esc(r.tags)?esc(r.tags).split(/[|;]/).map(esc):[],question_payload:payload,marking_rubric:esc(r.rubric)?{criteria:esc(r.rubric)}:{}};
 }
 function downloadTemplate(){
- var headers=['prompt','question_type','option_a','option_b','option_c','option_d','option_e','option_f','option_g','option_h','correct_answer','explanation','points','difficulty','audience','source_name','source_year','tags','passage','image_url','audio_url','video_url','media_url','accepted_answers','tolerance','unit','code_language','starter_code','rubric','exam_board_id','subject_id','topic_id','course_id'];
+ var headers=['prompt','question_type','option_a','option_b','option_c','option_d','option_e','option_f','option_g','option_h','correct_answer','explanation','points','difficulty','audience','source_name','source_year','tags','passage','image_url','audio_url','video_url','media_url','accepted_answers','tolerance','unit','code_language','starter_code','rubric','matching_pairs','matching_options','order_items','exam_board_id','subject_id','topic_id','course_id'];
  var sample=['Which data structure uses FIFO order?','single_choice','Queue','Stack','Tree','Graph','A','The queue follows first-in, first-out order.','1','easy','all','Sample source','2026','data structures|computer science','','','','','','','','','','','','','','','','','','',''];
  var csv=[headers,sample].map(function(row){return row.map(function(v){return '"'+String(v).replace(/"/g,'""')+'"';}).join(',');}).join('\r\n');
  var blob=new Blob([csv],{type:'text/csv;charset=utf-8'}),url=URL.createObjectURL(blob),a=el('a');a.href=url;a.download='creatorverse-question-bank-template.csv';document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);
