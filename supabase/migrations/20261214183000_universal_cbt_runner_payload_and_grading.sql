@@ -147,10 +147,12 @@ begin
  if not found then raise exception 'Assessment attempt not found';end if;
  if v_attempt.status not in ('submitted','expired') or v_attempt.grading_status<>'pending_review' then raise exception 'This attempt is not awaiting manual grading';end if;
  select count(*),coalesce(sum(points),0) into v_expected,v_manual_max from public.academic_assessment_questions
- where assessment_id=v_attempt.assessment_id and published=true and question_type in ('essay','code','hotspot','image_based','audio_based','video_based')\n  and (jsonb_array_length(coalesce(v_attempt.question_order,'[]'::jsonb))=0 or exists(select 1 from jsonb_array_elements_text(v_attempt.question_order) x where x.value=id::text));
+ where assessment_id=v_attempt.assessment_id and published=true and question_type in ('essay','code','hotspot','image_based','audio_based','video_based')
+  and (jsonb_array_length(coalesce(v_attempt.question_order,'[]'::jsonb))=0 or exists(select 1 from jsonb_array_elements_text(v_attempt.question_order) x where x.value=id::text));
  for v_item in select key,value from jsonb_each(p_question_scores) loop
   select id,points,question_type into v_question from public.academic_assessment_questions
-   where id=v_item.key::uuid and assessment_id=v_attempt.assessment_id and published=true\n    and (jsonb_array_length(coalesce(v_attempt.question_order,'[]'::jsonb))=0 or exists(select 1 from jsonb_array_elements_text(v_attempt.question_order) x where x.value=id::text));
+   where id=v_item.key::uuid and assessment_id=v_attempt.assessment_id and published=true
+    and (jsonb_array_length(coalesce(v_attempt.question_order,'[]'::jsonb))=0 or exists(select 1 from jsonb_array_elements_text(v_attempt.question_order) x where x.value=id::text));
   if not found or v_question.question_type not in ('essay','code','hotspot','image_based','audio_based','video_based') then raise exception 'A submitted score references an invalid manual question';end if;
   if jsonb_typeof(v_item.value)<>'number' then raise exception 'Every score must be numeric';end if;
   if (v_item.value#>>'{}')::numeric<0 or (v_item.value#>>'{}')::numeric>v_question.points then raise exception 'A manual score is outside its permitted range';end if;
