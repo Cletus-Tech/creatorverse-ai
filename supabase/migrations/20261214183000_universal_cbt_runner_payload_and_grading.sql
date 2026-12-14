@@ -80,14 +80,14 @@ create table if not exists public.academic_assessment_proctoring_events (
  details jsonb not null default '{}'::jsonb,
  created_at timestamptz not null default now()
 );
-do $
+do $$
 begin
  if not exists(select 1 from pg_constraint where conrelid='public.academic_assessment_proctoring_events'::regclass and conname='academic_assessment_proctoring_events_type_check') then
   alter table public.academic_assessment_proctoring_events add constraint academic_assessment_proctoring_events_type_check
    check(event_type in ('camera_started','camera_stopped','camera_permission_denied','camera_error','face_present','face_missing','multiple_faces','face_looking_away','focus_lost','focus_returned','fullscreen_exited','fullscreen_restored'));
  end if;
 end;
-$;
+$$;
 create index if not exists academic_assessment_proctoring_events_attempt_idx
  on public.academic_assessment_proctoring_events(attempt_id,created_at desc);
 alter table public.academic_assessment_proctoring_events enable row level security;
@@ -367,7 +367,7 @@ $$;
 drop policy if exists academic_assessment_attempts_own_read on public.academic_assessment_attempts;
 
 create or replace function academic_private.get_my_academic_assessment_history()
-returns jsonb language plpgsql security definer set search_path=pg_catalog as $
+returns jsonb language plpgsql security definer set search_path=pg_catalog as $$
 declare v_user uuid:=auth.uid();v_result jsonb;
 begin
  if v_user is null then raise exception 'Sign in to view your assessment history';end if;
@@ -385,7 +385,7 @@ begin
  ) a;
  return v_result;
 end;
-$;
+$$;
 
 create or replace function academic_private.admin_grade_academic_assessment_attempt(
  p_attempt_id uuid,p_question_scores jsonb,p_feedback text default null
@@ -469,9 +469,9 @@ returns jsonb language sql security invoker set search_path=pg_catalog as $$
  select academic_private.record_academic_assessment_proctoring_event(p_attempt_id,p_event_type,p_details);
 $$;
 create or replace function public.get_my_academic_assessment_history()
-returns jsonb language sql security invoker set search_path=pg_catalog as $
+returns jsonb language sql security invoker set search_path=pg_catalog as $$
  select academic_private.get_my_academic_assessment_history();
-$;
+$$;
 create or replace function public.admin_grade_academic_assessment_attempt(p_attempt_id uuid,p_question_scores jsonb,p_feedback text default null)
 returns jsonb language sql security invoker set search_path=pg_catalog as $$
  select academic_private.admin_grade_academic_assessment_attempt(p_attempt_id,p_question_scores,p_feedback);
