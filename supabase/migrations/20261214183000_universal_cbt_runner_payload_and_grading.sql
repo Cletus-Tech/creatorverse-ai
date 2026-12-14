@@ -170,7 +170,7 @@ begin
   grading_status=v_grading_status,
   proctoring_status=case when proctoring_status in ('not_required','flagged') then proctoring_status else 'completed' end
  where id=p_attempt_id;
- return jsonb_build_object('status',v_final_status,'grading_status',v_grading_status,'score',v_score,'max_score',v_max,
+ return jsonb_build_object('status',v_final_status,'grading_status',v_grading_status,'score',case when v_manual then null else v_score end,'max_score',v_max,
   'percentage',case when not v_manual and v_max>0 then round(v_score/v_max*100,2) else null end,
   'message',case when v_manual then 'Your responses have been submitted. Some questions require examiner grading.' else null end,
   'submitted_at',now());
