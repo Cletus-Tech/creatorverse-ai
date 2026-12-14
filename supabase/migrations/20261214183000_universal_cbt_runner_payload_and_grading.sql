@@ -17,7 +17,7 @@ alter table public.academic_assessments
  add column if not exists question_limit integer;
 update public.academic_assessments set require_camera=true,require_fullscreen=true,auto_submit_on_violation=true,max_focus_losses=1,max_proctoring_violations=1 where proctoring_mode='strict';
 update public.academic_assessments set require_camera=true where proctoring_mode='face_presence' and require_camera=false;
-do $
+do $$
 begin
  if not exists(select 1 from pg_constraint where conrelid='public.academic_assessments'::regclass and conname='academic_assessments_audience_check') then
   alter table public.academic_assessments add constraint academic_assessments_audience_check check(audience in ('prevarsity','university','all'));
