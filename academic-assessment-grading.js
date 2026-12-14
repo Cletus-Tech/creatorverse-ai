@@ -6,7 +6,7 @@ function showError(msg){var n=el('p','aqb-feedback error',msg);root.prepend(n);}
 function isManual(q){return ['essay','code','hotspot','image_based','audio_based','video_based'].includes(q.question_type);}
 async function load(){
  root.textContent='Loading grading queue…';
- var r=await db.from('academic_assessment_attempts').select('id,assessment_id,user_id,answers,score,max_score,status,grading_status,submitted_at').eq('grading_status','pending_review').in('status',['submitted','expired']).order('submitted_at',{ascending:true}).limit(100);
+ var r=await db.from('academic_assessment_attempts').select('id,assessment_id,user_id,answers,question_order,score,max_score,status,grading_status,submitted_at').eq('grading_status','pending_review').in('status',['submitted','expired']).order('submitted_at',{ascending:true}).limit(100);
  if(r.error)throw r.error;
  var attempts=r.data||[];root.textContent='';
  var intro=el('section','aqb-panel');intro.append(el('h2','','Awaiting examiner review'),el('p','aqb-muted',attempts.length+' attempt(s) require manual marking. Grade every subjective question before finalising a result.'));root.appendChild(intro);
@@ -16,7 +16,7 @@ async function load(){
  if(assessments.error)throw assessments.error;if(questions.error)throw questions.error;
  var titles={};(assessments.data||[]).forEach(x=>titles[x.id]=x.title);
  attempts.forEach(function(attempt){
-  var card=el('section','aqb-panel aqb-list'),manual=(questions.data||[]).filter(q=>q.assessment_id===attempt.assessment_id&&isManual(q));
+  var card=el('section','aqb-panel aqb-list'),manual=(questions.data||[]).filter(q=>q.assessment_id===attempt.assessment_id&&isManual(q)&&(!Array.isArray(attempt.question_order)||attempt.question_order.length===0||attempt.question_order.includes(q.id)));
   card.append(el('h2','',titles[attempt.assessment_id]||'Assessment'),el('p','aqb-muted','Candidate: '+attempt.user_id+' · Submitted: '+new Date(attempt.submitted_at).toLocaleString()+' · Auto-marked: '+(attempt.score||0)+' / '+(attempt.max_score||0)));
   var scores={},scoreFields=[];
   manual.forEach(function(q,index){
