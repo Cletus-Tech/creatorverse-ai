@@ -94,7 +94,7 @@ create policy academic_assessment_proctoring_events_admin_read on public.academi
 grant select on public.academic_assessment_proctoring_events to authenticated;
 
 create or replace function academic_private.submit_academic_assessment(p_attempt_id uuid,p_answers jsonb)
-returns jsonb language plpgsql security definer set search_path=pg_catalog,public,auth,academic_private as $$
+returns jsonb language plpgsql security definer set search_path=pg_catalog as $$
 declare
  v_user uuid:=auth.uid();v_attempt public.academic_assessment_attempts%rowtype;
  q record;v_answer jsonb;v_answers jsonb;v_clean jsonb:='{}'::jsonb;
@@ -166,7 +166,7 @@ end;
 $$;
 
 create or replace function academic_private.start_academic_assessment(p_assessment_id uuid)
-returns jsonb language plpgsql security definer set search_path=pg_catalog,public,auth,academic_private as $$
+returns jsonb language plpgsql security definer set search_path=pg_catalog as $$
 declare
  v_user uuid:=auth.uid();v_assessment public.academic_assessments%rowtype;v_attempt public.academic_assessment_attempts%rowtype;
  v_attempt_count integer;v_question_count integer;v_question_order jsonb:='[]'::jsonb;v_option_order jsonb:='{}'::jsonb;
@@ -231,7 +231,7 @@ end;
 $$;
 
 create or replace function academic_private.get_academic_assessment_questions(p_attempt_id uuid)
-returns jsonb language plpgsql security definer set search_path=pg_catalog,public,auth,academic_private as $$
+returns jsonb language plpgsql security definer set search_path=pg_catalog as $$
 declare
  v_user uuid:=auth.uid();v_attempt public.academic_assessment_attempts%rowtype;v_question_id uuid;v_q record;
  v_question_order uuid[];v_option_order text[];v_options jsonb;v_result jsonb:='[]'::jsonb;v_index integer:=0;
@@ -272,7 +272,7 @@ end;
 $$;
 
 create or replace function academic_private.save_academic_assessment_answer(p_attempt_id uuid,p_question_id uuid,p_answer jsonb)
-returns jsonb language plpgsql security definer set search_path=pg_catalog,public,auth,academic_private as $$
+returns jsonb language plpgsql security definer set search_path=pg_catalog as $$
 declare v_user uuid:=auth.uid();v_attempt public.academic_assessment_attempts%rowtype;v_answers jsonb;v_type text;
 begin
  if v_user is null then raise exception 'Sign in to save your answer';end if;
@@ -305,7 +305,7 @@ $$;
 create or replace function academic_private.record_academic_assessment_proctoring_event(
  p_attempt_id uuid,p_event_type text,p_details jsonb default '{}'::jsonb
 )
-returns jsonb language plpgsql security definer set search_path=pg_catalog,public,auth,academic_private as $$
+returns jsonb language plpgsql security definer set search_path=pg_catalog as $$
 declare
  v_user uuid:=auth.uid();v_attempt public.academic_assessment_attempts%rowtype;v_assessment public.academic_assessments%rowtype;
  v_bad boolean:=false;v_focus integer;v_violations integer;v_flag boolean:=false;v_status text;v_submit jsonb;
@@ -349,7 +349,7 @@ $$;
 drop policy if exists academic_assessment_attempts_own_read on public.academic_assessment_attempts;
 
 create or replace function academic_private.get_my_academic_assessment_history()
-returns jsonb language plpgsql security definer set search_path=pg_catalog,public,auth,academic_private as $
+returns jsonb language plpgsql security definer set search_path=pg_catalog as $
 declare v_user uuid:=auth.uid();v_result jsonb;
 begin
  if v_user is null then raise exception 'Sign in to view your assessment history';end if;
@@ -372,7 +372,7 @@ $;
 create or replace function academic_private.admin_grade_academic_assessment_attempt(
  p_attempt_id uuid,p_question_scores jsonb,p_feedback text default null
 )
-returns jsonb language plpgsql security definer set search_path=pg_catalog,public,auth,academic_private as $$
+returns jsonb language plpgsql security definer set search_path=pg_catalog as $$
 declare
  v_user uuid:=auth.uid();v_attempt public.academic_assessment_attempts%rowtype;
  v_item record;v_question record;v_manual_score numeric(8,2):=0;
@@ -430,31 +430,31 @@ $$;
 
 -- Public RPC entry points are invoker wrappers; privileged logic is not exposed in public.
 create or replace function public.start_academic_assessment(p_assessment_id uuid)
-returns jsonb language sql security invoker set search_path=pg_catalog,public,auth,academic_private as $$
+returns jsonb language sql security invoker set search_path=pg_catalog as $$
  select academic_private.start_academic_assessment(p_assessment_id);
 $$;
 create or replace function public.get_academic_assessment_questions(p_attempt_id uuid)
-returns jsonb language sql security invoker set search_path=pg_catalog,public,auth,academic_private as $$
+returns jsonb language sql security invoker set search_path=pg_catalog as $$
  select academic_private.get_academic_assessment_questions(p_attempt_id);
 $$;
 create or replace function public.save_academic_assessment_answer(p_attempt_id uuid,p_question_id uuid,p_answer jsonb)
-returns jsonb language sql security invoker set search_path=pg_catalog,public,auth,academic_private as $$
+returns jsonb language sql security invoker set search_path=pg_catalog as $$
  select academic_private.save_academic_assessment_answer(p_attempt_id,p_question_id,p_answer);
 $$;
 create or replace function public.submit_academic_assessment(p_attempt_id uuid,p_answers jsonb)
-returns jsonb language sql security invoker set search_path=pg_catalog,public,auth,academic_private as $$
+returns jsonb language sql security invoker set search_path=pg_catalog as $$
  select academic_private.submit_academic_assessment(p_attempt_id,p_answers);
 $$;
 create or replace function public.record_academic_assessment_proctoring_event(p_attempt_id uuid,p_event_type text,p_details jsonb default '{}'::jsonb)
-returns jsonb language sql security invoker set search_path=pg_catalog,public,auth,academic_private as $$
+returns jsonb language sql security invoker set search_path=pg_catalog as $$
  select academic_private.record_academic_assessment_proctoring_event(p_attempt_id,p_event_type,p_details);
 $$;
 create or replace function public.get_my_academic_assessment_history()
-returns jsonb language sql security invoker set search_path=pg_catalog,public,auth,academic_private as $
+returns jsonb language sql security invoker set search_path=pg_catalog as $
  select academic_private.get_my_academic_assessment_history();
 $;
 create or replace function public.admin_grade_academic_assessment_attempt(p_attempt_id uuid,p_question_scores jsonb,p_feedback text default null)
-returns jsonb language sql security invoker set search_path=pg_catalog,public,auth,academic_private as $$
+returns jsonb language sql security invoker set search_path=pg_catalog as $$
  select academic_private.admin_grade_academic_assessment_attempt(p_attempt_id,p_question_scores,p_feedback);
 $$;
 
