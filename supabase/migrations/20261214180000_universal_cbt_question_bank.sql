@@ -101,7 +101,12 @@ begin
  if v_assessment.published then raise exception 'Unpublish the assessment before changing its question set'; end if;
  for q in select b.*,k.correct_answer,k.explanation,k.marking_rubric from public.academic_question_bank_items b
   join public.academic_question_bank_answer_keys k on k.question_id=b.id
-  where b.id=any(p_question_ids) and b.status='approved'\n   and (b.audience='all' or v_assessment.audience='all' or b.audience=v_assessment.audience)\n   and (b.exam_board_id is null or b.exam_board_id is not distinct from v_assessment.exam_board_id)\n   and (b.subject_id is null or b.subject_id is not distinct from v_assessment.subject_id)\n   and (b.topic_id is null or b.topic_id is not distinct from v_assessment.topic_id)\n   and (b.course_id is null or b.course_id is not distinct from v_assessment.course_id)
+  where b.id=any(p_question_ids) and b.status='approved'
+   and (b.audience='all' or v_assessment.audience='all' or b.audience=v_assessment.audience)
+   and (b.exam_board_id is null or b.exam_board_id is not distinct from v_assessment.exam_board_id)
+   and (b.subject_id is null or b.subject_id is not distinct from v_assessment.subject_id)
+   and (b.topic_id is null or b.topic_id is not distinct from v_assessment.topic_id)
+   and (b.course_id is null or b.course_id is not distinct from v_assessment.course_id)
  loop
   if exists(select 1 from public.academic_assessment_questions aq where aq.assessment_id=p_assessment_id and aq.source_question_id=q.id) then continue; end if;
   insert into public.academic_assessment_questions(assessment_id,prompt,question_type,options,question_payload,source_question_id,points,sort_order,published)
