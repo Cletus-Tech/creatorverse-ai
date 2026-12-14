@@ -112,7 +112,7 @@ begin
  v_expired:=now()>v_attempt.expires_at;v_final_status:=case when v_expired then 'expired' else 'submitted' end;
  v_answers:=coalesce(v_attempt.answers,'{}'::jsonb)||coalesce(p_answers,'{}'::jsonb);
  for q in
-  select aq.id,aq.points,aq.question_type,aq.options,aq.question_payload,ak.correct_answer
+  select aq.id,aq.points,aq.question_type,aq.options,aq.question_payload,ak.correct_answer,ak.accepted_answers,ak.answer_tolerance
   from public.academic_assessment_questions aq
   join public.academic_assessment_answer_keys ak on ak.question_id=aq.id
   where aq.assessment_id=v_attempt.assessment_id and aq.published=true
@@ -122,7 +122,8 @@ begin
   v_max:=v_max+q.points;v_answer:=v_answers->q.id::text;
   if v_answer is not null and v_answer<>'null'::jsonb then v_clean:=v_clean||jsonb_build_object(q.id::text,v_answer);end if;
   if v_answer is not null and v_answer<>'null'::jsonb then
-   if q.question_type in ('essay','code','hotspot','image_based','audio_based','video_based')
+   if q.question_type in ('essay','code','image_based','audio_based','video_based')
+     or (q.question_type='hotspot' and jsonb_typeof(q.correct_answer)<>'object')
      or (q.question_type='passage' and jsonb_array_length(coalesce(q.options,'[]'::jsonb))=0) then
     v_manual:=true;
    elsif q.question_type='multiple_choice' and jsonb_typeof(v_answer)='array' and jsonb_typeof(q.correct_answer)='array' then
@@ -133,13 +134,18 @@ begin
      and jsonb_typeof(v_answer)='string' and jsonb_typeof(q.correct_answer)='string'
      and (v_answer#>>'{}') ~ '^-?[0-9]+([.][0-9]+)?$'
      and (q.correct_answer#>>'{}') ~ '^-?[0-9]+([.][0-9]+)?$' then
-    v_tolerance:=coalesce(nullif(q.question_payload->>'tolerance','')::numeric,0);
+    v_tolerance:=coalesce(q.answer_tolerance,0);
     if abs((v_answer#>>'{}')::numeric-(q.correct_answer#>>'{}')::numeric)<=v_tolerance then v_score:=v_score+q.points;end if;
    elsif q.question_type in ('fill_blank','short_text') and jsonb_typeof(v_answer)='string' and jsonb_typeof(q.correct_answer)='string'
      and (lower(btrim(v_answer#>>'{}'))=lower(btrim(q.correct_answer#>>'{}')) or
-      exists(select 1 from jsonb_array_elements_text(coalesce(q.question_payload->'accepted_answers','[]'::jsonb)) a(value)
+      exists(select 1 from jsonb_array_elements_text(coalesce(q.accepted_answers,'[]'::jsonb)) a(value)
        where lower(btrim(a.value))=lower(btrim(v_answer#>>'{}')))) then
     v_score:=v_score+q.points;
+   elsif q.question_type='hotspot' and jsonb_typeof(v_answer)='object' and jsonb_typeof(q.correct_answer)='object'
+     and jsonb_typeof(v_answer->'x')='number' and jsonb_typeof(v_answer->'y')='number'
+     and jsonb_typeof(q.correct_answer->'x')='number' and jsonb_typeof(q.correct_answer->'y')='number' then
+    v_tolerance:=coalesce(q.answer_tolerance,5);
+    if sqrt(power((v_answer->>'x')::numeric-(q.correct_answer->>'x')::numeric,2)+power((v_answer->>'y')::numeric-(q.correct_answer->>'y')::numeric,2))<=v_tolerance then v_score:=v_score+q.points;end if;
    elsif q.question_type='true_false' and jsonb_typeof(v_answer)='string'
      and lower(v_answer#>>'{}')=lower(q.correct_answer#>>'{}') then
     v_score:=v_score+q.points;
@@ -397,7 +403,8 @@ begin
   ));
  for v_item in select key,value from jsonb_each(p_question_scores) loop
   begin
-   select id,points,question_type into v_question from public.academic_assessment_questions q
+   select q.id,q.points,q.question_type,ak.correct_answer,q.options into v_question from public.academic_assessment_questions q
+   join public.academic_assessment_answer_keys ak on ak.question_id=q.id
    where q.id=v_item.key::uuid and q.assessment_id=v_attempt.assessment_id and q.published=true
     and (jsonb_array_length(coalesce(v_attempt.question_order,'[]'::jsonb))=0 or exists(
      select 1 from jsonb_array_elements_text(v_attempt.question_order) x where x.value=q.id::text
@@ -405,7 +412,7 @@ begin
   exception when invalid_text_representation then
    raise exception 'A submitted score references an invalid question ID';
   end;
-  if not found or not (v_question.question_type in ('essay','code','hotspot','image_based','audio_based','video_based') or (v_question.question_type='passage' and exists(select 1 from public.academic_assessment_questions z where z.id=v_question.id and jsonb_array_length(coalesce(z.options,'[]'::jsonb))=0))) then
+  if not found or not (v_question.question_type in ('essay','code','image_based','audio_based','video_based') or (v_question.question_type='hotspot' and jsonb_typeof(v_question.correct_answer)<>'object') or (v_question.question_type='passage' and jsonb_array_length(coalesce(v_question.options,'[]'::jsonb))=0)) then
    raise exception 'A submitted score references an invalid manual question';
   end if;
   if not (v_attempt.answers ? v_question.id::text) or v_attempt.answers->v_question.id::text='null'::jsonb then
