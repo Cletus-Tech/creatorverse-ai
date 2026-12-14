@@ -150,7 +150,7 @@ end;
 $$;
 
 create or replace function academic_private.admin_attach_question_bank_items(p_assessment_id uuid,p_question_ids uuid[])
-returns jsonb language plpgsql security definer set search_path=pg_catalog,public,auth,academic_private as $$
+returns jsonb language plpgsql security definer set search_path=pg_catalog as $$
 declare
  v_user uuid:=auth.uid(); v_assessment public.academic_assessments%rowtype;
  q record; v_new uuid; v_count integer:=0;
@@ -191,11 +191,11 @@ end;
 $$;
 
 create or replace function public.admin_import_academic_question_bank(p_items jsonb)
-returns jsonb language sql security invoker set search_path=pg_catalog,public,auth,academic_private as $$
+returns jsonb language sql security invoker set search_path=pg_catalog as $$
  select academic_private.admin_import_academic_question_bank(p_items);
 $$;
 create or replace function public.admin_attach_question_bank_items(p_assessment_id uuid,p_question_ids uuid[])
-returns jsonb language sql security invoker set search_path=pg_catalog,public,auth,academic_private as $$
+returns jsonb language sql security invoker set search_path=pg_catalog as $$
  select academic_private.admin_attach_question_bank_items(p_assessment_id,p_question_ids);
 $$;
 revoke all on function academic_private.admin_import_academic_question_bank(jsonb) from public,anon;
@@ -238,7 +238,7 @@ end;
 $$;
 
 create or replace function academic_private.admin_attach_question_bank_items(p_assessment_id uuid,p_question_ids uuid[])
-returns jsonb language plpgsql security definer set search_path=pg_catalog,public,auth,academic_private as $$
+returns jsonb language plpgsql security definer set search_path=pg_catalog as $$
 declare
  v_user uuid:=auth.uid(); v_assessment public.academic_assessments%rowtype;
  q record; v_new uuid; v_count integer:=0;
@@ -279,11 +279,11 @@ end;
 $$;
 
 create or replace function public.admin_import_academic_question_bank(p_items jsonb)
-returns jsonb language sql security invoker set search_path=pg_catalog,public,auth,academic_private as $$
+returns jsonb language sql security invoker set search_path=pg_catalog as $$
  select academic_private.admin_import_academic_question_bank(p_items);
 $$;
 create or replace function public.admin_attach_question_bank_items(p_assessment_id uuid,p_question_ids uuid[])
-returns jsonb language sql security invoker set search_path=pg_catalog,public,auth,academic_private as $$
+returns jsonb language sql security invoker set search_path=pg_catalog as $$
  select academic_private.admin_attach_question_bank_items(p_assessment_id,p_question_ids);
 $$;
 revoke all on function academic_private.admin_import_academic_question_bank(jsonb) from public,anon;
@@ -326,7 +326,7 @@ end;
 $$;
 
 create or replace function academic_private.admin_attach_question_bank_items(p_assessment_id uuid,p_question_ids uuid[])
-returns jsonb language plpgsql security definer set search_path=pg_catalog,public,auth,academic_private as $$
+returns jsonb language plpgsql security definer set search_path=pg_catalog as $$
 declare
  v_user uuid:=auth.uid(); v_assessment public.academic_assessments%rowtype;
  q record; v_new uuid; v_count integer:=0;
@@ -367,11 +367,11 @@ end;
 $$;
 
 create or replace function public.admin_import_academic_question_bank(p_items jsonb)
-returns jsonb language sql security invoker set search_path=pg_catalog,public,auth,academic_private as $$
+returns jsonb language sql security invoker set search_path=pg_catalog as $$
  select academic_private.admin_import_academic_question_bank(p_items);
 $$;
 create or replace function public.admin_attach_question_bank_items(p_assessment_id uuid,p_question_ids uuid[])
-returns jsonb language sql security invoker set search_path=pg_catalog,public,auth,academic_private as $$
+returns jsonb language sql security invoker set search_path=pg_catalog as $$
  select academic_private.admin_attach_question_bank_items(p_assessment_id,p_question_ids);
 $$;
 revoke all on function academic_private.admin_import_academic_question_bank(jsonb) from public,anon;
