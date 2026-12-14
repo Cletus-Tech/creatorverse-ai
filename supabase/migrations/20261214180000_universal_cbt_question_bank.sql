@@ -95,7 +95,7 @@ begin
   if jsonb_array_length(v_options)>30 then raise exception 'A question may contain at most 30 options'; end if;
   v_answer:=item->'correct_answer';
   if v_answer is null then raise exception 'Every imported question needs an answer key or grading key'; end if;
-  if v_type in ('essay','code','hotspot','image_based','audio_based','video_based') and coalesce(item->'marking_rubric','{}'::jsonb)='{}'::jsonb then
+  if (v_type in ('essay','code','hotspot','image_based','audio_based','video_based') or (v_type='passage' and jsonb_array_length(v_options)=0)) and coalesce(item->'marking_rubric','{}'::jsonb)='{}'::jsonb then
    raise exception 'Subjective and media questions require a marking rubric';
   end if;
   if coalesce(nullif(item->>'audience',''),'all') not in ('prevarsity','university','all') then raise exception 'Unsupported question audience'; end if;
