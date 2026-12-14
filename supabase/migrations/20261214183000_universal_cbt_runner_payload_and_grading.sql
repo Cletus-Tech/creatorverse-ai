@@ -64,9 +64,9 @@ begin
   order by case when jsonb_array_length(coalesce(v_attempt.question_order,'[]'::jsonb))=0 then aq.sort_order else array_position(array(select jsonb_array_elements_text(v_attempt.question_order)),aq.id::text) end
  loop
   v_max:=v_max+q.points;v_answer:=v_answers->q.id::text;
+  if v_answer is not null and v_answer<>'null'::jsonb then v_clean:=v_clean||jsonb_build_object(q.id::text,v_answer);end if;
   if q.question_type in ('essay','code','hotspot','image_based','audio_based','video_based') then v_manual:=true;
   elsif v_answer is not null and v_answer<>'null'::jsonb then
-   v_clean:=v_clean||jsonb_build_object(q.id::text,v_answer);
    if q.question_type='multiple_choice' and jsonb_typeof(v_answer)='array' and jsonb_typeof(q.correct_answer)='array' then
     select coalesce(array_agg(v order by v),array[]::text[]) into v_answer_set from jsonb_array_elements_text(v_answer) as a(v);
     select coalesce(array_agg(v order by v),array[]::text[]) into v_correct_set from jsonb_array_elements_text(q.correct_answer) as c(v);
