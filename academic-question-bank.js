@@ -27,7 +27,8 @@ function toItem(r,defaults){
  var matchPairs=esc(r.matching_pairs);if(matchPairs)payload.match_pairs=matchPairs.split(';').map(function(pair){var at=pair.indexOf(':');return at>0?{id:pair.slice(0,at).trim(),prompt:pair.slice(at+1).trim()}:null;}).filter(Boolean);
  var matchOptions=esc(r.matching_options);if(matchOptions)payload.match_options=matchOptions.split(';').map(function(pair){var at=pair.indexOf(':');return at>0?{id:pair.slice(0,at).trim(),text:pair.slice(at+1).trim()}:null;}).filter(Boolean);
  var orderItems=esc(r.order_items);if(orderItems)payload.order_items=orderItems.split('|').map(function(text,index){return {id:String(index+1),text:esc(text)};});
- var correctAnswer=type==='passage'&&options.length===0?'manual_review':parseAnswer(r.correct_answer||r.grading_key,type);\n  return {prompt:prompt,question_type:type,options:options,correct_answer:correctAnswer,
+ var correctAnswer=type==='passage'&&options.length===0?'manual_review':parseAnswer(r.correct_answer||r.grading_key,type);
+  return {prompt:prompt,question_type:type,options:options,correct_answer:correctAnswer,
   explanation:esc(r.explanation),points:Number(r.points||1),difficulty:esc(r.difficulty)||'medium',audience:esc(r.audience)||defaults.audience||'all',
   exam_board_id:esc(r.exam_board_id)||defaults.exam_board_id||null,subject_id:esc(r.subject_id)||defaults.subject_id||null,
   topic_id:esc(r.topic_id)||defaults.topic_id||null,course_id:esc(r.course_id)||defaults.course_id||null,
