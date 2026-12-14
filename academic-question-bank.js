@@ -22,7 +22,7 @@ function toItem(r,defaults){
   if(options.length<2)throw Error('Choice questions need at least two option_a/option_b values');
  }
  var payload={};
- ['passage','media_url','image_url','audio_url','video_url','accepted_answers','tolerance','unit','code_language','starter_code','rubric','hotspot_image_url','hotspot_target','mathematical_expression'].forEach(function(k){if(esc(r[k]))payload[k]=esc(r[k]);});
+ ['passage','media_url','image_url','audio_url','video_url','accepted_answers','tolerance','unit','code_language','starter_code','hotspot_image_url','hotspot_target','mathematical_expression'].forEach(function(k){if(esc(r[k]))payload[k]=esc(r[k]);});
  var accepted=esc(r.accepted_answers);if(accepted)payload.accepted_answers=accepted.split('|').map(esc);
  var matchPairs=esc(r.matching_pairs);if(matchPairs)payload.match_pairs=matchPairs.split(';').map(function(pair){var at=pair.indexOf(':');return at>0?{id:pair.slice(0,at).trim(),prompt:pair.slice(at+1).trim()}:null;}).filter(Boolean);
  var matchOptions=esc(r.matching_options);if(matchOptions)payload.match_options=matchOptions.split(';').map(function(pair){var at=pair.indexOf(':');return at>0?{id:pair.slice(0,at).trim(),text:pair.slice(at+1).trim()}:null;}).filter(Boolean);
