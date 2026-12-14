@@ -57,6 +57,8 @@ create policy academic_question_bank_keys_admin_all on public.academic_question_
  with check (exists(select 1 from public.profiles p where p.id=(select auth.uid()) and p.role in ('admin','super_admin')));
 grant select,insert,update,delete on public.academic_question_bank_items,public.academic_question_bank_answer_keys to authenticated;
 
+alter table public.academic_assessment_answer_keys
+ add column if not exists marking_rubric jsonb not null default '{}'::jsonb;
 alter table public.academic_assessment_questions
  add column if not exists question_payload jsonb not null default '{}'::jsonb;
 alter table public.academic_assessment_questions
@@ -154,11 +156,11 @@ begin
    assessment_id,prompt,question_type,options,question_payload,source_question_id,points,sort_order,published
   ) values(
    p_assessment_id,q.prompt,q.question_type,q.options,
-   q.question_payload||case when q.marking_rubric<>'{}'::jsonb then jsonb_build_object('rubric',q.marking_rubric) else '{}'::jsonb end,
+   q.question_payload,
    q.id,q.points,coalesce((select max(sort_order)+1 from public.academic_assessment_questions where assessment_id=p_assessment_id),0),false
   ) returning id into v_new;
-  insert into public.academic_assessment_answer_keys(question_id,correct_answer,explanation,updated_by,updated_at)
-   values(v_new,q.correct_answer,q.explanation,v_user,now());
+  insert into public.academic_assessment_answer_keys(question_id,correct_answer,explanation,marking_rubric,updated_by,updated_at)
+   values(v_new,q.correct_answer,q.explanation,q.marking_rubric,v_user,now());
   v_count:=v_count+1;
  end loop;
  return jsonb_build_object('attached',v_count,'requested',array_length(p_question_ids,1),
