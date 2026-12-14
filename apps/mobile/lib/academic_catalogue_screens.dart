@@ -1510,10 +1510,10 @@ class _AssessmentRunnerScreenState extends State<AssessmentRunnerScreen> with Wi
    questions=List<Map<String,dynamic>>.from(q as List);
    if(questions.isEmpty)throw StateError('No reviewed questions are available for this attempt.');
    final saved=attempt!['answers'];if(saved is Map){answers.addAll(Map<String,dynamic>.from(saved));}
-   for(final question in questions){if(question['question_type']=='short_text'){final id=question['id'].toString();textControllers[id]=TextEditingController(text:answers[id]?.toString()??'');}}
+   for(final question in questions){final type=question['question_type'];final payload=question['question_payload'] is Map?question['question_payload'] as Map:{};if(['short_text','fill_blank','numerical','mathematical','essay','code','image_based','audio_based','video_based'].contains(type)||(type=='passage'&&((question['options'] as List?)??[]).isEmpty)){final id=question['id'].toString();textControllers[id]=TextEditingController(text:answers[id]?.toString()??(type=='code'?(payload['starter_code']??'').toString():''));}}
    final end=DateTime.parse(attempt!['expires_at']).toLocal();
    secondsLeft=end.difference(DateTime.now()).inSeconds.clamp(0,1<<30).toInt();
-   if(cameraController!=null){await _record('camera_started',{'camera':'front','face_detection':'on_device'});faceTimer=Timer.periodic(const Duration(seconds:12),(_)=>_checkFace());}
+   if(cameraController!=null){await _record('camera_started',{'camera':'front','face_detection':'on_device'});faceTimer=Timer.periodic(const Duration(seconds:3),(_)=>_checkFace());}
    else if((assessment!['proctoring_mode']??'none')!='none'){await _record('focus_returned',{'source':'assessment_start'});}
    if(assessment!['require_fullscreen']==true)await _record('fullscreen_restored',{'mode':'immersive_sticky'});
    _startTimers();
@@ -1537,7 +1537,7 @@ class _AssessmentRunnerScreenState extends State<AssessmentRunnerScreen> with Wi
   try{
    final raw=await _academicDb.rpc('record_academic_assessment_proctoring_event',params:{'p_attempt_id':attempt!['attempt_id'],'p_event_type':event,'p_details':details});
    final data=Map<String,dynamic>.from(raw);
-   if(data['status']=='flagged'&&mounted){timer?.cancel();faceTimer?.cancel();setState(()=>result={'status':'flagged','message':'Your attempt reached the configured monitoring threshold and has been flagged for administrator review.'});unawaited(_releaseCamera());}
+   if(data['status']=='flagged'&&mounted){timer?.cancel();faceTimer?.cancel();setState(()=>result={'status':'flagged','message':'The configured proctoring threshold was reached. Your examination was automatically submitted, locked and sent for administrator review.'});unawaited(_releaseCamera());}
    if(data['status']=='expired'&&mounted){timer?.cancel();faceTimer?.cancel();setState(()=>result={'status':'expired','message':'The assessment time expired.'});unawaited(_releaseCamera());}
    if(data['proctoring_status']!=null&&mounted)setState(()=>saveStatus='Monitoring: ${data['proctoring_status']} · ${data['violation_count']??0} flags');
   }catch(e){if(mounted)setState(()=>saveStatus='Monitoring event could not be recorded');}
@@ -1561,7 +1561,7 @@ class _AssessmentRunnerScreenState extends State<AssessmentRunnerScreen> with Wi
     missingFaceChecks=0;multipleFaceChecks=0;
     if(lastFaceCount!=1)await _record('face_present',{'face_count':1});
     final yaw=faces.first.headEulerAngleY;
-    if(yaw!=null&&yaw.abs()>35&&(lastLookAwayEvent==null||DateTime.now().difference(lastLookAwayEvent!)>const Duration(seconds:30))){lastLookAwayEvent=DateTime.now();await _record('face_looking_away',{'head_yaw_degrees':yaw});}
+    if(yaw!=null&&yaw.abs()>35&&(lastLookAwayEvent==null||DateTime.now().difference(lastLookAwayEvent!)>const Duration(seconds:8))){lastLookAwayEvent=DateTime.now();await _record('face_looking_away',{'head_yaw_degrees':yaw,'head_pitch_degrees':pitch,'head_roll_degrees':roll});}
     faceStatus='One face detected';
    }
    lastFaceCount=faces.length;
@@ -1588,10 +1588,82 @@ class _AssessmentRunnerScreenState extends State<AssessmentRunnerScreen> with Wi
  }
  String get _clock=>' ${(secondsLeft~/60).toString().padLeft(2,"0")}:${(secondsLeft%60).toString().padLeft(2,"0")}';
  bool _answered(Map<String,dynamic> q){
-  final id=q['id'].toString();
-  if(q['question_type']=='short_text')return (textControllers[id]?.text??answers[id]?.toString()??'').trim().isNotEmpty;
-  if(q['question_type']=='multiple_choice')return (answers[id] as List? ?? []).isNotEmpty;
+  final id=q['id'].toString(),type=(q['question_type']??'').toString();
+  if(['short_text','fill_blank','numerical','mathematical','essay','code','image_based','audio_based','video_based'].contains(type)||(type=='passage'&&((q['options'] as List?)??[]).isEmpty)){
+   return (textControllers[id]?.text??answers[id]?.toString()??'').trim().isNotEmpty;
+  }
+  if(type=='multiple_choice')return (answers[id] as List? ?? []).isNotEmpty;
+  if(type=='matching')return answers[id] is Map&&(answers[id] as Map).isNotEmpty&&(answers[id] as Map).values.every((v)=>v!=null&&v.toString().isNotEmpty);
+  if(type=='ordering')return answers[id] is List&&(answers[id] as List).isNotEmpty&&(answers[id] as List).every((v)=>v!=null&&v.toString().isNotEmpty);
+  if(type=='hotspot')return answers[id] is Map;
   return answers[id]!=null;
+ }
+ Widget _questionCard(Map<String,dynamic> q,int index){
+  final id=q['id'].toString(),type=(q['question_type']??'single_choice').toString();
+  final payload=q['question_payload'] is Map?Map<String,dynamic>.from(q['question_payload'] as Map):<String,dynamic>{};
+  final options=(q['options'] as List?)?.map((x)=>Map<String,dynamic>.from(x as Map)).toList()??[];
+  final children=<Widget>[
+   Row(children:[Text('QUESTION ${index+1} OF ${questions.length}',style:const TextStyle(color:_academicGreen,fontSize:9,fontWeight:FontWeight.w900,letterSpacing:.8)),const Spacer(),Text('${q['points']??1} point(s)',style:const TextStyle(color:_academicMuted,fontSize:9))]),
+   const SizedBox(height:10),Text(q['prompt']??'',style:const TextStyle(fontWeight:FontWeight.w800,height:1.5,fontSize:14,color:Color(0xFF17251F))),const SizedBox(height:10),
+  ];
+  if((payload['passage']??'').toString().isNotEmpty)children.add(Container(width:double.infinity,padding:const EdgeInsets.all(12),margin:const EdgeInsets.only(bottom:10),decoration:BoxDecoration(color:const Color(0xFFEAF4ED),borderRadius:BorderRadius.circular(10)),child:Text(payload['passage'].toString(),style:const TextStyle(height:1.5,color:Color(0xFF234534)))));
+  if((payload['mathematical_expression']??'').toString().isNotEmpty)children.add(SelectableText(payload['mathematical_expression'].toString(),style:const TextStyle(fontFamily:'monospace',fontSize:15,fontWeight:FontWeight.w700)));
+  void save(dynamic value){setState(()=>answers[id]=value);_queueSave(id,value);}
+  Widget textEntry({bool multiline=false,String hint='Type your answer',bool numeric=false,bool code=false}){
+   final controller=textControllers.putIfAbsent(id,()=>TextEditingController(text:answers[id]?.toString()??(code?(payload['starter_code']??'').toString():'')));
+   return TextField(controller:controller,minLines:multiline?4:1,maxLines:multiline?12:1,
+    keyboardType:numeric?const TextInputType.numberWithOptions(decimal:true,signed:true):TextInputType.multiline,
+    style:code?const TextStyle(fontFamily:'monospace',fontSize:12):null,
+    onChanged:(v){answers[id]=v;_queueSave(id,v);},
+    decoration:InputDecoration(hintText:hint,border:const OutlineInputBorder(),filled:true,fillColor:Colors.white));
+  }
+  if(type=='multiple_choice'){
+   for(final o in options){children.add(CheckboxListTile(contentPadding:EdgeInsets.zero,dense:true,value:(answers[id] as List? ?? []).map((x)=>x.toString()).contains(o['id'].toString()),title:Text(o['text']?.toString()??o['id'].toString()),onChanged:(v){final picked=List<String>.from((answers[id] as List? ?? []).map((x)=>x.toString()));if(v==true&&!picked.contains(o['id'].toString()))picked.add(o['id'].toString());if(v==false)picked.remove(o['id'].toString());save(picked);}));}
+  }else if(type=='single_choice'||type=='true_false'||(type=='passage'&&options.isNotEmpty)){
+   children.add(RadioGroup<String>(groupValue:answers[id]?.toString(),onChanged:(v){if(v!=null)save(v);},child:Column(mainAxisSize:MainAxisSize.min,children:[for(final o in options)RadioListTile<String>(contentPadding:EdgeInsets.zero,dense:true,value:o['id'].toString(),title:Text(o['text']?.toString()??o['id'].toString()))])));
+  }else if(type=='matching'){
+   final pairs=(payload['match_pairs'] as List? ?? []).map((x)=>Map<String,dynamic>.from(x as Map)).toList();
+   final matchOptions=(payload['match_options'] as List? ?? []).map((x)=>Map<String,dynamic>.from(x as Map)).toList();
+   final current=answers[id] is Map?Map<String,dynamic>.from(answers[id] as Map):<String,dynamic>{};
+   for(final pair in pairs){final key=(pair['id']??pair['left']??pairs.indexOf(pair)).toString();children.add(Padding(padding:const EdgeInsets.only(bottom:8),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+    Text((pair['prompt']??pair['left']??'Match item').toString(),style:const TextStyle(fontWeight:FontWeight.w700)),
+    DropdownButtonFormField<String>(initialValue:current[key]?.toString(),decoration:const InputDecoration(labelText:'Choose matching item',border:OutlineInputBorder()),
+     items:[for(final option in matchOptions)DropdownMenuItem(value:option['id'].toString(),child:Text((option['text']??option['id']).toString()))],
+     onChanged:(v){if(v!=null){final next=Map<String,dynamic>.from(current)..[key]=v;save(next);}}),
+   ])));}
+  }else if(type=='ordering'){
+   final items=(payload['order_items'] as List? ?? []).map((x)=>Map<String,dynamic>.from(x as Map)).toList();
+   final current=(answers[id] as List? ?? []).map((x)=>x?.toString()??'').toList();
+   while(current.length<items.length){current.add('');}
+   for(var i=0;i<items.length;i++){final n=i;children.add(Padding(padding:const EdgeInsets.only(bottom:8),child:Row(children:[
+    Expanded(child:Text((items[i]['text']??items[i]['id']??'Item ${i+1}').toString(),style:const TextStyle(fontWeight:FontWeight.w700))),
+    SizedBox(width:115,child:DropdownButtonFormField<String>(initialValue:current[n].isEmpty?null:current[n],decoration:const InputDecoration(labelText:'Position',border:OutlineInputBorder(),contentPadding:EdgeInsets.symmetric(horizontal:8,vertical:6)),
+     items:[for(var p=1;p<=items.length;p++)DropdownMenuItem(value:p.toString(),child:Text(p.toString()))],
+     onChanged:(v){if(v!=null){current[n]=v;save(List<String>.from(current));}})),
+   ])));}
+  }else if(type=='hotspot'){
+   final imageUrl=(payload['hotspot_image_url']??payload['image_url']??payload['media_url']??'').toString();
+   if(imageUrl.startsWith('https://')||imageUrl.startsWith('http://'))children.add(Padding(padding:const EdgeInsets.only(bottom:10),child:Builder(builder:(imageContext)=>GestureDetector(
+    onTapUp:(details){final box=imageContext.findRenderObject() as RenderBox;final local=box.globalToLocal(details.globalPosition);final size=box.size;save({'x':(local.dx/size.width*1000).round()/10,'y':(local.dy/size.height*1000).round()/10});},
+    child:Image.network(imageUrl,width:double.infinity,height:220,fit:BoxFit.contain,errorBuilder:(_,__,___)=>const Text('Question image could not be loaded.')),
+   ))));
+   children.add(Text(answers[id] is Map?'Selected target: ${answers[id]['x']}%, ${answers[id]['y']}%':'Tap the correct location on the image.',style:const TextStyle(color:_academicMuted,fontSize:11)));
+  }else if(type=='image_based'){
+   final imageUrl=(payload['image_url']??payload['media_url']??'').toString();
+   if(imageUrl.startsWith('https://')||imageUrl.startsWith('http://'))children.add(Padding(padding:const EdgeInsets.only(bottom:10),child:Image.network(imageUrl,width:double.infinity,height:220,fit:BoxFit.contain,errorBuilder:(_,__,___)=>const Text('Question image could not be loaded.'))));
+   children.add(textEntry(multiline:true,hint:'Describe or analyse the image'));
+  }else if(type=='audio_based'||type=='video_based'){
+   final media=(payload[type=='audio_based'?'audio_url':'video_url']??payload['media_url']??'').toString(),uri=Uri.tryParse(media);
+   if(uri!=null&&(uri.scheme=='https'||uri.scheme=='http'))children.add(OutlinedButton.icon(onPressed:()=>launchUrl(uri,mode:LaunchMode.externalApplication),icon:Icon(type=='audio_based'?Icons.headphones:Icons.play_circle_outline),label:Text(type=='audio_based'?'Open audio question':'Open video question')));
+   children.add(textEntry(multiline:true,hint:'Enter your response'));
+  }else if(type=='essay'||type=='code'||type=='passage'){
+   children.add(textEntry(multiline:true,hint:type=='code'?'Write your code':type=='essay'?'Write your essay':'Write your passage response',code:type=='code'));
+  }else if(type=='short_text'||type=='fill_blank'||type=='numerical'||type=='mathematical'){
+   children.add(textEntry(hint:type=='numerical'?'Enter a number':type=='fill_blank'?'Fill in the blank':'Type your answer',numeric:type=='numerical'||type=='mathematical'));
+  }else{
+   children.add(textEntry(multiline:true));
+  }
+  return Card(color:_academicPanel,child:Padding(padding:const EdgeInsets.all(14),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:children)));
  }
  Future<void> _submit({bool automatic=false}) async {
   if(submitting||result!=null||attempt==null)return;
@@ -1606,7 +1678,7 @@ class _AssessmentRunnerScreenState extends State<AssessmentRunnerScreen> with Wi
   }
   if(result!=null||submitting)return;
   timer?.cancel();faceTimer?.cancel();for(final t in saveTimers.values){t.cancel();}saveTimers.clear();
-  for(final q in questions){final id=q['id'].toString();if(q['question_type']=='short_text'){final v=textControllers[id]?.text.trim()??'';answers[id]=v.isNotEmpty?v:null;}else{answers.putIfAbsent(id,()=>null);}}
+  for(final q in questions){final id=q['id'].toString();if(textControllers.containsKey(id)){final v=textControllers[id]?.text.trim()??'';answers[id]=v.isNotEmpty?v:null;}else{answers.putIfAbsent(id,()=>null);}}
   setState(()=>submitting=true);
   try{
    final r=await _academicDb.rpc('submit_academic_assessment',params:{'p_attempt_id':attempt!['attempt_id'],'p_answers':answers});
