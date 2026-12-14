@@ -10,14 +10,13 @@ async function loadHistory(){
  try{
   var auth=await db.auth.getUser(),user=auth.data&&auth.data.user;
   if(!user){empty(historyHost,'Sign in to see your assessment history.');return;}
-  var r=await db.from('academic_assessment_attempts').select('id,score,max_score,status,started_at,submitted_at,academic_assessments(title,assessment_type)').eq('user_id',user.id).order('started_at',{ascending:false}).limit(10);
-  if(r.error)throw r.error;
-  if(!r.data.length){empty(historyHost,'Your assessment results will appear here after your first attempt.');return;}
-  r.data.forEach(function(a){
-   var card=el('article','assess-card'),meta=el('div','assess-meta',[(a.academic_assessments&&a.academic_assessments.assessment_type||'assessment').toUpperCase(),(a.status||'in_progress').replace(/_/g,' ').toUpperCase(),date(a.submitted_at||a.started_at)].join(' · '));
-   card.appendChild(meta);card.appendChild(el('h3','',a.academic_assessments&&a.academic_assessments.title||'Academic assessment'));
-   var score=a.score==null?'No score recorded':(a.score+' / '+(a.max_score??0)+' points');
-   if(a.status==='submitted'&&Number(a.max_score)>0)score+=' · '+(Number(a.score)/Number(a.max_score)*100).toFixed(1)+'%';
+  var r=await db.rpc('get_my_academic_assessment_history');if(r.error)throw r.error;var history=Array.isArray(r.data)?r.data:[];
+  if(!history.length){empty(historyHost,'Your assessment results will appear here after your first attempt.');return;}
+  history.forEach(function(a){
+   var card=el('article','assess-card'),meta=el('div','assess-meta',[(a.assessment_type||'assessment').toUpperCase(),(a.status||'in_progress').replace(/_/g,' ').toUpperCase(),date(a.submitted_at||a.started_at)].join(' · '));
+   card.appendChild(meta);card.appendChild(el('h3','',a.title||'Academic assessment'));
+   var score=a.grading_status==='pending_review'?'Awaiting examiner grading':a.status==='flagged'?'Flagged · awaiting administrator review':a.score==null?'No score recorded':(a.score+' / '+(a.max_score??0)+' points');
+   if(a.grading_status!=='pending_review'&&a.status!=='flagged'&&a.status==='submitted'&&Number(a.max_score)>0)score+=' · '+(Number(a.score)/Number(a.max_score)*100).toFixed(1)+'%';
    card.appendChild(el('p','',score));historyHost.appendChild(card);
   });
  }catch(e){console.error(e);empty(historyHost,'Could not load your assessment history. Please refresh.');}
