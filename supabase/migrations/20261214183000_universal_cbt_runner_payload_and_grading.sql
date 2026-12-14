@@ -164,10 +164,14 @@ begin
   'percentage',case when coalesce(v_attempt.max_score,0)>0 then round(v_final/v_attempt.max_score*100,2) else 0 end,'graded_at',now());
 end;$;
 
-revoke all on function public.start_academic_assessment(uuid) from public,anon;\ngrant execute on function public.start_academic_assessment(uuid) to authenticated;\nrevoke all on function public.get_academic_assessment_questions(uuid) from public,anon;
+revoke all on function public.start_academic_assessment(uuid) from public,anon;
+grant execute on function public.start_academic_assessment(uuid) to authenticated;
+revoke all on function public.get_academic_assessment_questions(uuid) from public,anon;
 revoke all on function public.submit_academic_assessment(uuid,jsonb) from public,anon;
 grant execute on function public.get_academic_assessment_questions(uuid) to authenticated;
-grant execute on function public.submit_academic_assessment(uuid,jsonb) to authenticated;\nrevoke all on function public.admin_grade_academic_assessment_attempt(uuid,jsonb,text) from public,anon;\ngrant execute on function public.admin_grade_academic_assessment_attempt(uuid,jsonb,text) to authenticated;
+grant execute on function public.submit_academic_assessment(uuid,jsonb) to authenticated;
+revoke all on function public.admin_grade_academic_assessment_attempt(uuid,jsonb,text) from public,anon;
+grant execute on function public.admin_grade_academic_assessment_attempt(uuid,jsonb,text) to authenticated;
  and (q.correct_answer#>>'{}') ~ '^-?[0-9]+(\.[0-9]+)?
   end if;
  end loop;
@@ -211,7 +215,9 @@ end;$;
 revoke all on function public.get_academic_assessment_questions(uuid) from public,anon;
 revoke all on function public.submit_academic_assessment(uuid,jsonb) from public,anon;
 grant execute on function public.get_academic_assessment_questions(uuid) to authenticated;
-grant execute on function public.submit_academic_assessment(uuid,jsonb) to authenticated;\nrevoke all on function public.admin_grade_academic_assessment_attempt(uuid,jsonb,text) from public,anon;\ngrant execute on function public.admin_grade_academic_assessment_attempt(uuid,jsonb,text) to authenticated;
+grant execute on function public.submit_academic_assessment(uuid,jsonb) to authenticated;
+revoke all on function public.admin_grade_academic_assessment_attempt(uuid,jsonb,text) from public,anon;
+grant execute on function public.admin_grade_academic_assessment_attempt(uuid,jsonb,text) to authenticated;
 
     and abs((v_answer#>>'{}')::numeric-(q.correct_answer#>>'{}')::numeric)<=coalesce(nullif(q.question_payload->>'tolerance','')::numeric,0) then
     v_score:=v_score+q.points;
@@ -262,4 +268,6 @@ end;$;
 revoke all on function public.get_academic_assessment_questions(uuid) from public,anon;
 revoke all on function public.submit_academic_assessment(uuid,jsonb) from public,anon;
 grant execute on function public.get_academic_assessment_questions(uuid) to authenticated;
-grant execute on function public.submit_academic_assessment(uuid,jsonb) to authenticated;\nrevoke all on function public.admin_grade_academic_assessment_attempt(uuid,jsonb,text) from public,anon;\ngrant execute on function public.admin_grade_academic_assessment_attempt(uuid,jsonb,text) to authenticated;
+grant execute on function public.submit_academic_assessment(uuid,jsonb) to authenticated;
+revoke all on function public.admin_grade_academic_assessment_attempt(uuid,jsonb,text) from public,anon;
+grant execute on function public.admin_grade_academic_assessment_attempt(uuid,jsonb,text) to authenticated;
