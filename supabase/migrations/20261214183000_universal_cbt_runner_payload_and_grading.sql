@@ -358,7 +358,7 @@ begin
  select count(*) into v_expected
  from public.academic_assessment_questions q
  where q.assessment_id=v_attempt.assessment_id and q.published=true
-  and q.question_type in ('essay','code','hotspot','image_based','audio_based','video_based')
+  and (q.question_type in ('essay','code','hotspot','image_based','audio_based','video_based') or (q.question_type='passage' and jsonb_array_length(coalesce(q.options,'[]'::jsonb))=0))
   and v_attempt.answers ? q.id::text and v_attempt.answers->q.id::text<>'null'::jsonb
   and (jsonb_array_length(coalesce(v_attempt.question_order,'[]'::jsonb))=0 or exists(
    select 1 from jsonb_array_elements_text(v_attempt.question_order) x where x.value=q.id::text
@@ -373,7 +373,7 @@ begin
   exception when invalid_text_representation then
    raise exception 'A submitted score references an invalid question ID';
   end;
-  if not found or v_question.question_type not in ('essay','code','hotspot','image_based','audio_based','video_based') then
+  if not found or not (v_question.question_type in ('essay','code','hotspot','image_based','audio_based','video_based') or (v_question.question_type='passage' and exists(select 1 from public.academic_assessment_questions z where z.id=v_question.id and jsonb_array_length(coalesce(z.options,'[]'::jsonb))=0))) then
    raise exception 'A submitted score references an invalid manual question';
   end if;
   if not (v_attempt.answers ? v_question.id::text) or v_attempt.answers->v_question.id::text='null'::jsonb then
