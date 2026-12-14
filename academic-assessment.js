@@ -118,6 +118,7 @@ function startFaceMonitor(video){
     setMonitorText('Camera active · face position calibrated');
     return;
    }
+   if(now-lastHeartbeat>10000){lastHeartbeat=now;recordEvent('face_present',{heartbeat:true,local_processing:true});}
    var yawDelta=Math.abs(yaw-baseline.yaw),pitchDelta=Math.abs(pitch-baseline.pitch);
    if(yawDelta>.19||pitchDelta>.2){
     if(!lookingAwaySince)lookingAwaySince=now;
@@ -194,10 +195,10 @@ async function submit(automatic){
  catch(e){submitted=false;host.querySelectorAll('input,button,textarea,select').forEach(function(x){x.disabled=false});if(saveStatus)saveStatus.textContent='Submission failed · check your connection and retry';else showError(e.message||'Could not submit your assessment.');if(new Date(attempt.expires_at).getTime()>Date.now())timer=setInterval(tickTimer,1000);}
 }
 async function beginAttempt(){
- var a=await db.rpc('start_academic_assessment',{p_assessment_id:assessmentId});if(a.error)throw a.error;attempt=a.data;
+ var a=await db.rpc('start_academic_assessment',{p_assessment_id:assessmentId});if(a.error)throw a.error;attempt=a.data;if(attempt.status==='flagged'){handleFlag(attempt.message||'A previous strict-proctoring session was interrupted. This attempt is locked for administrator review.');return false;}
  var q=await db.rpc('get_academic_assessment_questions',{p_attempt_id:attempt.attempt_id});if(q.error)throw q.error;questions=q.data||[];
  if(!questions.length)throw Error('No reviewed questions are available for this assessment.');
- renderQuestions();
+ renderQuestions();return true;
 }
 async function startProctored(){
  var button=host.querySelector('[data-start-proctored]');if(button){button.disabled=true;button.textContent='Preparing secure session…';}
@@ -212,7 +213,7 @@ async function startProctored(){
    faceLandmarker=await loadFaceLandmarker();
    cameraStream.getVideoTracks().forEach(function(track){track.addEventListener('ended',function(){if(attempt&&!submitted)recordEvent('camera_stopped',{source:'track_ended'});});});
   }
-  await beginAttempt();
+  var ready=await beginAttempt();if(!ready)return;
   if(cameraStream){var v=host.querySelector('video.assess-camera-preview');if(v){await v.play();startFaceMonitor(v);}recordEvent('camera_started',{local_processing:true,video_recording:false});}
  }catch(e){
   stopMonitor();showError(e.message||'Secure examination setup failed. No attempt was started.');
