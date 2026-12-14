@@ -57,7 +57,7 @@ begin
  v_expired:=now()>v_attempt.expires_at;v_final_status:=case when v_expired then 'expired' else 'submitted' end;
  v_answers:=coalesce(v_attempt.answers,'{}'::jsonb)||coalesce(p_answers,'{}'::jsonb);
  for q in
-  select aq.id,aq.points,aq.question_type,ak.correct_answer from public.academic_assessment_questions aq
+  select aq.id,aq.points,aq.question_type,aq.question_payload,ak.correct_answer from public.academic_assessment_questions aq
   join public.academic_assessment_answer_keys ak on ak.question_id=aq.id
   where aq.assessment_id=v_attempt.assessment_id and aq.published=true
    and (jsonb_array_length(coalesce(v_attempt.question_order,'[]'::jsonb))=0 or exists(select 1 from jsonb_array_elements_text(v_attempt.question_order) x where x.value=aq.id::text))
@@ -71,6 +71,101 @@ begin
     select coalesce(array_agg(v order by v),array[]::text[]) into v_answer_set from jsonb_array_elements_text(v_answer) as a(v);
     select coalesce(array_agg(v order by v),array[]::text[]) into v_correct_set from jsonb_array_elements_text(q.correct_answer) as c(v);
     if v_answer_set=v_correct_set then v_score:=v_score+q.points;end if;
+   elsif q.question_type='numerical' and jsonb_typeof(v_answer)='string' and jsonb_typeof(q.correct_answer)='string'
+    and (v_answer#>>'{}') ~ '^-?[0-9]+(\\.[0-9]+)?
+  end if;
+ end loop;
+ v_grading_status:=case when v_manual then 'pending_review' else 'auto_graded' end;
+ update public.academic_assessment_attempts set answers=v_clean,score=v_score,max_score=v_max,status=v_final_status,
+  submitted_at=now(),grading_status=v_grading_status,proctoring_status=case when proctoring_status='not_required' then 'not_required' else 'completed' end
+ where id=p_attempt_id;
+ return jsonb_build_object('status',v_final_status,'grading_status',v_grading_status,'score',v_score,'max_score',v_max,
+  'percentage',case when not v_manual and v_max>0 then round(v_score/v_max*100,2) else null end,
+  'message',case when v_manual then 'Your responses have been submitted. Some questions require examiner grading.' else null end,'submitted_at',now());
+end;$$;
+create or replace function public.admin_grade_academic_assessment_attempt(p_attempt_id uuid,p_question_scores jsonb,p_feedback text default null)
+returns jsonb language plpgsql security definer set search_path=pg_catalog,public,auth as $
+declare
+ v_user uuid:=auth.uid();v_attempt public.academic_assessment_attempts%rowtype;v_item record;v_question record;
+ v_manual_score numeric(8,2):=0;v_manual_max numeric(8,2):=0;v_count integer:=0;v_expected integer:=0;v_final numeric(8,2);
+begin
+ if v_user is null or not exists(select 1 from public.profiles p where p.id=v_user and p.role in ('admin','super_admin')) then raise exception 'Administrator access required';end if;
+ if jsonb_typeof(p_question_scores)<>'object' then raise exception 'Question scores must be an object keyed by question ID';end if;
+ select * into v_attempt from public.academic_assessment_attempts where id=p_attempt_id for update;
+ if not found then raise exception 'Assessment attempt not found';end if;
+ if v_attempt.status not in ('submitted','expired') or v_attempt.grading_status<>'pending_review' then raise exception 'This attempt is not awaiting manual grading';end if;
+ select count(*),coalesce(sum(points),0) into v_expected,v_manual_max from public.academic_assessment_questions
+ where assessment_id=v_attempt.assessment_id and published=true and question_type in ('essay','code','hotspot','image_based','audio_based','video_based');
+ for v_item in select key,value from jsonb_each(p_question_scores) loop
+  select id,points,question_type into v_question from public.academic_assessment_questions
+   where id=v_item.key::uuid and assessment_id=v_attempt.assessment_id and published=true;
+  if not found or v_question.question_type not in ('essay','code','hotspot','image_based','audio_based','video_based') then raise exception 'A submitted score references an invalid manual question';end if;
+  if jsonb_typeof(v_item.value)<>'number' then raise exception 'Every score must be numeric';end if;
+  if (v_item.value#>>'{}')::numeric<0 or (v_item.value#>>'{}')::numeric>v_question.points then raise exception 'A manual score is outside its permitted range';end if;
+  v_manual_score:=v_manual_score+(v_item.value#>>'{}')::numeric;v_count:=v_count+1;
+ end loop;
+ if v_count<>v_expected then raise exception 'Grade every manual question before finalising this result';end if;
+ v_final:=coalesce(v_attempt.score,0)+v_manual_score;
+ update public.academic_assessment_attempts set score=v_final,grading_status='graded',graded_by=v_user,graded_at=now(),grader_feedback=nullif(btrim(p_feedback),'')
+ where id=p_attempt_id;
+ return jsonb_build_object('status','graded','score',v_final,'max_score',v_attempt.max_score,
+  'percentage',case when coalesce(v_attempt.max_score,0)>0 then round(v_final/v_attempt.max_score*100,2) else 0 end,'graded_at',now());
+end;$;
+
+revoke all on function public.get_academic_assessment_questions(uuid) from public,anon;
+revoke all on function public.submit_academic_assessment(uuid,jsonb) from public,anon;
+grant execute on function public.get_academic_assessment_questions(uuid) to authenticated;
+grant execute on function public.submit_academic_assessment(uuid,jsonb) to authenticated;\nrevoke all on function public.admin_grade_academic_assessment_attempt(uuid,jsonb,text) from public,anon;\ngrant execute on function public.admin_grade_academic_assessment_attempt(uuid,jsonb,text) to authenticated;
+ and (q.correct_answer#>>'{}') ~ '^-?[0-9]+(\\.[0-9]+)?
+  end if;
+ end loop;
+ v_grading_status:=case when v_manual then 'pending_review' else 'auto_graded' end;
+ update public.academic_assessment_attempts set answers=v_clean,score=v_score,max_score=v_max,status=v_final_status,
+  submitted_at=now(),grading_status=v_grading_status,proctoring_status=case when proctoring_status='not_required' then 'not_required' else 'completed' end
+ where id=p_attempt_id;
+ return jsonb_build_object('status',v_final_status,'grading_status',v_grading_status,'score',v_score,'max_score',v_max,
+  'percentage',case when not v_manual and v_max>0 then round(v_score/v_max*100,2) else null end,
+  'message',case when v_manual then 'Your responses have been submitted. Some questions require examiner grading.' else null end,'submitted_at',now());
+end;$$;
+create or replace function public.admin_grade_academic_assessment_attempt(p_attempt_id uuid,p_question_scores jsonb,p_feedback text default null)
+returns jsonb language plpgsql security definer set search_path=pg_catalog,public,auth as $
+declare
+ v_user uuid:=auth.uid();v_attempt public.academic_assessment_attempts%rowtype;v_item record;v_question record;
+ v_manual_score numeric(8,2):=0;v_manual_max numeric(8,2):=0;v_count integer:=0;v_expected integer:=0;v_final numeric(8,2);
+begin
+ if v_user is null or not exists(select 1 from public.profiles p where p.id=v_user and p.role in ('admin','super_admin')) then raise exception 'Administrator access required';end if;
+ if jsonb_typeof(p_question_scores)<>'object' then raise exception 'Question scores must be an object keyed by question ID';end if;
+ select * into v_attempt from public.academic_assessment_attempts where id=p_attempt_id for update;
+ if not found then raise exception 'Assessment attempt not found';end if;
+ if v_attempt.status not in ('submitted','expired') or v_attempt.grading_status<>'pending_review' then raise exception 'This attempt is not awaiting manual grading';end if;
+ select count(*),coalesce(sum(points),0) into v_expected,v_manual_max from public.academic_assessment_questions
+ where assessment_id=v_attempt.assessment_id and published=true and question_type in ('essay','code','hotspot','image_based','audio_based','video_based');
+ for v_item in select key,value from jsonb_each(p_question_scores) loop
+  select id,points,question_type into v_question from public.academic_assessment_questions
+   where id=v_item.key::uuid and assessment_id=v_attempt.assessment_id and published=true;
+  if not found or v_question.question_type not in ('essay','code','hotspot','image_based','audio_based','video_based') then raise exception 'A submitted score references an invalid manual question';end if;
+  if jsonb_typeof(v_item.value)<>'number' then raise exception 'Every score must be numeric';end if;
+  if (v_item.value#>>'{}')::numeric<0 or (v_item.value#>>'{}')::numeric>v_question.points then raise exception 'A manual score is outside its permitted range';end if;
+  v_manual_score:=v_manual_score+(v_item.value#>>'{}')::numeric;v_count:=v_count+1;
+ end loop;
+ if v_count<>v_expected then raise exception 'Grade every manual question before finalising this result';end if;
+ v_final:=coalesce(v_attempt.score,0)+v_manual_score;
+ update public.academic_assessment_attempts set score=v_final,grading_status='graded',graded_by=v_user,graded_at=now(),grader_feedback=nullif(btrim(p_feedback),'')
+ where id=p_attempt_id;
+ return jsonb_build_object('status','graded','score',v_final,'max_score',v_attempt.max_score,
+  'percentage',case when coalesce(v_attempt.max_score,0)>0 then round(v_final/v_attempt.max_score*100,2) else 0 end,'graded_at',now());
+end;$;
+
+revoke all on function public.get_academic_assessment_questions(uuid) from public,anon;
+revoke all on function public.submit_academic_assessment(uuid,jsonb) from public,anon;
+grant execute on function public.get_academic_assessment_questions(uuid) to authenticated;
+grant execute on function public.submit_academic_assessment(uuid,jsonb) to authenticated;\nrevoke all on function public.admin_grade_academic_assessment_attempt(uuid,jsonb,text) from public,anon;\ngrant execute on function public.admin_grade_academic_assessment_attempt(uuid,jsonb,text) to authenticated;
+
+    and abs((v_answer#>>'{}')::numeric-(q.correct_answer#>>'{}')::numeric)<=coalesce(nullif(q.question_payload->>'tolerance','')::numeric,0) then
+    v_score:=v_score+q.points;
+   elsif q.question_type in ('fill_blank','short_text') and jsonb_typeof(v_answer)='string' and jsonb_typeof(q.correct_answer)='string'
+    and lower(btrim(v_answer#>>'{}'))=lower(btrim(q.correct_answer#>>'{}')) then
+    v_score:=v_score+q.points;
    elsif v_answer=q.correct_answer then v_score:=v_score+q.points;end if;
   end if;
  end loop;
