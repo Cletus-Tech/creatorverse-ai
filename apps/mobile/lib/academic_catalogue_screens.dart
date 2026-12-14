@@ -1397,7 +1397,7 @@ class _AcademicAssessmentsScreenState extends State<AcademicAssessmentsScreen>{
   final rows=await _academicDb.from('academic_assessments').select('id,title,description,assessment_type,duration_minutes,attempts_allowed,audience,proctoring_mode,require_camera,require_fullscreen').eq('published',true).order('created_at',ascending:false);
   return List<Map<String,dynamic>>.from(rows);
  }
- Future<List<Map<String,dynamic>>> _history() async {final user=_academicDb.auth.currentUser;if(user==null)return [];final rows=await _academicDb.from('academic_assessment_attempts').select('id,score,max_score,status,started_at,submitted_at,proctoring_status,proctoring_violation_count,academic_assessments(title,assessment_type)').eq('user_id',user.id).order('started_at',ascending:false).limit(10);return List<Map<String,dynamic>>.from(rows);}
+ Future<List<Map<String,dynamic>>> _history() async {if(_academicDb.auth.currentUser==null)return [];final rows=await _academicDb.rpc('get_my_academic_assessment_history');return List<Map<String,dynamic>>.from(rows as List);}
  @override Widget build(BuildContext context)=>Scaffold(appBar:AppBar(title:const Text('Practice & CBT')),body:FutureBuilder<List<Map<String,dynamic>>>(future:assessments,builder:(context,s){
   if(s.connectionState!=ConnectionState.done)return const Center(child:CircularProgressIndicator(color:_academicGreen));
   if(s.hasError)return const _AcademicEmpty(title:'Assessment centre unavailable',detail:'Please sign in and try again.');
@@ -1418,7 +1418,7 @@ class _AcademicAssessmentsScreenState extends State<AcademicAssessmentsScreen>{
     if(h.connectionState!=ConnectionState.done)return const Padding(padding:EdgeInsets.all(16),child:Center(child:CircularProgressIndicator(color:_academicGreen)));
     if(h.hasError)return const Text('Could not load your assessment history.',style:TextStyle(color:_academicMuted));
     final history=h.data??[];if(history.isEmpty)return const _AcademicEmpty(title:'No assessment attempts yet',detail:'Your submitted and expired attempts will appear here.');
-    return Column(children:[for(final a in history)Card(color:_academicPanel,child:ListTile(leading:const Icon(Icons.history,color:_academicGreen),title:Text(a['academic_assessments'] is Map?(a['academic_assessments'] as Map)['title']?.toString()??'Assessment':'Assessment',style:const TextStyle(fontWeight:FontWeight.w800)),subtitle:Text('${(a['status']??'attempt').toString().toUpperCase()} · ${a['score']??'—'} / ${a['max_score']??'—'} points · ${(a['proctoring_status']??'').toString().toUpperCase()} · ${a['proctoring_violation_count']??0} flags',style:const TextStyle(color:_academicMuted,fontSize:10))))]);
+    return Column(children:[for(final a in history)Card(color:_academicPanel,child:ListTile(leading:const Icon(Icons.history,color:_academicGreen),title:Text((a['title']??'Assessment').toString(),style:const TextStyle(fontWeight:FontWeight.w800)),subtitle:Text('${(a['status']??'attempt').toString().toUpperCase()} · ${a['score']??'—'} / ${a['max_score']??'—'} points · ${(a['proctoring_status']??'').toString().toUpperCase()} · ${a['proctoring_violation_count']??0} flags',style:const TextStyle(color:_academicMuted,fontSize:10))))]);
    }),
   ]);
  }));
