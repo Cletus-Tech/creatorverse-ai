@@ -121,7 +121,19 @@ begin
   if v_type='ordering' and (jsonb_typeof(v_answer)<>'array' or coalesce(jsonb_typeof(v_payload->'order_items'),'')<>'array' or jsonb_array_length(coalesce(v_payload->'order_items','[]'::jsonb))<2 or jsonb_array_length(v_answer)<>jsonb_array_length(v_payload->'order_items')) then
    raise exception 'Ordering questions need at least two items and a complete ordered answer key';
   end if;
-  if v_type='numerical' and (jsonb_typeof(v_answer)<>'string' or (v_answer#>>'{}') !~ '^-?[0-9]+([.][0-9]+)?
+  if v_type='numerical' then
+   if jsonb_typeof(v_answer)<>'string' then raise exception 'Numerical answer keys must be numeric strings'; end if;
+   begin perform (v_answer#>>'{}')::numeric;
+   exception when invalid_text_representation then raise exception 'Numerical answer keys must be numeric strings'; end;
+  end if;
+  if v_type='hotspot' and jsonb_typeof(v_answer)='object' then
+   if jsonb_typeof(v_answer->'x')<>'number' or jsonb_typeof(v_answer->'y')<>'number'
+    or (v_answer->>'x')::numeric<0 or (v_answer->>'x')::numeric>100
+    or (v_answer->>'y')::numeric<0 or (v_answer->>'y')::numeric>100 then
+    raise exception 'Hotspot target coordinates must be numeric percentages between 0 and 100';
+   end if;
+   if v_tolerance=0 then v_tolerance:=5; end if;
+  end if;
   if coalesce(nullif(item->>'audience',''),'all') not in ('prevarsity','university','all') then raise exception 'Unsupported question audience'; end if;
   if coalesce(nullif(item->>'difficulty',''),'medium') not in ('easy','medium','hard','advanced') then raise exception 'Unsupported difficulty'; end if;
   if coalesce(nullif(item->>'points','')::numeric,1)<=0 then raise exception 'Question points must be greater than zero'; end if;
