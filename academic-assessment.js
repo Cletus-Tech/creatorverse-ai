@@ -19,7 +19,7 @@ function handleFlag(message){
  showResult({status:'flagged',message:message||'The proctoring threshold was reached. Your examination was automatically submitted and locked for administrator review.'});
 }
 function pauseForMonitoringDisconnect(){
- if(monitorDisconnected||submitted)return;monitorDisconnected=true;
+ if(!attempt||monitorDisconnected||submitted)return;monitorDisconnected=true;
  clearInterval(timer);clearInterval(saveTimer);stopMonitor();
  host.querySelectorAll('input,textarea,button,select').forEach(function(node){node.disabled=true;});
  setMonitorText('Strict monitoring connection lost · exam paused · reconnect to submit the violation');
@@ -31,7 +31,7 @@ function retryMonitoringAfterReconnect(){
  .catch(function(e){console.warn('Strict monitoring is still unavailable',e);});
 }
 window.addEventListener('online',retryMonitoringAfterReconnect);
-window.addEventListener('offline',function(){if(assessment&&assessment.proctoring_mode==='strict')pauseForMonitoringDisconnect();});
+window.addEventListener('offline',function(){if(attempt&&assessment&&assessment.proctoring_mode==='strict')pauseForMonitoringDisconnect();});
 function recordEvent(type,details){
  if(!attempt||submitted||monitorDisconnected||!assessment||assessment.proctoring_mode==='none')return;
  db.rpc('record_academic_assessment_proctoring_event',{p_attempt_id:attempt.attempt_id,p_event_type:type,p_details:details||{}})
