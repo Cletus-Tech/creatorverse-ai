@@ -1397,7 +1397,7 @@ class _AcademicAssessmentsScreenState extends State<AcademicAssessmentsScreen>{
   final rows=await _academicDb.from('academic_assessments').select('id,title,description,assessment_type,duration_minutes,attempts_allowed,audience,proctoring_mode,require_camera,require_fullscreen').eq('published',true).order('created_at',ascending:false);
   return List<Map<String,dynamic>>.from(rows);
  }
- Future<List<Map<String,dynamic>>> _history() async {final user=_academicDb.auth.currentUser;if(user==null)return [];final rows=await _academicDb.from('academic_assessment_attempts').select('id,score,max_score,status,started_at,submitted_at,proctoring_status,proctoring_violation_count,academic_assessments(title,assessment_type)').eq('user_id',user.id).order('started_at',ascending:false).limit(10);return List<Map<String,dynamic>>.from(rows);}
+ Future<List<Map<String,dynamic>>> _history() async {if(_academicDb.auth.currentUser==null)return [];final rows=await _academicDb.rpc('get_my_academic_assessment_history');return List<Map<String,dynamic>>.from(rows as List);}
  @override Widget build(BuildContext context)=>Scaffold(appBar:AppBar(title:const Text('Practice & CBT')),body:FutureBuilder<List<Map<String,dynamic>>>(future:assessments,builder:(context,s){
   if(s.connectionState!=ConnectionState.done)return const Center(child:CircularProgressIndicator(color:_academicGreen));
   if(s.hasError)return const _AcademicEmpty(title:'Assessment centre unavailable',detail:'Please sign in and try again.');
@@ -1418,7 +1418,7 @@ class _AcademicAssessmentsScreenState extends State<AcademicAssessmentsScreen>{
     if(h.connectionState!=ConnectionState.done)return const Padding(padding:EdgeInsets.all(16),child:Center(child:CircularProgressIndicator(color:_academicGreen)));
     if(h.hasError)return const Text('Could not load your assessment history.',style:TextStyle(color:_academicMuted));
     final history=h.data??[];if(history.isEmpty)return const _AcademicEmpty(title:'No assessment attempts yet',detail:'Your submitted and expired attempts will appear here.');
-    return Column(children:[for(final a in history)Card(color:_academicPanel,child:ListTile(leading:const Icon(Icons.history,color:_academicGreen),title:Text(a['academic_assessments'] is Map?(a['academic_assessments'] as Map)['title']?.toString()??'Assessment':'Assessment',style:const TextStyle(fontWeight:FontWeight.w800)),subtitle:Text('${(a['status']??'attempt').toString().toUpperCase()} · ${a['score']??'—'} / ${a['max_score']??'—'} points · ${(a['proctoring_status']??'').toString().toUpperCase()} · ${a['proctoring_violation_count']??0} flags',style:const TextStyle(color:_academicMuted,fontSize:10))))]);
+    return Column(children:[for(final a in history)Card(color:_academicPanel,child:ListTile(leading:const Icon(Icons.history,color:_academicGreen),title:Text((a['title']??'Assessment').toString(),style:const TextStyle(fontWeight:FontWeight.w800)),subtitle:Text('${(a['status']??'attempt').toString().toUpperCase()} · ${a['grading_status']=='pending_review'?'Awaiting examiner review':'${a['score']??'—'} / ${a['max_score']??'—'} points'} · ${(a['proctoring_status']??'').toString().toUpperCase()} · ${a['proctoring_violation_count']??0} flags',style:const TextStyle(color:_academicMuted,fontSize:10))))]);
    }),
   ]);
  }));
@@ -1441,7 +1441,7 @@ class _AssessmentRunnerScreenState extends State<AssessmentRunnerScreen> with Wi
  CameraController? cameraController;
  FaceDetector? faceDetector;
  int secondsLeft=0,currentQuestion=0,missingFaceChecks=0;
- int? lastFaceCount;int multipleFaceChecks=0;DateTime? lastLookAwayEvent;
+ int? lastFaceCount;int multipleFaceChecks=0;DateTime? lastLookAwayEvent,cameraReadyAt,lastHeartbeatAt;Timer? monitorRetryTimer;bool monitorDisconnected=false;double? baselineYaw,baselinePitch,baselineRoll;
 
  @override void initState(){super.initState();WidgetsBinding.instance.addObserver(this);_start();}
  @override void dispose(){
@@ -1465,10 +1465,10 @@ class _AssessmentRunnerScreenState extends State<AssessmentRunnerScreen> with Wi
   final cameraRequired=assessment?['require_camera']==true;
   final fullscreen=assessment?['require_fullscreen']==true;
   final message=[
-   if(cameraRequired)'This exam uses the front camera and on-device face-presence checks. Face images are processed locally and deleted after each check; images are not uploaded.',
+   if(cameraRequired)'This exam uses the front camera for on-device face-presence and head-direction checks. Temporary frames are processed locally and deleted after each check; images are not uploaded.',
    'The app records monitoring events such as a missing face, multiple faces or leaving the exam screen. These event records may be reviewed by an administrator.',
    if(fullscreen)'The exam uses immersive full-screen mode. This is not device-owner kiosk lockdown; leaving the app can still be possible and may be recorded.',
-   'This feature checks face presence only. It does not identify you or perform biometric identity matching.'
+   'The monitor checks face presence and significant head turns. It does not identify you or perform biometric identity matching.'
   ].join('\n\n');
   return await showDialog<bool>(context:context,barrierDismissible:false,builder:(ctx)=>AlertDialog(
    title:const Text('Examination monitoring & consent'),
@@ -1505,15 +1505,15 @@ class _AssessmentRunnerScreenState extends State<AssessmentRunnerScreen> with Wi
    if(assessment!['require_camera']==true)await _initCamera();
    if(assessment!['require_fullscreen']==true){await SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);fullscreenActive=true;}
    final started=await _academicDb.rpc('start_academic_assessment',params:{'p_assessment_id':widget.assessmentId});
-   attempt=Map<String,dynamic>.from(started);
+   attempt=Map<String,dynamic>.from(started);if(attempt!['status']=='flagged'){if(mounted)setState(()=>result={'status':'flagged','message':attempt!['message']??'A previous strict-proctoring session was interrupted. This attempt is locked for administrator review.'});await _releaseCamera();if(mounted)setState(()=>loading=false);return;}
    final q=await _academicDb.rpc('get_academic_assessment_questions',params:{'p_attempt_id':attempt!['attempt_id']});
    questions=List<Map<String,dynamic>>.from(q as List);
    if(questions.isEmpty)throw StateError('No reviewed questions are available for this attempt.');
    final saved=attempt!['answers'];if(saved is Map){answers.addAll(Map<String,dynamic>.from(saved));}
-   for(final question in questions){if(question['question_type']=='short_text'){final id=question['id'].toString();textControllers[id]=TextEditingController(text:answers[id]?.toString()??'');}}
+   for(final question in questions){final type=question['question_type'];final payload=question['question_payload'] is Map?question['question_payload'] as Map:{};if(['short_text','fill_blank','numerical','mathematical','essay','code','image_based','audio_based','video_based'].contains(type)||(type=='passage'&&((question['options'] as List?)??[]).isEmpty)){final id=question['id'].toString();textControllers[id]=TextEditingController(text:answers[id]?.toString()??(type=='code'?(payload['starter_code']??'').toString():''));}}
    final end=DateTime.parse(attempt!['expires_at']).toLocal();
    secondsLeft=end.difference(DateTime.now()).inSeconds.clamp(0,1<<30).toInt();
-   if(cameraController!=null){await _record('camera_started',{'camera':'front','face_detection':'on_device'});faceTimer=Timer.periodic(const Duration(seconds:12),(_)=>_checkFace());}
+   if(cameraController!=null){await _record('camera_started',{'camera':'front','face_detection':'on_device'});faceTimer=Timer.periodic(const Duration(seconds:3),(_)=>_checkFace());}
    else if((assessment!['proctoring_mode']??'none')!='none'){await _record('focus_returned',{'source':'assessment_start'});}
    if(assessment!['require_fullscreen']==true)await _record('fullscreen_restored',{'mode':'immersive_sticky'});
    _startTimers();
@@ -1525,7 +1525,7 @@ class _AssessmentRunnerScreenState extends State<AssessmentRunnerScreen> with Wi
   }
  }
  Future<void> _releaseCamera() async {
-  faceTimer?.cancel();
+  faceTimer?.cancel();monitorRetryTimer?.cancel();monitorRetryTimer=null;
   final cam=cameraController;cameraController=null;
   if(cam!=null){try{await cam.dispose();}catch(_){}}
   final detector=faceDetector;faceDetector=null;
@@ -1533,25 +1533,35 @@ class _AssessmentRunnerScreenState extends State<AssessmentRunnerScreen> with Wi
   if(fullscreenActive){fullscreenActive=false;try{await SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);}catch(_){}}
  }
  Future<void> _record(String event,Map<String,dynamic> details) async {
-  if(attempt==null||result!=null)return;
+  if(attempt==null||result!=null||monitorDisconnected)return;
   try{
    final raw=await _academicDb.rpc('record_academic_assessment_proctoring_event',params:{'p_attempt_id':attempt!['attempt_id'],'p_event_type':event,'p_details':details});
    final data=Map<String,dynamic>.from(raw);
-   if(data['status']=='flagged'&&mounted){timer?.cancel();faceTimer?.cancel();setState(()=>result={'status':'flagged','message':'Your attempt reached the configured monitoring threshold and has been flagged for administrator review.'});unawaited(_releaseCamera());}
+   if(data['status']=='flagged'&&mounted){timer?.cancel();faceTimer?.cancel();setState(()=>result={'status':'flagged','message':'The configured proctoring threshold was reached. Your examination was automatically submitted, locked and sent for administrator review.'});unawaited(_releaseCamera());}
    if(data['status']=='expired'&&mounted){timer?.cancel();faceTimer?.cancel();setState(()=>result={'status':'expired','message':'The assessment time expired.'});unawaited(_releaseCamera());}
    if(data['proctoring_status']!=null&&mounted)setState(()=>saveStatus='Monitoring: ${data['proctoring_status']} · ${data['violation_count']??0} flags');
-  }catch(e){if(mounted)setState(()=>saveStatus='Monitoring event could not be recorded');}
+  }catch(e){if(assessment?['proctoring_mode']=='strict'){monitorDisconnected=true;timer?.cancel();faceTimer?.cancel();monitorRetryTimer??=Timer.periodic(const Duration(seconds:5),(_)=>_retryMonitoring());if(mounted)setState(()=>saveStatus='Strict monitoring disconnected · exam paused · reconnecting');}else if(mounted){setState(()=>saveStatus='Monitoring event could not be recorded');}}
+ }
+ Future<void> _retryMonitoring() async {
+  if(!monitorDisconnected||attempt==null||result!=null)return;
+  try{
+   final raw=await _academicDb.rpc('record_academic_assessment_proctoring_event',params:{'p_attempt_id':attempt!['attempt_id'],'p_event_type':'camera_error','p_details':{'reason':'strict_monitoring_connection_restored_after_disconnect'}});
+   final data=Map<String,dynamic>.from(raw);
+   monitorDisconnected=false;monitorRetryTimer?.cancel();monitorRetryTimer=null;
+   if(data['status']=='flagged'||data['status']=='in_progress'){if(mounted)setState(()=>result={'status':'flagged','message':'Strict monitoring was interrupted. Your examination was locked for administrator review.'});await _releaseCamera();}
+   else if(data['status']=='expired'){if(mounted)setState(()=>result={'status':'expired','message':'The assessment time expired while secure monitoring was unavailable.'});await _releaseCamera();}
+  }catch(_){if(mounted)setState(()=>saveStatus='Strict monitoring still unavailable · exam remains paused');}
  }
  Future<void> _checkFace() async {
   final cam=cameraController,detector=faceDetector;
-  if(cam==null||detector==null||!cam.value.isInitialized||_takingPicture||result!=null)return;
+  if(cam==null||detector==null||!cam.value.isInitialized||_takingPicture||result!=null||monitorDisconnected)return;
   _takingPicture=true;XFile? shot;
   try{
    shot=await cam.takePicture();
    final faces=await detector.processImage(InputImage.fromFilePath(shot.path));
    if(faces.isEmpty){
     multipleFaceChecks=0;missingFaceChecks++;
-    if(lastFaceCount!=0||missingFaceChecks%3==1)await _record('face_missing',{'face_count':0,'check':missingFaceChecks});
+    if(cameraReadyAt!=null&&DateTime.now().difference(cameraReadyAt!)>=const Duration(seconds:8)&&(lastFaceCount==1||missingFaceChecks%3==0))await _record('face_missing',{'face_count':0,'check':missingFaceChecks});
     faceStatus='No face detected';
    }else if(faces.length>1){
     missingFaceChecks=0;multipleFaceChecks++;
@@ -1560,9 +1570,10 @@ class _AssessmentRunnerScreenState extends State<AssessmentRunnerScreen> with Wi
    }else{
     missingFaceChecks=0;multipleFaceChecks=0;
     if(lastFaceCount!=1)await _record('face_present',{'face_count':1});
-    final yaw=faces.first.headEulerAngleY;
-    if(yaw!=null&&yaw.abs()>35&&(lastLookAwayEvent==null||DateTime.now().difference(lastLookAwayEvent!)>const Duration(seconds:30))){lastLookAwayEvent=DateTime.now();await _record('face_looking_away',{'head_yaw_degrees':yaw});}
-    faceStatus='One face detected';
+    final yaw=faces.first.headEulerAngleY,pitch=faces.first.headEulerAngleX,roll=faces.first.headEulerAngleZ;
+    if(baselineYaw==null){baselineYaw=yaw??0;baselinePitch=pitch??0;baselineRoll=roll??0;faceStatus='Face position calibrated';}
+    else if((((yaw??baselineYaw!)-baselineYaw!).abs()>25||((pitch??baselinePitch!)-baselinePitch!).abs()>25||((roll??baselineRoll!)-baselineRoll!).abs()>35)&&(lastLookAwayEvent==null||DateTime.now().difference(lastLookAwayEvent!)>const Duration(seconds:8))){lastLookAwayEvent=DateTime.now();await _record('face_looking_away',{'head_yaw_degrees':yaw,'head_pitch_degrees':pitch,'head_roll_degrees':roll,'baseline_calibrated':true});}
+    faceStatus='One face detected';if(lastHeartbeatAt==null||DateTime.now().difference(lastHeartbeatAt!)>const Duration(seconds:12)){lastHeartbeatAt=DateTime.now();unawaited(_record('face_present',{'heartbeat':true,'local_processing':true}));}
    }
    lastFaceCount=faces.length;
   }catch(e){faceStatus='Camera check unavailable';await _record('camera_error',{'message':e.toString()});}
@@ -1575,7 +1586,7 @@ class _AssessmentRunnerScreenState extends State<AssessmentRunnerScreen> with Wi
  }
  void _startTimers(){
   timer?.cancel();timer=Timer.periodic(const Duration(seconds:1),(_){if(!mounted||result!=null)return;setState(()=>secondsLeft=(secondsLeft-1).clamp(0,1<<30).toInt());if(secondsLeft<=0){timer?.cancel();_submit(automatic:true);}});
-  if(cameraController!=null){faceTimer?.cancel();faceTimer=Timer.periodic(const Duration(seconds:12),(_)=>_checkFace());}
+  if(cameraController!=null){faceTimer?.cancel();faceTimer=Timer.periodic(const Duration(seconds:3),(_)=>_checkFace());}
  }
  Future<void> _persistAnswer(String id,dynamic answer) async {
   if(attempt==null||result!=null)return;
@@ -1588,10 +1599,82 @@ class _AssessmentRunnerScreenState extends State<AssessmentRunnerScreen> with Wi
  }
  String get _clock=>' ${(secondsLeft~/60).toString().padLeft(2,"0")}:${(secondsLeft%60).toString().padLeft(2,"0")}';
  bool _answered(Map<String,dynamic> q){
-  final id=q['id'].toString();
-  if(q['question_type']=='short_text')return (textControllers[id]?.text??answers[id]?.toString()??'').trim().isNotEmpty;
-  if(q['question_type']=='multiple_choice')return (answers[id] as List? ?? []).isNotEmpty;
+  final id=q['id'].toString(),type=(q['question_type']??'').toString();
+  if(['short_text','fill_blank','numerical','mathematical','essay','code','image_based','audio_based','video_based'].contains(type)||(type=='passage'&&((q['options'] as List?)??[]).isEmpty)){
+   return (textControllers[id]?.text??answers[id]?.toString()??'').trim().isNotEmpty;
+  }
+  if(type=='multiple_choice')return (answers[id] as List? ?? []).isNotEmpty;
+  if(type=='matching')return answers[id] is Map&&(answers[id] as Map).isNotEmpty&&(answers[id] as Map).values.every((v)=>v!=null&&v.toString().isNotEmpty);
+  if(type=='ordering')return answers[id] is List&&(answers[id] as List).isNotEmpty&&(answers[id] as List).every((v)=>v!=null&&v.toString().isNotEmpty);
+  if(type=='hotspot')return answers[id] is Map;
   return answers[id]!=null;
+ }
+ Widget _questionCard(Map<String,dynamic> q,int index){
+  final id=q['id'].toString(),type=(q['question_type']??'single_choice').toString();
+  final payload=q['question_payload'] is Map?Map<String,dynamic>.from(q['question_payload'] as Map):<String,dynamic>{};
+  final options=(q['options'] as List?)?.map((x)=>Map<String,dynamic>.from(x as Map)).toList()??[];
+  final children=<Widget>[
+   Row(children:[Text('QUESTION ${index+1} OF ${questions.length}',style:const TextStyle(color:_academicGreen,fontSize:9,fontWeight:FontWeight.w900,letterSpacing:.8)),const Spacer(),Text('${q['points']??1} point(s)',style:const TextStyle(color:_academicMuted,fontSize:9))]),
+   const SizedBox(height:10),Text(q['prompt']??'',style:const TextStyle(fontWeight:FontWeight.w800,height:1.5,fontSize:14,color:Color(0xFF17251F))),const SizedBox(height:10),
+  ];
+  if((payload['passage']??'').toString().isNotEmpty)children.add(Container(width:double.infinity,padding:const EdgeInsets.all(12),margin:const EdgeInsets.only(bottom:10),decoration:BoxDecoration(color:const Color(0xFFEAF4ED),borderRadius:BorderRadius.circular(10)),child:Text(payload['passage'].toString(),style:const TextStyle(height:1.5,color:Color(0xFF234534)))));
+  if((payload['mathematical_expression']??'').toString().isNotEmpty)children.add(SelectableText(payload['mathematical_expression'].toString(),style:const TextStyle(fontFamily:'monospace',fontSize:15,fontWeight:FontWeight.w700)));
+  void save(dynamic value){setState(()=>answers[id]=value);_queueSave(id,value);}
+  Widget textEntry({bool multiline=false,String hint='Type your answer',bool numeric=false,bool code=false}){
+   final controller=textControllers.putIfAbsent(id,()=>TextEditingController(text:answers[id]?.toString()??(code?(payload['starter_code']??'').toString():'')));
+   return TextField(controller:controller,minLines:multiline?4:1,maxLines:multiline?12:1,
+    keyboardType:numeric?const TextInputType.numberWithOptions(decimal:true,signed:true):TextInputType.multiline,
+    style:code?const TextStyle(fontFamily:'monospace',fontSize:12):null,
+    onChanged:(v){answers[id]=v;_queueSave(id,v);},
+    decoration:InputDecoration(hintText:hint,border:const OutlineInputBorder(),filled:true,fillColor:Colors.white));
+  }
+  if(type=='multiple_choice'){
+   for(final o in options){children.add(CheckboxListTile(contentPadding:EdgeInsets.zero,dense:true,value:(answers[id] as List? ?? []).map((x)=>x.toString()).contains(o['id'].toString()),title:Text(o['text']?.toString()??o['id'].toString()),onChanged:(v){final picked=List<String>.from((answers[id] as List? ?? []).map((x)=>x.toString()));if(v==true&&!picked.contains(o['id'].toString()))picked.add(o['id'].toString());if(v==false)picked.remove(o['id'].toString());save(picked);}));}
+  }else if(type=='single_choice'||type=='true_false'||(type=='passage'&&options.isNotEmpty)){
+   children.add(RadioGroup<String>(groupValue:answers[id]?.toString(),onChanged:(v){if(v!=null)save(v);},child:Column(mainAxisSize:MainAxisSize.min,children:[for(final o in options)RadioListTile<String>(contentPadding:EdgeInsets.zero,dense:true,value:o['id'].toString(),title:Text(o['text']?.toString()??o['id'].toString()))])));
+  }else if(type=='matching'){
+   final pairs=(payload['match_pairs'] as List? ?? []).map((x)=>Map<String,dynamic>.from(x as Map)).toList();
+   final matchOptions=(payload['match_options'] as List? ?? []).map((x)=>Map<String,dynamic>.from(x as Map)).toList();
+   final current=answers[id] is Map?Map<String,dynamic>.from(answers[id] as Map):<String,dynamic>{};
+   for(final pair in pairs){final key=(pair['id']??pair['left']??pairs.indexOf(pair)).toString();children.add(Padding(padding:const EdgeInsets.only(bottom:8),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+    Text((pair['prompt']??pair['left']??'Match item').toString(),style:const TextStyle(fontWeight:FontWeight.w700)),
+    DropdownButtonFormField<String>(initialValue:current[key]?.toString(),decoration:const InputDecoration(labelText:'Choose matching item',border:OutlineInputBorder()),
+     items:[for(final option in matchOptions)DropdownMenuItem(value:option['id'].toString(),child:Text((option['text']??option['id']).toString()))],
+     onChanged:(v){if(v!=null){final next=Map<String,dynamic>.from(current)..[key]=v;save(next);}}),
+   ])));}
+  }else if(type=='ordering'){
+   final items=(payload['order_items'] as List? ?? []).map((x)=>Map<String,dynamic>.from(x as Map)).toList();
+   final current=(answers[id] as List? ?? []).map((x)=>x?.toString()??'').toList();
+   while(current.length<items.length){current.add('');}
+   for(var i=0;i<items.length;i++){final n=i;children.add(Padding(padding:const EdgeInsets.only(bottom:8),child:Row(children:[
+    Expanded(child:Text((items[i]['text']??items[i]['id']??'Item ${i+1}').toString(),style:const TextStyle(fontWeight:FontWeight.w700))),
+    SizedBox(width:115,child:DropdownButtonFormField<String>(initialValue:current[n].isEmpty?null:current[n],decoration:const InputDecoration(labelText:'Position',border:OutlineInputBorder(),contentPadding:EdgeInsets.symmetric(horizontal:8,vertical:6)),
+     items:[for(var p=1;p<=items.length;p++)DropdownMenuItem(value:p.toString(),child:Text(p.toString()))],
+     onChanged:(v){if(v!=null){current[n]=v;save(List<String>.from(current));}})),
+   ])));}
+  }else if(type=='hotspot'){
+   final imageUrl=(payload['hotspot_image_url']??payload['image_url']??payload['media_url']??'').toString();
+   if(imageUrl.startsWith('https://')||imageUrl.startsWith('http://')){children.add(Padding(padding:const EdgeInsets.only(bottom:10),child:Builder(builder:(imageContext)=>GestureDetector(
+    onTapUp:(details){final box=imageContext.findRenderObject() as RenderBox;final local=box.globalToLocal(details.globalPosition);final size=box.size;save({'x':(local.dx/size.width*1000).round()/10,'y':(local.dy/size.height*1000).round()/10});},
+    child:Image.network(imageUrl,width:double.infinity,height:220,fit:BoxFit.contain,errorBuilder:(_,__,___)=>const Text('Question image could not be loaded.')),
+   ))));}
+   children.add(Text(answers[id] is Map?'Selected target: ${answers[id]['x']}%, ${answers[id]['y']}%':'Tap the correct location on the image.',style:const TextStyle(color:_academicMuted,fontSize:11)));
+  }else if(type=='image_based'){
+   final imageUrl=(payload['image_url']??payload['media_url']??'').toString();
+   if(imageUrl.startsWith('https://')||imageUrl.startsWith('http://'))children.add(Padding(padding:const EdgeInsets.only(bottom:10),child:Image.network(imageUrl,width:double.infinity,height:220,fit:BoxFit.contain,errorBuilder:(_,__,___)=>const Text('Question image could not be loaded.'))));
+   children.add(textEntry(multiline:true,hint:'Describe or analyse the image'));
+  }else if(type=='audio_based'||type=='video_based'){
+   final media=(payload[type=='audio_based'?'audio_url':'video_url']??payload['media_url']??'').toString(),uri=Uri.tryParse(media);
+   if(uri!=null&&(uri.scheme=='https'||uri.scheme=='http'))children.add(OutlinedButton.icon(onPressed:()=>launchUrl(uri,mode:LaunchMode.externalApplication),icon:Icon(type=='audio_based'?Icons.headphones:Icons.play_circle_outline),label:Text(type=='audio_based'?'Open audio question':'Open video question')));
+   children.add(textEntry(multiline:true,hint:'Enter your response'));
+  }else if(type=='essay'||type=='code'||type=='passage'){
+   children.add(textEntry(multiline:true,hint:type=='code'?'Write your code':type=='essay'?'Write your essay':'Write your passage response',code:type=='code'));
+  }else if(type=='short_text'||type=='fill_blank'||type=='numerical'||type=='mathematical'){
+   children.add(textEntry(hint:type=='numerical'?'Enter a number':type=='fill_blank'?'Fill in the blank':'Type your answer',numeric:type=='numerical'||type=='mathematical'));
+  }else{
+   children.add(textEntry(multiline:true));
+  }
+  return Card(color:_academicPanel,child:Padding(padding:const EdgeInsets.all(14),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:children)));
  }
  Future<void> _submit({bool automatic=false}) async {
   if(submitting||result!=null||attempt==null)return;
@@ -1606,7 +1689,7 @@ class _AssessmentRunnerScreenState extends State<AssessmentRunnerScreen> with Wi
   }
   if(result!=null||submitting)return;
   timer?.cancel();faceTimer?.cancel();for(final t in saveTimers.values){t.cancel();}saveTimers.clear();
-  for(final q in questions){final id=q['id'].toString();if(q['question_type']=='short_text'){final v=textControllers[id]?.text.trim()??'';answers[id]=v.isNotEmpty?v:null;}else{answers.putIfAbsent(id,()=>null);}}
+  for(final q in questions){final id=q['id'].toString();if(textControllers.containsKey(id)){final v=textControllers[id]?.text.trim()??'';answers[id]=v.isNotEmpty?v:null;}else{answers.putIfAbsent(id,()=>null);}}
   setState(()=>submitting=true);
   try{
    final r=await _academicDb.rpc('submit_academic_assessment',params:{'p_attempt_id':attempt!['attempt_id'],'p_answers':answers});
@@ -1623,37 +1706,21 @@ class _AssessmentRunnerScreenState extends State<AssessmentRunnerScreen> with Wi
     const Text('EXAM MONITORING',style:TextStyle(color:_academicGreen,fontSize:9,fontWeight:FontWeight.w900,letterSpacing:.8)),
     const SizedBox(height:4),Text(cam!=null?faceStatus:'App focus monitoring active',style:const TextStyle(color:Color(0xFF24513A),fontSize:11,fontWeight:FontWeight.w800)),
     const SizedBox(height:3),Text(saveStatus??'Answers sync automatically',style:const TextStyle(color:_academicMuted,fontSize:9)),
-    const SizedBox(height:3),const Text('Face presence only · no face images uploaded',style:TextStyle(color:_academicMuted,fontSize:8)),
+    const SizedBox(height:3),const Text('Face presence + head direction · on-device only',style:TextStyle(color:_academicMuted,fontSize:8)),
    ])),
    if(cam!=null&&cam.value.isInitialized)ClipRRect(borderRadius:BorderRadius.circular(9),child:SizedBox(width:86,height:92,child:CameraPreview(cam)))
   ]));
  }
- Widget _questionCard(Map<String,dynamic> q,int index){
-  final id=q['id'].toString(),type=q['question_type'];
-  final options=(q['options'] as List?)?.map((x)=>Map<String,dynamic>.from(x as Map)).toList()??[];
-  final children=<Widget>[
-   Row(children:[Text('QUESTION ${index+1} OF ${questions.length}',style:const TextStyle(color:_academicGreen,fontSize:9,fontWeight:FontWeight.w900,letterSpacing:.8)),const Spacer(),Text('${q['points']??1} point(s)',style:const TextStyle(color:_academicMuted,fontSize:9))]),
-   const SizedBox(height:10),Text(q['prompt']??'',style:const TextStyle(fontWeight:FontWeight.w800,height:1.5,fontSize:14,color:Color(0xFF17251F))),const SizedBox(height:10),
-  ];
-  if(type=='short_text'){
-   children.add(TextField(controller:textControllers.putIfAbsent(id,()=>TextEditingController(text:answers[id]?.toString()??'')),minLines:2,maxLines:4,onChanged:(v){answers[id]=v;_queueSave(id,v);},decoration:const InputDecoration(hintText:'Type your answer',border:OutlineInputBorder())));
-  }else if(type=='multiple_choice'){
-   for(final o in options){children.add(CheckboxListTile(contentPadding:EdgeInsets.zero,dense:true,value:(answers[id] as List? ?? []).contains(o['id']),title:Text(o['text']?.toString()??o['id'].toString()),onChanged:(v){List<String> picked=List<String>.from((answers[id] as List? ?? []).map((x)=>x.toString()));if(v==true&&!picked.contains(o['id'].toString()))picked.add(o['id'].toString());if(v==false)picked.remove(o['id'].toString());setState(()=>answers[id]=picked);_queueSave(id,picked);}));}
-  }else{
-   children.add(RadioGroup<String>(groupValue:answers[id]?.toString(),onChanged:(v){if(v!=null){setState(()=>answers[id]=v);_queueSave(id,v);}},child:Column(mainAxisSize:MainAxisSize.min,children:[for(final o in options)RadioListTile<String>(contentPadding:EdgeInsets.zero,dense:true,value:o['id'].toString(),title:Text(o['text']?.toString()??o['id'].toString()))])));
-  }
-  return Card(color:_academicPanel,child:Padding(padding:const EdgeInsets.all(14),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:children)));
- }
  @override Widget build(BuildContext context){
   if(loading)return Scaffold(appBar:AppBar(title:const Text('Assessment')),body:error!=null?_AcademicEmpty(title:'Cannot start assessment',detail:error!):const Center(child:CircularProgressIndicator(color:_academicGreen)));
   if(error!=null)return Scaffold(appBar:AppBar(title:const Text('Assessment')),body:_AcademicEmpty(title:'Cannot start assessment',detail:error!));
-  if(result!=null){return Scaffold(appBar:AppBar(title:const Text('Assessment result')),body:Center(child:Padding(padding:const EdgeInsets.all(24),child:Column(mainAxisSize:MainAxisSize.min,children:[
-   Icon(result!['status']=='flagged'?Icons.flag_circle_outlined:Icons.verified_outlined,color:result!['status']=='flagged'?Colors.orange:_academicGreen,size:52),const SizedBox(height:12),
-   Text(result!['status']=='flagged'?'Flagged for review':result!['status']=='expired'?'Time expired':'${result!['percentage']??0}%',style:const TextStyle(fontSize:34,fontWeight:FontWeight.w900,color:_academicGreen),textAlign:TextAlign.center),
-   if(result!['status']!='flagged')Text('${result!['score']??0} / ${result!['max_score']??0} points',style:const TextStyle(color:_academicMuted)),
-   const SizedBox(height:12),Text(result!['message']??(result!['status']=='flagged'?'Your attempt has been sent to the academic administrator for review.':result!['status']=='expired'?'Your saved answers were scored when time expired.':'Your result has been scored and saved securely.'),textAlign:TextAlign.center,style:const TextStyle(color:_academicMuted,height:1.45)),
-  ]))));}
-  if(questions.isEmpty)return Scaffold(appBar:AppBar(title:const Text('Assessment')),body:const _AcademicEmpty(title:'No questions loaded',detail:'The assessment could not load its reviewed questions.'));
+  if(monitorDisconnected){return Scaffold(appBar:AppBar(title:const Text('Secure examination paused')),body:Center(child:Padding(padding:const EdgeInsets.all(24),child:Column(mainAxisSize:MainAxisSize.min,children:[const Icon(Icons.cloud_off_outlined,color:Colors.orange,size:48),const SizedBox(height:12),const Text('Secure monitoring connection lost',style:TextStyle(fontSize:20,fontWeight:FontWeight.w900),textAlign:TextAlign.center),const SizedBox(height:8),const Text('Your examination is paused. Keep this screen open while CreatorVerse reconnects. The server will lock the attempt if the monitoring heartbeat is interrupted.',textAlign:TextAlign.center,style:TextStyle(color:_academicMuted,height:1.5)),const SizedBox(height:14),Text(saveStatus??'Monitoring connection interrupted',style:const TextStyle(color:_academicMuted))]))));}if(result!=null){final flagged=result!['status']=='flagged',manual=result!['grading_status']=='pending_review';return Scaffold(appBar:AppBar(title:const Text('Assessment result')),body:Center(child:Padding(padding:const EdgeInsets.all(24),child:Column(mainAxisSize:MainAxisSize.min,children:[
+    Icon(flagged?Icons.flag_circle_outlined:manual?Icons.pending_actions:Icons.verified_outlined,color:flagged?Colors.orange:_academicGreen,size:52),const SizedBox(height:12),
+    Text(flagged?'Automatically submitted · flagged':manual?'Awaiting examiner grading':result!['status']=='expired'?'Time expired':'${result!['percentage']??0}%',style:const TextStyle(fontSize:25,fontWeight:FontWeight.w900,color:_academicGreen),textAlign:TextAlign.center),
+    if(!flagged&&!manual)Text('${result!['score']??0} / ${result!['max_score']??0} points',style:const TextStyle(color:_academicMuted)),
+    const SizedBox(height:12),Text(result!['message']??(flagged?'Your attempt was automatically submitted and locked for administrator review.':manual?'Your responses are saved and awaiting examiner grading.':result!['status']=='expired'?'Your saved answers were scored when time expired.':'Your result has been scored and saved securely.'),textAlign:TextAlign.center,style:const TextStyle(color:_academicMuted,height:1.45)),
+   ]))));}
+   if(questions.isEmpty)return Scaffold(appBar:AppBar(title:const Text('Assessment')),body:const _AcademicEmpty(title:'No questions loaded',detail:'The assessment could not load its reviewed questions.'));
   final q=questions[currentQuestion];
   return PopScope(canPop:false,onPopInvokedWithResult:(didPop,popResult){if(!didPop&&mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Submit the assessment before leaving this screen.')));},
    child:Scaffold(appBar:AppBar(title:Text(assessment?['title']??'Assessment')),body:Column(children:[
