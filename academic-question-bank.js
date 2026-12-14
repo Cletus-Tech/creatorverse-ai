@@ -23,7 +23,10 @@ function toItem(r,defaults){
  }
  var payload={};
  ['passage','media_url','image_url','audio_url','video_url','accepted_answers','tolerance','unit','code_language','starter_code','rubric','hotspot_image_url','hotspot_target','mathematical_expression'].forEach(function(k){if(esc(r[k]))payload[k]=esc(r[k]);});
- var accepted=esc(r.accepted_answers);if(accepted)payload.accepted_answers=accepted.split('|').map(esc);\n var matchPairs=esc(r.matching_pairs);if(matchPairs)payload.match_pairs=matchPairs.split(';').map(function(pair){var at=pair.indexOf(':');return at>0?{id:pair.slice(0,at).trim(),prompt:pair.slice(at+1).trim()}:null;}).filter(Boolean);\n var matchOptions=esc(r.matching_options);if(matchOptions)payload.match_options=matchOptions.split(';').map(function(pair){var at=pair.indexOf(':');return at>0?{id:pair.slice(0,at).trim(),text:pair.slice(at+1).trim()}:null;}).filter(Boolean);\n var orderItems=esc(r.order_items);if(orderItems)payload.order_items=orderItems.split('|').map(function(text,index){return {id:String(index+1),text:esc(text)};});
+ var accepted=esc(r.accepted_answers);if(accepted)payload.accepted_answers=accepted.split('|').map(esc);
+ var matchPairs=esc(r.matching_pairs);if(matchPairs)payload.match_pairs=matchPairs.split(';').map(function(pair){var at=pair.indexOf(':');return at>0?{id:pair.slice(0,at).trim(),prompt:pair.slice(at+1).trim()}:null;}).filter(Boolean);
+ var matchOptions=esc(r.matching_options);if(matchOptions)payload.match_options=matchOptions.split(';').map(function(pair){var at=pair.indexOf(':');return at>0?{id:pair.slice(0,at).trim(),text:pair.slice(at+1).trim()}:null;}).filter(Boolean);
+ var orderItems=esc(r.order_items);if(orderItems)payload.order_items=orderItems.split('|').map(function(text,index){return {id:String(index+1),text:esc(text)};});
  return {prompt:prompt,question_type:type,options:options,correct_answer:parseAnswer(r.correct_answer||r.grading_key,type),
   explanation:esc(r.explanation),points:Number(r.points||1),difficulty:esc(r.difficulty)||'medium',audience:esc(r.audience)||defaults.audience||'all',
   exam_board_id:esc(r.exam_board_id)||defaults.exam_board_id||null,subject_id:esc(r.subject_id)||defaults.subject_id||null,
