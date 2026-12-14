@@ -15,25 +15,25 @@ function parseCSV(text){
 function parseAnswer(value,type){var v=esc(value);if(!v&&['essay','code','hotspot','image_based','audio_based','video_based'].includes(type))return 'manual_review';if(!v)throw Error('Missing correct_answer / grading_key');if(type==='multiple_choice')return v.split(/[|;]/).map(esc).filter(Boolean);if(type==='true_false')return (v.toLowerCase()==='true'||v.toLowerCase()==='yes')?'true':'false';if(type==='numerical')return v;if(type==='matching'){var pairs=v.split(/[|;]/).map(esc).filter(Boolean),map={};pairs.forEach(function(pair){var at=pair.indexOf(':');if(at>0)map[pair.slice(0,at).trim()]=pair.slice(at+1).trim();});return Object.keys(map).length?map:v;}if(type==='ordering'){return v.split(/[|;]/).map(esc).filter(Boolean);}return v;}
 function toItem(r,defaults){
  var type=esc(r.question_type)||'single_choice',prompt=esc(r.prompt);
- if(!prompt)throw Error('Question prompt is empty');if((['essay','code','hotspot','image_based','audio_based','video_based'].includes(type)||(type==='passage'&&!['a','b','c','d','e','f','g','h'].some(function(k){return esc(r['option_'+k]);})))&&!esc(r.rubric))throw Error('Subjective/media questions require a marking rubric.');
+ if(!prompt)throw Error('Question prompt is empty');if((['essay','code','image_based','audio_based','video_based'].includes(type)||(type==='hotspot'&&!esc(r.hotspot_target))||(type==='passage'&&!['a','b','c','d','e','f','g','h'].some(function(k){return esc(r['option_'+k]);})))&&!esc(r.rubric))throw Error('Subjective/media questions require a marking rubric.');
  var options=[];['a','b','c','d','e','f','g','h'].forEach(function(letter){var text=esc(r['option_'+letter]);if(text)options.push({id:letter.toUpperCase(),text:text});});
  if(type==='single_choice'||type==='multiple_choice'||type==='true_false'||(type==='passage'&&options.length)){
   if(type==='true_false'&&!options.length)options=[{id:'true',text:'True'},{id:'false',text:'False'}];
   if(options.length<2)throw Error('Choice questions need at least two option_a/option_b values');
  }
  var payload={};
- ['passage','media_url','image_url','audio_url','video_url','accepted_answers','tolerance','unit','code_language','starter_code','hotspot_image_url','hotspot_target','mathematical_expression'].forEach(function(k){if(esc(r[k]))payload[k]=esc(r[k]);});
- var accepted=esc(r.accepted_answers);if(accepted)payload.accepted_answers=accepted.split('|').map(esc);
+ ['passage','media_url','image_url','audio_url','video_url','unit','code_language','starter_code','hotspot_image_url','mathematical_expression'].forEach(function(k){if(esc(r[k]))payload[k]=esc(r[k]);});
+ var accepted=esc(r.accepted_answers);var acceptedAnswers=accepted?accepted.split('|').map(esc):[];var answerTolerance=esc(r.tolerance)?Number(esc(r.tolerance)):0;if(!Number.isFinite(answerTolerance)||answerTolerance<0)throw Error('Tolerance must be zero or a positive number.');
  var matchPairs=esc(r.matching_pairs);if(matchPairs)payload.match_pairs=matchPairs.split(';').map(function(pair){var at=pair.indexOf(':');return at>0?{id:pair.slice(0,at).trim(),prompt:pair.slice(at+1).trim()}:null;}).filter(Boolean);
  var matchOptions=esc(r.matching_options);if(matchOptions)payload.match_options=matchOptions.split(';').map(function(pair){var at=pair.indexOf(':');return at>0?{id:pair.slice(0,at).trim(),text:pair.slice(at+1).trim()}:null;}).filter(Boolean);
  var orderItems=esc(r.order_items);if(orderItems)payload.order_items=orderItems.split('|').map(function(text,index){return {id:String(index+1),text:esc(text)};});
- var correctAnswer=type==='passage'&&options.length===0?'manual_review':parseAnswer(r.correct_answer||r.grading_key,type);
+ var correctAnswer=type==='passage'&&options.length===0?'manual_review':type==='hotspot'&&esc(r.hotspot_target)?(function(){var raw=esc(r.hotspot_target);try{return JSON.parse(raw);}catch(_){var xy=raw.split(/[;,|]/).map(Number);if(xy.length!==2||xy.some(function(n){return !Number.isFinite(n)||n<0||n>100;}))throw Error('Hotspot target must be JSON with x/y or two coordinates between 0 and 100.');return {x:xy[0],y:xy[1]};}})():parseAnswer(r.correct_answer||r.grading_key,type);
   return {prompt:prompt,question_type:type,options:options,correct_answer:correctAnswer,
   explanation:esc(r.explanation),points:Number(r.points||1),difficulty:esc(r.difficulty)||'medium',audience:esc(r.audience)||defaults.audience||'all',
   exam_board_id:esc(r.exam_board_id)||defaults.exam_board_id||null,subject_id:esc(r.subject_id)||defaults.subject_id||null,
   topic_id:esc(r.topic_id)||defaults.topic_id||null,course_id:esc(r.course_id)||defaults.course_id||null,
   source_name:esc(r.source_name)||null,source_year:esc(r.source_year)||null,external_reference:esc(r.external_reference)||null,
-  tags:esc(r.tags)?esc(r.tags).split(/[|;]/).map(esc):[],question_payload:payload,marking_rubric:esc(r.rubric)?{criteria:esc(r.rubric)}:{}};
+  tags:esc(r.tags)?esc(r.tags).split(/[|;]/).map(esc):[],question_payload:payload,accepted_answers:acceptedAnswers,answer_tolerance:answerTolerance,marking_rubric:esc(r.rubric)?{criteria:esc(r.rubric)}:{}};
 }
 function downloadTemplate(){
  var headers=['prompt','question_type','option_a','option_b','option_c','option_d','option_e','option_f','option_g','option_h','correct_answer','explanation','points','difficulty','audience','source_name','source_year','tags','passage','image_url','audio_url','video_url','media_url','accepted_answers','tolerance','unit','code_language','starter_code','rubric','matching_pairs','matching_options','order_items','exam_board_id','subject_id','topic_id','course_id'];
