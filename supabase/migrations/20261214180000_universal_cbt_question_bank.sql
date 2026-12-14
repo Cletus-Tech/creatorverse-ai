@@ -127,7 +127,7 @@ begin
    exception when invalid_text_representation then raise exception 'Numerical answer keys must be numeric strings'; end;
   end if;
   if v_type='hotspot' and jsonb_typeof(v_answer)='object' then
-   if jsonb_typeof(v_answer->'x')<>'number' or jsonb_typeof(v_answer->'y')<>'number'
+   if coalesce(jsonb_typeof(v_answer->'x'),'')<>'number' or coalesce(jsonb_typeof(v_answer->'y'),'')<>'number'
     or (v_answer->>'x')::numeric<0 or (v_answer->>'x')::numeric>100
     or (v_answer->>'y')::numeric<0 or (v_answer->>'y')::numeric>100 then
     raise exception 'Hotspot target coordinates must be numeric percentages between 0 and 100';
