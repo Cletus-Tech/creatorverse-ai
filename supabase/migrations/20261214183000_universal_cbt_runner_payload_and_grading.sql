@@ -72,7 +72,7 @@ begin
     select coalesce(array_agg(v order by v),array[]::text[]) into v_correct_set from jsonb_array_elements_text(q.correct_answer) as c(v);
     if v_answer_set=v_correct_set then v_score:=v_score+q.points;end if;
    elsif q.question_type='numerical' and jsonb_typeof(v_answer)='string' and jsonb_typeof(q.correct_answer)='string'
-    and (v_answer#>>'{}') ~ '^-?[0-9]+(\\.[0-9]+)?
+    and (v_answer#>>'{}') ~ '^-?[0-9]+(\.[0-9]+)?
   end if;
  end loop;
  v_grading_status:=case when v_manual then 'pending_review' else 'auto_graded' end;
@@ -116,7 +116,7 @@ revoke all on function public.get_academic_assessment_questions(uuid) from publi
 revoke all on function public.submit_academic_assessment(uuid,jsonb) from public,anon;
 grant execute on function public.get_academic_assessment_questions(uuid) to authenticated;
 grant execute on function public.submit_academic_assessment(uuid,jsonb) to authenticated;\nrevoke all on function public.admin_grade_academic_assessment_attempt(uuid,jsonb,text) from public,anon;\ngrant execute on function public.admin_grade_academic_assessment_attempt(uuid,jsonb,text) to authenticated;
- and (q.correct_answer#>>'{}') ~ '^-?[0-9]+(\\.[0-9]+)?
+ and (q.correct_answer#>>'{}') ~ '^-?[0-9]+(\.[0-9]+)?
   end if;
  end loop;
  v_grading_status:=case when v_manual then 'pending_review' else 'auto_graded' end;
