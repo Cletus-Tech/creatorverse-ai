@@ -135,7 +135,11 @@ begin
   if v_type='ordering' and (
    exists(select 1 from jsonb_array_elements(v_payload->'order_items') o where nullif(o->>'id','') is null or nullif(o->>'text','') is null)
    or (select count(distinct o->>'id') from jsonb_array_elements(v_payload->'order_items') o)<>jsonb_array_length(v_payload->'order_items')
-   or exists(select 1 from jsonb_array_elements_text(v_answer) a(value) where case when a.value ~ '^[0-9]+
+   or exists(select 1 from jsonb_array_elements_text(v_answer) a(value)
+    where not exists(select 1 from jsonb_array_elements(v_payload->'order_items') o where o->>'id'=a.value))
+   or jsonb_array_length(v_answer)<>jsonb_array_length(v_payload->'order_items')
+  ) then raise exception 'Ordering answer keys must contain every valid order item ID exactly once'; end if;
+  if v_type='numerical' then
    if jsonb_typeof(v_answer)<>'string' then raise exception 'Numerical answer keys must be numeric strings'; end if;
    begin perform (v_answer#>>'{}')::numeric;
    exception when invalid_text_representation then raise exception 'Numerical answer keys must be numeric strings'; end;
