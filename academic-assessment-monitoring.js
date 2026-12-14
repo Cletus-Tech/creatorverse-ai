@@ -39,7 +39,7 @@ async function load(){
  finally{busy=false;}
 }
 async function ready(){
- db=window.CV_SB;if(!db)return;
+ if(db)return;db=window.CV_SB;if(!db)return;
  try{var session=await db.auth.getUser();if(!session.data||!session.data.user){root.textContent='Sign in as an administrator.';return;}
   var role=await db.from('profiles').select('role').eq('id',session.data.user.id).maybeSingle();
   if(role.error)throw role.error;if(!['admin','super_admin'].includes(role.data&&role.data.role)){root.textContent='Access restricted to authorised administrators.';return;}
