@@ -1560,8 +1560,8 @@ class _AssessmentRunnerScreenState extends State<AssessmentRunnerScreen> with Wi
    }else{
     missingFaceChecks=0;multipleFaceChecks=0;
     if(lastFaceCount!=1)await _record('face_present',{'face_count':1});
-    final yaw=faces.first.headEulerAngleY;
-    if(yaw!=null&&yaw.abs()>35&&(lastLookAwayEvent==null||DateTime.now().difference(lastLookAwayEvent!)>const Duration(seconds:8))){lastLookAwayEvent=DateTime.now();await _record('face_looking_away',{'head_yaw_degrees':yaw,'head_pitch_degrees':pitch,'head_roll_degrees':roll});}
+    final yaw=faces.first.headEulerAngleY,pitch=faces.first.headEulerAngleX,roll=faces.first.headEulerAngleZ;
+    if(((yaw??0).abs()>25||(pitch??0).abs()>25||(roll??0).abs()>35)&&(lastLookAwayEvent==null||DateTime.now().difference(lastLookAwayEvent!)>const Duration(seconds:8))){lastLookAwayEvent=DateTime.now();await _record('face_looking_away',{'head_yaw_degrees':yaw,'head_pitch_degrees':pitch,'head_roll_degrees':roll});}
     faceStatus='One face detected';
    }
    lastFaceCount=faces.length;
