@@ -60,7 +60,7 @@ begin
   'duration_minutes',v_assessment.duration_minutes,'answers',v_attempt.answers,'resumed',false,'proctoring_mode',v_assessment.proctoring_mode,
   'require_camera',v_assessment.require_camera,'require_fullscreen',v_assessment.require_fullscreen,'max_focus_losses',v_assessment.max_focus_losses,
   'max_proctoring_violations',v_assessment.max_proctoring_violations,'auto_submit_on_violation',v_assessment.auto_submit_on_violation,'proctoring_status',v_attempt.proctoring_status);
-end;$;
+end;$$;
 
 create or replace function public.get_academic_assessment_questions(p_attempt_id uuid)
 returns jsonb language plpgsql security definer set search_path=pg_catalog,public,auth as $$
@@ -162,7 +162,7 @@ begin
  where id=p_attempt_id;
  return jsonb_build_object('status','graded','score',v_final,'max_score',v_attempt.max_score,
   'percentage',case when coalesce(v_attempt.max_score,0)>0 then round(v_final/v_attempt.max_score*100,2) else 0 end,'graded_at',now());
-end;$;
+end;$$;
 
 revoke all on function public.start_academic_assessment(uuid) from public,anon;
 grant execute on function public.start_academic_assessment(uuid) to authenticated;
@@ -210,7 +210,7 @@ begin
  where id=p_attempt_id;
  return jsonb_build_object('status','graded','score',v_final,'max_score',v_attempt.max_score,
   'percentage',case when coalesce(v_attempt.max_score,0)>0 then round(v_final/v_attempt.max_score*100,2) else 0 end,'graded_at',now());
-end;$;
+end;$$;
 
 revoke all on function public.get_academic_assessment_questions(uuid) from public,anon;
 revoke all on function public.submit_academic_assessment(uuid,jsonb) from public,anon;
@@ -263,7 +263,7 @@ begin
  where id=p_attempt_id;
  return jsonb_build_object('status','graded','score',v_final,'max_score',v_attempt.max_score,
   'percentage',case when coalesce(v_attempt.max_score,0)>0 then round(v_final/v_attempt.max_score*100,2) else 0 end,'graded_at',now());
-end;$;
+end;$$;
 
 revoke all on function public.get_academic_assessment_questions(uuid) from public,anon;
 revoke all on function public.submit_academic_assessment(uuid,jsonb) from public,anon;
