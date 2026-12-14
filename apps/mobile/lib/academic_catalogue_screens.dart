@@ -1441,7 +1441,7 @@ class _AssessmentRunnerScreenState extends State<AssessmentRunnerScreen> with Wi
  CameraController? cameraController;
  FaceDetector? faceDetector;
  int secondsLeft=0,currentQuestion=0,missingFaceChecks=0;
- int? lastFaceCount;int multipleFaceChecks=0;DateTime? lastLookAwayEvent,cameraReadyAt;double? baselineYaw,baselinePitch,baselineRoll;
+ int? lastFaceCount;int multipleFaceChecks=0;DateTime? lastLookAwayEvent,cameraReadyAt,lastHeartbeatAt;Timer? monitorRetryTimer;bool monitorDisconnected=false;double? baselineYaw,baselinePitch,baselineRoll;
 
  @override void initState(){super.initState();WidgetsBinding.instance.addObserver(this);_start();}
  @override void dispose(){
@@ -1505,7 +1505,7 @@ class _AssessmentRunnerScreenState extends State<AssessmentRunnerScreen> with Wi
    if(assessment!['require_camera']==true)await _initCamera();
    if(assessment!['require_fullscreen']==true){await SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);fullscreenActive=true;}
    final started=await _academicDb.rpc('start_academic_assessment',params:{'p_assessment_id':widget.assessmentId});
-   attempt=Map<String,dynamic>.from(started);
+   attempt=Map<String,dynamic>.from(started);if(attempt!['status']=='flagged'){if(mounted)setState(()=>result={'status':'flagged','message':attempt!['message']??'A previous strict-proctoring session was interrupted. This attempt is locked for administrator review.'});await _releaseCamera();if(mounted)setState(()=>loading=false);return;}
    final q=await _academicDb.rpc('get_academic_assessment_questions',params:{'p_attempt_id':attempt!['attempt_id']});
    questions=List<Map<String,dynamic>>.from(q as List);
    if(questions.isEmpty)throw StateError('No reviewed questions are available for this attempt.');
@@ -1525,7 +1525,7 @@ class _AssessmentRunnerScreenState extends State<AssessmentRunnerScreen> with Wi
   }
  }
  Future<void> _releaseCamera() async {
-  faceTimer?.cancel();
+  faceTimer?.cancel();monitorRetryTimer?.cancel();monitorRetryTimer=null;
   final cam=cameraController;cameraController=null;
   if(cam!=null){try{await cam.dispose();}catch(_){}}
   final detector=faceDetector;faceDetector=null;
@@ -1533,18 +1533,28 @@ class _AssessmentRunnerScreenState extends State<AssessmentRunnerScreen> with Wi
   if(fullscreenActive){fullscreenActive=false;try{await SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);}catch(_){}}
  }
  Future<void> _record(String event,Map<String,dynamic> details) async {
-  if(attempt==null||result!=null)return;
+  if(attempt==null||result!=null||monitorDisconnected)return;
   try{
    final raw=await _academicDb.rpc('record_academic_assessment_proctoring_event',params:{'p_attempt_id':attempt!['attempt_id'],'p_event_type':event,'p_details':details});
    final data=Map<String,dynamic>.from(raw);
    if(data['status']=='flagged'&&mounted){timer?.cancel();faceTimer?.cancel();setState(()=>result={'status':'flagged','message':'The configured proctoring threshold was reached. Your examination was automatically submitted, locked and sent for administrator review.'});unawaited(_releaseCamera());}
    if(data['status']=='expired'&&mounted){timer?.cancel();faceTimer?.cancel();setState(()=>result={'status':'expired','message':'The assessment time expired.'});unawaited(_releaseCamera());}
    if(data['proctoring_status']!=null&&mounted)setState(()=>saveStatus='Monitoring: ${data['proctoring_status']} · ${data['violation_count']??0} flags');
-  }catch(e){if(mounted)setState(()=>saveStatus='Monitoring event could not be recorded');}
+  }catch(e){if(assessment?['proctoring_mode']=='strict'){monitorDisconnected=true;timer?.cancel();faceTimer?.cancel();monitorRetryTimer??=Timer.periodic(const Duration(seconds:5),(_)=>_retryMonitoring());if(mounted)setState(()=>saveStatus='Strict monitoring disconnected · exam paused · reconnecting');}else if(mounted)setState(()=>saveStatus='Monitoring event could not be recorded');}
+ }
+ Future<void> _retryMonitoring() async {
+  if(!monitorDisconnected||attempt==null||result!=null)return;
+  try{
+   final raw=await _academicDb.rpc('record_academic_assessment_proctoring_event',params:{'p_attempt_id':attempt!['attempt_id'],'p_event_type':'camera_error','p_details':{'reason':'strict_monitoring_connection_restored_after_disconnect'}});
+   final data=Map<String,dynamic>.from(raw);
+   monitorDisconnected=false;monitorRetryTimer?.cancel();monitorRetryTimer=null;
+   if(data['status']=='flagged'||data['status']=='in_progress'){if(mounted)setState(()=>result={'status':'flagged','message':'Strict monitoring was interrupted. Your examination was locked for administrator review.'});await _releaseCamera();}
+   else if(data['status']=='expired'){if(mounted)setState(()=>result={'status':'expired','message':'The assessment time expired while secure monitoring was unavailable.'});await _releaseCamera();}
+  }catch(_){if(mounted)setState(()=>saveStatus='Strict monitoring still unavailable · exam remains paused');}
  }
  Future<void> _checkFace() async {
   final cam=cameraController,detector=faceDetector;
-  if(cam==null||detector==null||!cam.value.isInitialized||_takingPicture||result!=null)return;
+  if(cam==null||detector==null||!cam.value.isInitialized||_takingPicture||result!=null||monitorDisconnected)return;
   _takingPicture=true;XFile? shot;
   try{
    shot=await cam.takePicture();
@@ -1563,7 +1573,7 @@ class _AssessmentRunnerScreenState extends State<AssessmentRunnerScreen> with Wi
     final yaw=faces.first.headEulerAngleY,pitch=faces.first.headEulerAngleX,roll=faces.first.headEulerAngleZ;
     if(baselineYaw==null){baselineYaw=yaw??0;baselinePitch=pitch??0;baselineRoll=roll??0;faceStatus='Face position calibrated';}
     else if((((yaw??baselineYaw!)-baselineYaw!).abs()>25||((pitch??baselinePitch!)-baselinePitch!).abs()>25||((roll??baselineRoll!)-baselineRoll!).abs()>35)&&(lastLookAwayEvent==null||DateTime.now().difference(lastLookAwayEvent!)>const Duration(seconds:8))){lastLookAwayEvent=DateTime.now();await _record('face_looking_away',{'head_yaw_degrees':yaw,'head_pitch_degrees':pitch,'head_roll_degrees':roll,'baseline_calibrated':true});}
-    faceStatus='One face detected';
+    faceStatus='One face detected';if(lastHeartbeatAt==null||DateTime.now().difference(lastHeartbeatAt!)>const Duration(seconds:12)){lastHeartbeatAt=DateTime.now();unawaited(_record('face_present',{'heartbeat':true,'local_processing':true}));}
    }
    lastFaceCount=faces.length;
   }catch(e){faceStatus='Camera check unavailable';await _record('camera_error',{'message':e.toString()});}
@@ -1704,7 +1714,7 @@ class _AssessmentRunnerScreenState extends State<AssessmentRunnerScreen> with Wi
  @override Widget build(BuildContext context){
   if(loading)return Scaffold(appBar:AppBar(title:const Text('Assessment')),body:error!=null?_AcademicEmpty(title:'Cannot start assessment',detail:error!):const Center(child:CircularProgressIndicator(color:_academicGreen)));
   if(error!=null)return Scaffold(appBar:AppBar(title:const Text('Assessment')),body:_AcademicEmpty(title:'Cannot start assessment',detail:error!));
-  if(result!=null){final flagged=result!['status']=='flagged',manual=result!['grading_status']=='pending_review';return Scaffold(appBar:AppBar(title:const Text('Assessment result')),body:Center(child:Padding(padding:const EdgeInsets.all(24),child:Column(mainAxisSize:MainAxisSize.min,children:[
+  if(monitorDisconnected){return Scaffold(appBar:AppBar(title:const Text('Secure examination paused')),body:Center(child:Padding(padding:const EdgeInsets.all(24),child:Column(mainAxisSize:MainAxisSize.min,children:[const Icon(Icons.cloud_off_outlined,color:Colors.orange,size:48),const SizedBox(height:12),const Text('Secure monitoring connection lost',style:TextStyle(fontSize:20,fontWeight:FontWeight.w900),textAlign:TextAlign.center),const SizedBox(height:8),const Text('Your examination is paused. Keep this screen open while CreatorVerse reconnects. The server will lock the attempt if the monitoring heartbeat is interrupted.',textAlign:TextAlign.center,style:TextStyle(color:_academicMuted,height:1.5)),const SizedBox(height:14),Text(saveStatus,style:const TextStyle(color:_academicMuted))]))));}if(result!=null){final flagged=result!['status']=='flagged',manual=result!['grading_status']=='pending_review';return Scaffold(appBar:AppBar(title:const Text('Assessment result')),body:Center(child:Padding(padding:const EdgeInsets.all(24),child:Column(mainAxisSize:MainAxisSize.min,children:[
     Icon(flagged?Icons.flag_circle_outlined:manual?Icons.pending_actions:Icons.verified_outlined,color:flagged?Colors.orange:_academicGreen,size:52),const SizedBox(height:12),
     Text(flagged?'Automatically submitted · flagged':manual?'Awaiting examiner grading':result!['status']=='expired'?'Time expired':'${result!['percentage']??0}%',style:const TextStyle(fontSize:25,fontWeight:FontWeight.w900,color:_academicGreen),textAlign:TextAlign.center),
     if(!flagged&&!manual)Text('${result!['score']??0} / ${result!['max_score']??0} points',style:const TextStyle(color:_academicMuted)),
