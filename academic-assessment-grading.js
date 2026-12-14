@@ -12,8 +12,8 @@ async function load(){
  var intro=el('section','aqb-panel');intro.append(el('h2','','Awaiting examiner review'),el('p','aqb-muted',attempts.length+' attempt(s) require manual marking. Grade every subjective question before finalising a result.'));root.appendChild(intro);
  if(!attempts.length){root.appendChild(el('div','aqb-empty','The grading queue is clear. No submitted attempts are awaiting manual review.'));return;}
  var ids=Array.from(new Set(attempts.map(x=>x.assessment_id)));
- var [assessments,questions]=await Promise.all([db.from('academic_assessments').select('id,title').in('id',ids),db.from('academic_assessment_questions').select('id,assessment_id,prompt,question_type,options,points,question_payload').in('assessment_id',ids).eq('published',true)]);
- if(assessments.error)throw assessments.error;if(questions.error)throw questions.error;
+ var [assessments,questions]=await Promise.all([db.from('academic_assessments').select('id,title').in('id',ids),db.from('academic_assessment_questions').select('id,assessment_id,prompt,question_type,options,points').in('assessment_id',ids).eq('published',true)]);
+ if(assessments.error)throw assessments.error;if(questions.error)throw questions.error;var questionIds=(questions.data||[]).map(q=>q.id);var keyResult=questionIds.length?await db.from('academic_assessment_answer_keys').select('question_id,marking_rubric').in('question_id',questionIds):{data:[],error:null};if(keyResult.error)throw keyResult.error;var rubricById={};(keyResult.data||[]).forEach(k=>rubricById[k.question_id]=k.marking_rubric);
  var titles={};(assessments.data||[]).forEach(x=>titles[x.id]=x.title);
  attempts.forEach(function(attempt){
   var card=el('section','aqb-panel aqb-list'),manual=(questions.data||[]).filter(q=>q.assessment_id===attempt.assessment_id&&isManual(q)&&attempt.answers&&attempt.answers[q.id]!=null&&(!Array.isArray(attempt.question_order)||attempt.question_order.length===0||attempt.question_order.includes(q.id)));
@@ -22,7 +22,7 @@ async function load(){
   manual.forEach(function(q,index){
    var answer=attempt.answers&&attempt.answers[q.id],box=el('div','aqb-row');box.style.cssText='padding:14px 0;border-bottom:1px solid #dce5df';
    box.append(el('p','', (index+1)+'. '+q.prompt),el('span','aqb-tag',q.question_type.replace(/_/g,' ')+' · '+q.points+' marks'));
-   if(q.question_payload&&q.question_payload.rubric){var rubric=q.question_payload.rubric;box.appendChild(el('p','aqb-muted','Rubric: '+(typeof rubric==='string'?rubric:JSON.stringify(rubric))));}
+   if(rubricById[q.id]){var rubric=rubricById[q.id];box.appendChild(el('p','aqb-muted','Marking rubric: '+(typeof rubric==='string'?rubric:(rubric.criteria||JSON.stringify(rubric)))));}
    var response=el('pre','aqb-help',answer==null?'No response supplied':typeof answer==='string'?answer:JSON.stringify(answer,null,2));response.style.whiteSpace='pre-wrap';response.style.overflowWrap='anywhere';box.append(el('h4','','Candidate response'),response);
    var field=el('label','aqb-field');field.appendChild(el('span','', 'Awarded marks (0–'+q.points+')'));var input=el('input');input.type='number';input.min='0';input.max=String(q.points);input.step='0.01';input.value='0';field.appendChild(input);box.appendChild(field);scoreFields.push({id:q.id,max:Number(q.points),input:input});card.appendChild(box);
   });
