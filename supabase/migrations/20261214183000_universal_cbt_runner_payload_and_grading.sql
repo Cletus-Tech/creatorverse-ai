@@ -240,13 +240,15 @@ create or replace function academic_private.get_academic_assessment_questions(p_
 returns jsonb language plpgsql security definer set search_path=pg_catalog as $$
 declare
  v_user uuid:=auth.uid();v_attempt public.academic_assessment_attempts%rowtype;v_question_id uuid;v_q record;
- v_question_order uuid[];v_option_order text[];v_options jsonb;v_result jsonb:='[]'::jsonb;v_index integer:=0;
+ v_question_order uuid[];v_option_order text[];v_options jsonb;v_payload jsonb;v_match_options jsonb;v_randomize_options boolean;
+ v_result jsonb:='[]'::jsonb;v_index integer:=0;
 begin
  if v_user is null then raise exception 'Sign in to load assessment questions';end if;
  select * into v_attempt from public.academic_assessment_attempts where id=p_attempt_id and user_id=v_user;
  if not found then raise exception 'Assessment attempt not found';end if;
  if v_attempt.status<>'in_progress' then raise exception 'This assessment attempt is not active';end if;
  if now()>v_attempt.expires_at then raise exception 'Assessment time has expired';end if;
+ select randomize_options into v_randomize_options from public.academic_assessments where id=v_attempt.assessment_id;
  if jsonb_array_length(coalesce(v_attempt.question_order,'[]'::jsonb))=0 then
   select array_agg(q.id order by q.sort_order) into v_question_order
   from public.academic_assessment_questions q join public.academic_assessment_answer_keys k on k.question_id=q.id
@@ -267,9 +269,14 @@ begin
     select coalesce(jsonb_agg(o.value order by array_position(v_option_order,o.ord::text)),'[]'::jsonb) into v_options
     from jsonb_array_elements(v_q.options) with ordinality as o(value,ord);
    else v_options:=v_q.options;end if;
+   v_payload:=coalesce(v_q.question_payload,'{}'::jsonb)-'rubric'-'accepted_answers'-'tolerance'-'hotspot_target'-'correct_answer'-'answer_tolerance';
+   if coalesce(v_randomize_options,false) and jsonb_typeof(v_payload->'match_options')='array' then
+    select coalesce(jsonb_agg(x.value order by random()),'[]'::jsonb) into v_match_options from jsonb_array_elements(v_payload->'match_options') x(value);
+    v_payload:=jsonb_set(v_payload,'{match_options}',v_match_options,true);
+   end if;
    v_result:=v_result||jsonb_build_array(jsonb_build_object(
     'id',v_q.id,'prompt',v_q.prompt,'question_type',v_q.question_type,'options',v_options,
-    'question_payload',coalesce(v_q.question_payload,'{}'::jsonb)-'rubric'-'accepted_answers'-'tolerance'-'hotspot_target'-'correct_answer'-'answer_tolerance','points',v_q.points,'sort_order',v_index
+    'question_payload',v_payload,'points',v_q.points,'sort_order',v_index
    ));
   end if;
  end loop;
