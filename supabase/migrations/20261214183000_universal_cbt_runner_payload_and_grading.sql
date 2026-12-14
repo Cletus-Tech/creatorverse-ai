@@ -396,7 +396,7 @@ begin
  select count(*) into v_expected
  from public.academic_assessment_questions q
  where q.assessment_id=v_attempt.assessment_id and q.published=true
-  and (q.question_type in ('essay','code','hotspot','image_based','audio_based','video_based') or (q.question_type='passage' and jsonb_array_length(coalesce(q.options,'[]'::jsonb))=0))
+  and (q.question_type in ('essay','code','image_based','audio_based','video_based') or (q.question_type='hotspot' and exists(select 1 from public.academic_assessment_answer_keys hk where hk.question_id=q.id and jsonb_typeof(hk.correct_answer)<>'object')) or (q.question_type='passage' and jsonb_array_length(coalesce(q.options,'[]'::jsonb))=0))
   and v_attempt.answers ? q.id::text and v_attempt.answers->q.id::text<>'null'::jsonb
   and (jsonb_array_length(coalesce(v_attempt.question_order,'[]'::jsonb))=0 or exists(
    select 1 from jsonb_array_elements_text(v_attempt.question_order) x where x.value=q.id::text
