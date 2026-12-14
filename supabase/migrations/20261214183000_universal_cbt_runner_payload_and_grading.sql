@@ -50,6 +50,7 @@ alter table public.academic_assessment_attempts
  add column if not exists proctoring_status text not null default 'not_required',
  add column if not exists proctoring_violation_count integer not null default 0,
  add column if not exists focus_loss_count integer not null default 0,
+ add column if not exists last_proctoring_event_at timestamptz,
  add column if not exists grading_status text not null default 'auto_graded',
  add column if not exists graded_by uuid references auth.users(id) on delete set null,
  add column if not exists graded_at timestamptz,
@@ -197,6 +198,11 @@ begin
  order by started_at desc limit 1 for update;
  if found then
   if now()<=v_attempt.expires_at then
+   if v_assessment.proctoring_mode='strict' and coalesce(v_attempt.last_proctoring_event_at,v_attempt.started_at)<now()-interval '25 seconds' then
+    perform academic_private.submit_academic_assessment(v_attempt.id,'{}'::jsonb);
+    update public.academic_assessment_attempts set status='flagged',proctoring_status='flagged',grading_status='pending_review',submitted_at=coalesce(submitted_at,now()) where id=v_attempt.id;
+    return jsonb_build_object('status','flagged','attempt_id',v_attempt.id,'message','Strict proctoring heartbeat was interrupted. This attempt was locked for administrator review.');
+   end if;
    return jsonb_build_object('attempt_id',v_attempt.id,'started_at',v_attempt.started_at,'expires_at',v_attempt.expires_at,
     'duration_minutes',v_assessment.duration_minutes,'answers',v_attempt.answers,'resumed',true,
     'proctoring_mode',v_assessment.proctoring_mode,'require_camera',v_assessment.require_camera,
