@@ -60,9 +60,9 @@ begin
  if not exists(select 1 from pg_constraint where conrelid='public.academic_assessment_attempts'::regclass and conname='academic_assessment_attempts_proctoring_counts_check') then
   alter table public.academic_assessment_attempts add constraint academic_assessment_attempts_proctoring_counts_check check(proctoring_violation_count>=0 and focus_loss_count>=0);
  end if;
- if not exists(select 1 from pg_constraint where conrelid='public.academic_assessment_attempts'::regclass and conname='academic_assessment_attempts_status_check') then
-  alter table public.academic_assessment_attempts add constraint academic_assessment_attempts_status_check check(status in ('in_progress','submitted','expired','flagged'));
- end if;
+ alter table public.academic_assessment_attempts drop constraint if exists academic_assessment_attempts_status_check;
+ alter table public.academic_assessment_attempts add constraint academic_assessment_attempts_status_check
+  check(status in ('in_progress','submitted','expired','flagged'));
 end;
 $$;
 
