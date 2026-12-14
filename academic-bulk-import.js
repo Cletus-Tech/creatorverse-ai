@@ -27,7 +27,7 @@ var C=[
 {label:'Class group discussions',table:'academic_class_group_posts',fields:{group_id:'uuid!',post_type:'enum:discussion|announcement!',body:'text!'},key:['group_id','body'],audit:'author_id'}
 ];
 function parseCSV(text){
- var rows=[],row=[],cell='',quoted=false;
+ text=String(text||'').replace(/^\\uFEFF/,'');var rows=[],row=[],cell='',quoted=false;
  for(var i=0;i<text.length;i++){var ch=text[i],next=text[i+1];if(quoted){if(ch==='"'&&next==='"'){cell+='"';i++;}else if(ch==='"')quoted=false;else cell+=ch;}else if(ch==='"')quoted=true;else if(ch===','){row.push(cell);cell='';}else if(ch==='\n'){row.push(cell);rows.push(row);row=[];cell='';}else if(ch!=='\r')cell+=ch;}
  if(quoted)throw Error('The CSV contains an unclosed quoted cell.');if(cell.length||row.length){row.push(cell);rows.push(row);}if(rows.length<2)throw Error('The CSV needs a header and at least one data row.');
  var headers=rows.shift().map(x=>x.trim().replace(/[\s-]+/g,'_').toLowerCase());if(new Set(headers).size!==headers.length)throw Error('The CSV contains duplicate column names.');
