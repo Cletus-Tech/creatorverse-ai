@@ -15,7 +15,7 @@ function parseCSV(text){
 function parseAnswer(value,type){var v=esc(value);if(!v&&['essay','code','hotspot','image_based','audio_based','video_based'].includes(type))return 'manual_review';if(!v)throw Error('Missing correct_answer / grading_key');if(type==='multiple_choice')return v.split(/[|;]/).map(esc).filter(Boolean);if(type==='true_false')return (v.toLowerCase()==='true'||v.toLowerCase()==='yes')?'true':'false';if(type==='numerical')return v;if(type==='matching'){var pairs=v.split(/[|;]/).map(esc).filter(Boolean),map={};pairs.forEach(function(pair){var at=pair.indexOf(':');if(at>0)map[pair.slice(0,at).trim()]=pair.slice(at+1).trim();});return Object.keys(map).length?map:v;}if(type==='ordering'){return v.split(/[|;]/).map(esc).filter(Boolean);}return v;}
 function toItem(r,defaults){
  var type=esc(r.question_type)||'single_choice',prompt=esc(r.prompt);
- if(!prompt)throw Error('Question prompt is empty');
+ if(!prompt)throw Error('Question prompt is empty');if(['essay','code','hotspot','image_based','audio_based','video_based'].includes(type)&&!esc(r.rubric))throw Error('Subjective/media questions require a marking rubric.');
  var options=[];['a','b','c','d','e','f','g','h'].forEach(function(letter){var text=esc(r['option_'+letter]);if(text)options.push({id:letter.toUpperCase(),text:text});});
  if(type==='single_choice'||type==='multiple_choice'||type==='true_false'){
   if(type==='true_false'&&!options.length)options=[{id:'true',text:'True'},{id:'false',text:'False'}];
