@@ -8,14 +8,14 @@ function parseCSV(text){
  var rows=[],row=[],cell='',quoted=false;
  for(var i=0;i<text.length;i++){var ch=text[i],next=text[i+1];if(quoted){if(ch==='"'&&next==='"'){cell+='"';i++;}else if(ch==='"')quoted=false;else cell+=ch;}else if(ch==='"')quoted=true;else if(ch===','){row.push(cell);cell='';}else if(ch==='\n'){row.push(cell);if(row.some(function(x){return esc(x)!=='';}))rows.push(row);row=[];cell='';}else if(ch!=='\r')cell+=ch;}
  row.push(cell);if(row.some(function(x){return esc(x)!=='';}))rows.push(row);
- if(rows.length<2)throw Error('The CSV needs a header row and at least one question.');
+ if(quoted)throw Error('The CSV contains an unclosed quoted cell.');if(rows.length<2)throw Error('The CSV needs a header row and at least one question.');
  var headers=rows.shift().map(function(h){return esc(h).toLowerCase().replace(/[\s-]+/g,'_');});
  return rows.map(function(values,index){var o={_row:index+2};headers.forEach(function(h,i){o[h]=values[i]===undefined?'':values[i];});return o;});
 }
-function parseAnswer(value,type){var v=esc(value);if(!v&&['essay','code','hotspot','image_based','audio_based','video_based'].includes(type))return 'manual_review';if(!v)throw Error('Missing correct_answer / grading_key');if(type==='multiple_choice')return v.split(/[|;]/).map(esc).filter(Boolean);if(type==='true_false')return (v.toLowerCase()==='true'||v.toLowerCase()==='yes')?'true':'false';if(type==='numerical')return v;if(type==='matching'){var pairs=v.split(/[|;]/).map(esc).filter(Boolean),map={};pairs.forEach(function(pair){var at=pair.indexOf(':');if(at>0)map[pair.slice(0,at).trim()]=pair.slice(at+1).trim();});return Object.keys(map).length?map:v;}if(type==='ordering'){return v.split(/[|;]/).map(esc).filter(Boolean);}return v;}
+function parseAnswer(value,type){var v=esc(value);if(!v&&['essay','code','hotspot','image_based','audio_based','video_based','passage'].includes(type))return 'manual_review';if(!v)throw Error('Missing correct_answer / grading_key');if(type==='multiple_choice')return v.split(/[|;]/).map(esc).filter(Boolean);if(type==='true_false')return (v.toLowerCase()==='true'||v.toLowerCase()==='yes')?'true':'false';if(type==='numerical')return v;if(type==='matching'){var pairs=v.split(/[|;]/).map(esc).filter(Boolean),map={};pairs.forEach(function(pair){var at=pair.indexOf(':');if(at>0)map[pair.slice(0,at).trim()]=pair.slice(at+1).trim();});return Object.keys(map).length?map:v;}if(type==='ordering'){return v.split(/[|;]/).map(esc).filter(Boolean);}return v;}
 function toItem(r,defaults){
  var type=esc(r.question_type)||'single_choice',prompt=esc(r.prompt);
- if(!prompt)throw Error('Question prompt is empty');if(['essay','code','hotspot','image_based','audio_based','video_based'].includes(type)&&!esc(r.rubric))throw Error('Subjective/media questions require a marking rubric.');
+ if(!prompt)throw Error('Question prompt is empty');if((['essay','code','hotspot','image_based','audio_based','video_based'].includes(type)||(type==='passage'&&!['a','b','c','d','e','f','g','h'].some(function(k){return esc(r['option_'+k]);})))&&!esc(r.rubric))throw Error('Subjective/media questions require a marking rubric.');
  var options=[];['a','b','c','d','e','f','g','h'].forEach(function(letter){var text=esc(r['option_'+letter]);if(text)options.push({id:letter.toUpperCase(),text:text});});
  if(type==='single_choice'||type==='multiple_choice'||type==='true_false'){
   if(type==='true_false'&&!options.length)options=[{id:'true',text:'True'},{id:'false',text:'False'}];
@@ -36,7 +36,7 @@ function toItem(r,defaults){
 }
 function downloadTemplate(){
  var headers=['prompt','question_type','option_a','option_b','option_c','option_d','option_e','option_f','option_g','option_h','correct_answer','explanation','points','difficulty','audience','source_name','source_year','tags','passage','image_url','audio_url','video_url','media_url','accepted_answers','tolerance','unit','code_language','starter_code','rubric','matching_pairs','matching_options','order_items','exam_board_id','subject_id','topic_id','course_id'];
- var sample=['Which data structure uses FIFO order?','single_choice','Queue','Stack','Tree','Graph','A','The queue follows first-in, first-out order.','1','easy','all','Sample source','2026','data structures|computer science','','','','','','','','','','','','','','','','','','',''];
+ var sampleMap={prompt:'Which data structure uses FIFO order?',question_type:'single_choice',option_a:'Queue',option_b:'Stack',option_c:'Tree',option_d:'Graph',correct_answer:'A',explanation:'The queue follows first-in, first-out order.',points:'1',difficulty:'easy',audience:'all',source_name:'Sample source',source_year:'2026',tags:'data structures|computer science'};var sample=headers.map(function(h){return sampleMap[h]||'';});
  var csv=[headers,sample].map(function(row){return row.map(function(v){return '"'+String(v).replace(/"/g,'""')+'"';}).join(',');}).join('\r\n');
  var blob=new Blob([csv],{type:'text/csv;charset=utf-8'}),url=URL.createObjectURL(blob),a=el('a');a.href=url;a.download='creatorverse-question-bank-template.csv';document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);
 }
@@ -55,7 +55,7 @@ function makeUI(){
  var progress=el('div','aqb-import-progress');var bar=el('i');progress.appendChild(bar);upload.appendChild(progress);
  var status=el('p','aqb-feedback','No file selected.');upload.appendChild(status);
  importBtn.addEventListener('click',async function(){
-  if(!file.files||!file.files[0]){status.textContent='Choose a CSV file first.';status.className='aqb-feedback error';return;}
+  if(!file.files||!file.files[0]){status.textContent='Choose a CSV file first.';status.className='aqb-feedback error';return;}if(file.files[0].size>20971520){status.textContent='CSV files must be 20 MB or smaller.';status.className='aqb-feedback error';return;}
   importBtn.disabled=true;status.textContent='Reading and validating file…';status.className='aqb-feedback';bar.style.width='0%';
   try{
    var rows=parseCSV(await file.files[0].text());if(rows.length>2500)throw Error('Maximum upload is 2,500 rows. Larger files should be split into separate imports.');
