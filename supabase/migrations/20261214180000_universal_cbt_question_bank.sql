@@ -109,10 +109,10 @@ begin
   if v_type='passage' and jsonb_array_length(v_options)>0 and (
    jsonb_typeof(v_answer)<>'string' or not exists(select 1 from jsonb_array_elements(v_options) o where o->>'id'=v_answer#>>'{}')
   ) then raise exception 'Passage-based choice answers must match an option ID'; end if;
-  if v_type='matching' and (jsonb_typeof(v_answer)<>'object' or jsonb_typeof(coalesce(v_payload->'match_pairs','null'::jsonb))<>'array' or jsonb_typeof(coalesce(v_payload->'match_options','null'::jsonb))<>'array') then
+  if v_type='matching' and (jsonb_typeof(v_answer)<>'object' or coalesce(jsonb_typeof(v_payload->'match_pairs'),'')<>'array' or coalesce(jsonb_typeof(v_payload->'match_options'),'')<>'array') then
    raise exception 'Matching questions need matching pairs, matching options and an object answer key';
   end if;
-  if v_type='ordering' and (jsonb_typeof(v_answer)<>'array' or jsonb_typeof(coalesce(v_payload->'order_items','null'::jsonb))<>'array' or jsonb_array_length(coalesce(v_payload->'order_items','[]'::jsonb))<2 or jsonb_array_length(v_answer)<>jsonb_array_length(v_payload->'order_items')) then
+  if v_type='ordering' and (jsonb_typeof(v_answer)<>'array' or coalesce(jsonb_typeof(v_payload->'order_items'),'')<>'array' or jsonb_array_length(coalesce(v_payload->'order_items','[]'::jsonb))<2 or jsonb_array_length(v_answer)<>jsonb_array_length(v_payload->'order_items')) then
    raise exception 'Ordering questions need at least two items and a complete ordered answer key';
   end if;
   if v_type='numerical' and (jsonb_typeof(v_answer)<>'string' or (v_answer#>>'{}') !~ '^-?[0-9]+([.][0-9]+)?
