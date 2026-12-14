@@ -71,10 +71,18 @@ create table if not exists public.academic_assessment_proctoring_events (
  attempt_id uuid not null references public.academic_assessment_attempts(id) on delete cascade,
  assessment_id uuid not null references public.academic_assessments(id) on delete cascade,
  user_id uuid not null references auth.users(id) on delete cascade,
- event_type text not null,
+ event_type text not null check(event_type in ('camera_started','camera_stopped','camera_permission_denied','camera_error','face_present','face_missing','multiple_faces','face_looking_away','focus_lost','focus_returned','fullscreen_exited','fullscreen_restored')),
  details jsonb not null default '{}'::jsonb,
  created_at timestamptz not null default now()
 );
+do $
+begin
+ if not exists(select 1 from pg_constraint where conrelid='public.academic_assessment_proctoring_events'::regclass and conname='academic_assessment_proctoring_events_type_check') then
+  alter table public.academic_assessment_proctoring_events add constraint academic_assessment_proctoring_events_type_check
+   check(event_type in ('camera_started','camera_stopped','camera_permission_denied','camera_error','face_present','face_missing','multiple_faces','face_looking_away','focus_lost','focus_returned','fullscreen_exited','fullscreen_restored'));
+ end if;
+end;
+$;
 create index if not exists academic_assessment_proctoring_events_attempt_idx
  on public.academic_assessment_proctoring_events(attempt_id,created_at desc);
 alter table public.academic_assessment_proctoring_events enable row level security;
