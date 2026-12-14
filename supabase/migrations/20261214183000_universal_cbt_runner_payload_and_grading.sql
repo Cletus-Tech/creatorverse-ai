@@ -213,7 +213,7 @@ begin
   from public.academic_assessment_questions q join public.academic_assessment_answer_keys k on k.question_id=q.id
   where q.assessment_id=p_assessment_id and q.published=true
   order by case when v_assessment.randomize_questions then random() else q.sort_order::double precision end,q.id
-  limit coalesce(v_assessment.question_limit,v_question_count)
+  limit least(coalesce(v_assessment.question_limit,v_question_count),500)
  ) chosen;
  select coalesce(jsonb_object_agg(q.id::text,coalesce(opts.ordering,'[]'::jsonb)),'{}'::jsonb) into v_option_order
  from public.academic_assessment_questions q
