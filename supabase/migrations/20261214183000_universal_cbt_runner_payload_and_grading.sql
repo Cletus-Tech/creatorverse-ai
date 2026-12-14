@@ -164,7 +164,8 @@ grant execute on function public.submit_academic_assessment(uuid,jsonb) to authe
     and abs((v_answer#>>'{}')::numeric-(q.correct_answer#>>'{}')::numeric)<=coalesce(nullif(q.question_payload->>'tolerance','')::numeric,0) then
     v_score:=v_score+q.points;
    elsif q.question_type in ('fill_blank','short_text') and jsonb_typeof(v_answer)='string' and jsonb_typeof(q.correct_answer)='string'
-    and lower(btrim(v_answer#>>'{}'))=lower(btrim(q.correct_answer#>>'{}')) then
+    and (lower(btrim(v_answer#>>'{}'))=lower(btrim(q.correct_answer#>>'{}')) or
+     exists(select 1 from jsonb_array_elements_text(coalesce(q.question_payload->'accepted_answers','[]'::jsonb)) a(value) where lower(btrim(a.value))=lower(btrim(v_answer#>>'{}')))) then
     v_score:=v_score+q.points;
    elsif v_answer=q.correct_answer then v_score:=v_score+q.points;end if;
   end if;
