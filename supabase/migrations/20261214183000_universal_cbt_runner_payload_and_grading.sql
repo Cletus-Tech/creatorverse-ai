@@ -35,7 +35,7 @@ begin
     select coalesce(jsonb_agg(o.value order by array_position(v_option_order,o.ord::text)),'[]'::jsonb) into v_options
     from jsonb_array_elements(v_q.options) with ordinality as o(value,ord);
    else v_options:=v_q.options;end if;
-   v_result:=v_result||jsonb_build_array(jsonb_build_object('id',v_q.id,'prompt',v_q.prompt,'question_type',v_q.question_type,'options',v_options,'question_payload',coalesce(v_q.question_payload,'{}'::jsonb),'points',v_q.points,'sort_order',v_index));
+   v_result:=v_result||jsonb_build_array(jsonb_build_object('id',v_q.id,'prompt',v_q.prompt,'question_type',v_q.question_type,'options',v_options,'question_payload',coalesce(v_q.question_payload,'{}'::jsonb)-'rubric','points',v_q.points,'sort_order',v_index));
   end if;
  end loop;
  return v_result;
@@ -65,7 +65,7 @@ begin
  loop
   v_max:=v_max+q.points;v_answer:=v_answers->q.id::text;
   if v_answer is not null and v_answer<>'null'::jsonb then v_clean:=v_clean||jsonb_build_object(q.id::text,v_answer);end if;
-  if q.question_type in ('essay','code','hotspot','image_based','audio_based','video_based') then v_manual:=true;
+  if q.question_type in ('essay','code','hotspot','image_based','audio_based','video_based') and v_answer is not null and v_answer<>'null'::jsonb then v_manual:=true;
   elsif v_answer is not null and v_answer<>'null'::jsonb then
    if q.question_type='multiple_choice' and jsonb_typeof(v_answer)='array' and jsonb_typeof(q.correct_answer)='array' then
     select coalesce(array_agg(v order by v),array[]::text[]) into v_answer_set from jsonb_array_elements_text(v_answer) as a(v);
